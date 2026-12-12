@@ -230,3 +230,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:21 | 4758 | SERVER ROLLBACK from tick 4758 to 4736 | $0 | GEO batch survived. Supply rocket heavy-80 and solar-57, solar-58 were undone; the runner will fly supplies again | Check state after any rollback before resending |
 | 14:21 | 4780 | Repaired stations 250 times since tick 4720 | $0 | 1 refused. Worst health 91% | Debris wear |
 | 14:22 | 4812 | heavy-81 (supply) finished | $1,284,961 | Income $39,448 to $39,391 per tick | Cost is estimated from the change in cash |
+| 14:23 | 4828 | STARTING heavy-82: six beaming stations (leo), beam-134 on | $0 | Estimate: +$892 per tick for $1.25M | Best return per dollar by tick 9,000 |
