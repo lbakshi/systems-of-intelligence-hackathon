@@ -19,14 +19,20 @@ Written at tick 1164 (about 11:49 AM PT, December 12). Ken has ended this sessio
 3. **`compute-4` (`sel1_sentinel`) is at 71% health and cannot be repaired.** No fabricator is there. v3 should prevent the overheating that damaged it.
 4. **Spare parts are finite.** Each repair uses about 0.5 t. I last checked the stock at tick 871. Scrapping each rocket in orbit has added about 22 t since.
 
-## Still running on Ken's Mac
+## Nothing is running: repairs are off
 
-| Process | What it does | If it stops |
-|---|---|---|
-| `ground_segment.ingestor` | Records the match stream | The watcher goes blind |
-| `ground_segment.watcher` | **Sends live repair orders** and logs them as `ken-claude` | Stations wear out; low-orbit ones lost roughly 10% health every 25 to 50 ticks |
+Ken stopped the recorder and the repair watcher on the Mac by tick 1302. **No station is being repaired until someone starts them again.** At `leo_freeflyer`, stations were losing roughly 10% health every 25 to 50 ticks, so this is the most urgent item.
 
-The Mac must stay awake, online and open. Before starting a watcher anywhere else, stop this one: only one may run. Moving both to Azure has not been started.
+To restart, from `ops/` with `.env` filled in at the repo root, and a human's OK because the watcher sends live orders:
+
+```bash
+uv run python -m ground_segment.ingestor
+```
+```bash
+BANJO_LIVE=1 LEDGER_AGENT=<your-name> uv run python -m ground_segment.watcher
+```
+
+Run each in its own terminal, and only one copy of the watcher across the whole team.
 
 ## Not finished
 
