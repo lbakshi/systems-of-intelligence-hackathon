@@ -11,9 +11,17 @@ def act(key, actions, wait_s=25):
     """Serialised across processes, because receipts do not say which batch they belong to."""
     if os.environ.get("BANJO_LIVE") != "1":
         raise SystemExit(f"Refusing to send {key!r}: this spends real match cash. Get a human's OK, then set BANJO_LIVE=1.")
-    with open(Path(__file__).resolve().parent.parent / "data" / "act.lock", "w") as f:
+    # Every process sending orders on one machine must share this file. Set ACT_LOCK if they run from different folders.
+    with open(os.environ.get("ACT_LOCK") or Path(__file__).resolve().parent.parent / "data" / "act.lock", "w") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         return _act(key, actions, wait_s)
+
+def send_now(key, actions):
+    """For orders with a one-tick window: no lock, no waiting. The caller confirms the result from telemetry."""
+    if os.environ.get("BANJO_LIVE") != "1": raise SystemExit(f"Refusing to send {key!r}: set BANJO_LIVE=1.")
+    with httpx.Client(base_url=API, headers=HEADERS, timeout=5) as c:
+        r = c.post("/v1/company/actions", json={"idempotency_key": key, "actions": actions})
+    print(r.status_code, r.text[:300]); return r.status_code == 200
 
 def _act(key, actions, wait_s):
     db = store.connect(); t0 = time.time()
