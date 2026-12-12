@@ -87,6 +87,8 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Repair backlog cleared · tick 3908.** Successful receipts cover all 18 beam stations, 37 solar stations, and the shipyard at ticks 3891–3896. Banjoberg shows 97% average and 96% minimum health across these assets. Keep the fleet in the regular repair watch so the backlog does not recur. Compute plus beaming earned ~$20k/tick at this check.
 
+**Rival grants and settlements watch · tick 3958.** Team Kevin #1 rose from **$7.40M to $16.29M NEV** in 66 ticks. Its completed contract count rose from one to four. The three score jumps coincided with drops of **$4.00M at Salmon Never Lies**, **$4.00M at Ojama**, and **$0.98M at Duyi Orbital**. This is consistent with inter-company settlements. The contract terms are private. Track the actual lead and the size and count of further jumps, and use intervals between those jumps to estimate recurring growth. Keep this separate from Orbital Foundry's more continuous rise.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
