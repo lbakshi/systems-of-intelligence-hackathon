@@ -47,3 +47,11 @@ def test_db_dedup(tmp_path):
     assert db.store_packet(conn, 0, p) is True
     assert db.store_packet(conn, 0, p) is False
     assert db.get_cursor(conn) == (0, 5)
+
+
+def test_interplanetary_burn_includes_escape_from_earth():
+    """A probe leaving low orbit must at least reach escape speed (about 3.2 km/s more than orbital speed)."""
+    from astro.lambert import transfer_dv
+    for dst, tick, days in (("low_mars_orbit", 3485, 200), ("nea_ryugu", 3985, 470)):
+        r = transfer_dv("leo_return", dst, tick, days * 24)
+        assert 3.15 < r["dv_depart_kms"] < 5 and 4 < r["dv_total_kms"] < 7

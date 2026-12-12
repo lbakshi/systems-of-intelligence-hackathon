@@ -7,7 +7,7 @@ from __future__ import annotations
 import argparse
 import math
 
-from .kepler import MU, central_body, helio_state, nodes, local_state, SIM_HOURS_PER_TICK
+from .kepler import MU, body_helio, central_body, helio_state, nodes, local_state, SIM_HOURS_PER_TICK
 
 
 def _stumpff(z: float) -> tuple[float, float]:
@@ -84,10 +84,42 @@ def node_state_about(node_id: str, body: str, tick: float):
     return tuple(a - b for a, b in zip(rn, rb)), tuple(a - b for a, b in zip(vn, vb))
 
 
+def _oberth(v_inf: float, mu: float, r: float) -> float:
+    """Burn between a circular orbit of radius r and a hyperbola with excess speed v_inf (physics spec, section 3)."""
+    v_circ = math.sqrt(mu / r)
+    return math.sqrt(v_inf ** 2 + 2 * v_circ ** 2) - v_circ
+
+
+def _interplanetary_dv(src, dst, bs, bd, depart_tick, tof_hours):
+    """Planet-to-planet Lambert, plus the burns to escape the first planet's gravity and be captured by the second.
+
+    Measuring against the spacecraft's own orbital speed instead gives burns below escape speed, which is impossible.
+    """
+    def state(node, body, tick):
+        return helio_state(node, tick) if body == "sun" else body_helio(body, tick)
+
+    def burn(node, body, v_inf):
+        if body == "sun":
+            return v_inf
+        a = nodes()[node]["orbital_elements"]["a"]
+        return _oberth(v_inf, MU[body], a)
+
+    r1, v1 = state(src, bs, depart_tick)
+    r2, v2 = state(dst, bd, depart_tick + tof_hours / SIM_HOURS_PER_TICK)
+    sol = lambert(r1, r2, tof_hours * 3600.0, MU["sun"])
+    if sol is None:
+        return None
+    dv1 = burn(src, bs, math.dist(sol[0], v1))
+    dv2 = burn(dst, bd, math.dist(sol[1], v2))
+    return {"body": "sun", "dv_depart_kms": dv1, "dv_arrive_kms": dv2, "dv_total_kms": dv1 + dv2}
+
+
 def transfer_dv(src: str, dst: str, depart_tick: float, tof_hours: float):
     """Two-impulse dv (km/s) between node orbits about the common central body."""
     bs, bd = central_body(src), central_body(dst)
     body = bs if bs == bd else ("earth" if {bs, bd} <= {"earth", "moon"} else "sun")
+    if body == "sun":
+        return _interplanetary_dv(src, dst, bs, bd, depart_tick, tof_hours)
     mu = MU[body]
     r1, v1 = node_state_about(src, body, depart_tick)
     r2, v2 = node_state_about(dst, body, depart_tick + tof_hours / SIM_HOURS_PER_TICK)
