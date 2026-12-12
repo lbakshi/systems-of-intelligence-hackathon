@@ -20,6 +20,7 @@ from ground.config import ROOT
 HISTORY_FILE = ROOT / "data" / "dashboard_history.jsonl"
 CHANGES_FILE = ROOT / "data" / "dashboard_changes.jsonl"     # what changed, tick by tick
 DECISIONS_FILE = ROOT / "data" / "advisor_decisions.jsonl"   # when each recommendation appeared/cleared
+PARTS_STOCK_FILE = ROOT / "data" / "parts_stock.json"        # hand-recorded parts stock per orbit (not in free data)
 MAX_HISTORY = 3000
 
 
@@ -35,7 +36,7 @@ class Collector:
         self._events: deque = deque(maxlen=80)
         self._cursor = 0
         self._epoch = None
-        self._last = {"macro": 0.0, "catalog": 0.0, "comms": 0.0}
+        self._last = {"macro": 0.0, "catalog": 0.0, "comms": 0.0, "listings": 0.0}
         self.rivals = RivalTracker()
         self._comms_seen: set = set()
         self.changes_file, self.decisions_file = changes_file, decisions_file
@@ -163,6 +164,13 @@ class Collector:
                 self._last["comms"] = now
             except Exception as e:  # noqa: BLE001
                 errors.append(f"comms: {e}")
+        if now - self._last["listings"] > 60:      # public P2P listings: what rivals sell
+            try:
+                lst = self.client.get("/v1/p2p/listings") or {}
+                self.rivals.set_listings(lst.get("listings", lst) if isinstance(lst, dict) else lst)
+                self._last["listings"] = now
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"listings: {e}")
         if now - self._last["catalog"] > 30:
             try:
                 c = self.client.catalog()
@@ -173,6 +181,12 @@ class Collector:
                 self._last["catalog"] = now
             except Exception as e:  # noqa: BLE001
                 errors.append(f"catalog: {e}")
+
+        try:
+            if PARTS_STOCK_FILE.exists():
+                upd["parts_stock"] = json.loads(PARTS_STOCK_FILE.read_text())
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"parts_stock.json: {e}")
 
         with self.lock:
             self.state.update(upd)
@@ -191,8 +205,13 @@ class Collector:
                     "p_compute": ((self.state.get("macro") or {}).get("sectors") or {}).get("orbital_compute", {}).get("clearing_price_usd"),
                     "sat_compute": ((self.state.get("macro") or {}).get("sectors") or {}).get("orbital_compute", {}).get("saturation_ratio"),
                     "assemblies": {a.get("label") or a.get("assembly_id"):
-                                   {"health": a.get("health"), "temp": a.get("bus_temp_k"), "node": a.get("node_id")}
+                                   {"health": a.get("health"), "temp": a.get("bus_temp_k"), "node": a.get("node_id"),
+                                    "battery": a.get("battery_kwh")}
                                    for a in pulse.get("assemblies") or []},
+                    # Debris at the orbits we occupy, so the advisor can see whether it grows or decays.
+                    "debris": {nid: (self.state.get("nodes") or {}).get(nid, {}).get("debris_t")
+                               for nid in {a.get("node_id") for a in pulse.get("assemblies") or []}
+                               if nid in (self.state.get("nodes") or {})},
                 })
             self.state["history"] = list(self._history)
             self.state["changes"] = list(self._changes)
