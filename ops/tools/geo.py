@@ -26,6 +26,7 @@ def main(n, first, wins, tankers=4):
     for k in "abcdef"[:0 if resume else tankers]: supply(f"{n}{k}", LOX, LH2)
     new = [k for k, _ in kits if not built(k)]
     if new and not resume: ok(act(f"geo-{n}-kits", [{"kind": "build_assembly", "blueprint_id": bp[k], "node_id": "earth_uchinoura", "packed": True, "label": k} for k in new], 30), len(new), "kits")
+    while not resume and pulse()[0] < next((d for d, _ in wins if d > pulse()[0] + 20), 0) - 24: time.sleep(1)      # a parked carrier overheats and dies after about 40 ticks
     if not resume: up(n, [k for k, _ in kits], {})
     if ((craft(ship) or {}).get("fuel_t") or 0) < 100: fill(f"geo-{n}{'-r' if resume else ''}", ship, LOX * tankers, min(LH2 * tankers, 28.0))      # the hydrogen tank holds 31.46 t in all
     end = time.time() + 15

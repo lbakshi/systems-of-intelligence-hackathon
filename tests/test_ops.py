@@ -95,3 +95,10 @@ def test_investor_counts_price_drop_and_time_left():
 def test_investor_does_not_buy_supplies_forever():
     from tools.invest import low_stock
     assert not low_stock(322, 14) and low_stock(150, 20)      # tick 4813 stock should have led to beaming
+
+
+def test_launch_orders_ignore_another_agents_repairs():
+    from tools.act import ours
+    refused = "off-Earth robotic repair at 'leo_return' requires 1.19t structural_parts (have 0.15t)"
+    assert not ours(refused, [{"kind": "spot_trade"}]) and ours(refused, [{"kind": "repair_assembly"}])
+    assert ours("bought 42.02t lox", [{"kind": "spot_trade"}])

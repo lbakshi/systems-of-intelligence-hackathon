@@ -23,6 +23,12 @@ def send_now(key, actions):
         r = c.post("/v1/company/actions", json={"idempotency_key": key, "actions": actions})
     print(r.status_code, r.text[:300]); return r.status_code == 200
 
+REPAIRS = ("robotic repair", "transferred ", "battery is already full", "field-repaired")     # another agent's repair bot may be sending these at the same time
+
+def ours(summary, actions):
+    """Receipts don't name their batch, so ignore repair receipts unless this batch asked for repairs."""
+    return any(a["kind"] in ("repair_assembly", "transfer_power") for a in actions) or not any(w in str(summary) for w in REPAIRS)
+
 def _act(key, actions, wait_s):
     db = store.connect(); t0 = time.time()
     # Match on arrival time, not (epoch, seq): the server restarts and rolls back, which begins a new epoch
@@ -36,7 +42,7 @@ def _act(key, actions, wait_s):
     end, got = time.time() + wait_s, []
     while time.time() < end and len(got) < len(actions):
         time.sleep(1)
-        got = [(t, json.loads(d)) for t, d in db.execute(Q.format(">"), (t0,)) if d not in old]
+        got = [(t, json.loads(d)) for t, d in db.execute(Q.format(">"), (t0,)) if d not in old and ours(json.loads(d).get("summary"), actions)]
     for t, d in got: print(t, "OK  " if d.get("ok", True) else "FAIL", d.get("summary", d), d.get("created_id") or "")
     if len(got) < len(actions): print(f"only {len(got)}/{len(actions)} receipts so far")
     return got
