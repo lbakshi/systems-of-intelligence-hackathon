@@ -232,3 +232,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:22 | 4812 | heavy-81 (supply) finished | $1,284,961 | Income $39,448 to $39,391 per tick | Cost is estimated from the change in cash |
 | 14:23 | 4828 | STARTING heavy-82: six beaming stations (leo), beam-134 on | $0 | Estimate: +$892 per tick for $1.25M | Best return per dollar by tick 9,000 |
 | 14:23 | 4840 | Repaired stations 131 times since tick 4780 | $0 | 0 refused. Worst health 90% | Debris wear |
+| 14:24 | 4851 | heavy-82 (leo) finished | $1,198,916 | Income $38,520 to $39,815 per tick | Cost is estimated from the change in cash |
