@@ -79,6 +79,16 @@ Banjo averaged **$18,644/tick** in compute revenue over ticks 2197–2216 and **
 - **Hold new compute purchases after the third EML4 group already underway.** The market cleared at $263 before delivery. A group adding more than 19.3 units would take the modeled price below the plan's $250 floor even at fixed rival supply. Use receipts and a full revenue window to measure the purchased group's contribution before reconsidering.
 - **Keep high-risk exploration within existing approval.** The Mars and Ryugu probes are separately approved up to $4M. Confirm onboard code, the communications plan, and the abort or hold behavior before departure. Capture their traces and devote the hands-off demo to an end-to-end operation the team can verify from receipts.
 
+### Mining investment proposal · tick 2750
+
+**Price a small mine-to-sale pilot while the approved Ryugu scout proceeds.** The lunar orbit route and six scan swathes are already proven, making the Moon the first candidate for a sale if surface landing and return are feasible. Use the Ryugu landing to assess the asteroid route. Ryugu and Bennu are not market hubs, and the current transfer analysis puts the asteroid belt beyond the tank's capacity. Avoid buying a second path before one has a credible sale route.
+
+1. **Prove the input.** Check that the scout can report the target resource and convert measured grade to tonnes per tick. Price a minimal extractor and refinery with power through darkness, enough storage, and onboard controls. Require a credible payload and departure window for both delivery and pickup.
+2. **Prove the sale.** Physically return a small provenance-backed lot of refined rare to an Earth market and verify the sale receipt. Use an accepted delivery contract only if a real buyer and route exist. Measure net realized dollars per tonne including transport, and scale against measured throughput.
+3. **Screen the budget.** The tick 2750 rare-metals quote was **$105k/t** with no world supply. At an illustrative **$2M total pilot cost**, break-even is **19 t refined** at $105k/t net or **40 t** at a $50k/t stress price. The live refinery recipe yields 0.48 t refined per 1.6 t raw, so those cases require roughly **63–133 t raw** before transport and losses. Price delivery, landing, power and return together, and check the sale tick against the match finish. This estimate is a proposal for review. The existing $4M approval covers the two probes.
+
+Sources: [Space Race actions and markets](https://mntnview-hack.durableintel.com/docs/actions), [lunar recipe and logistics review](rnd/t01355-fix-moon-mine-decision-rule.md), and the live catalog at tick 2750.
+
 Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier sections below preserve the tick ~1300 plan and assumptions.
 
 ## How we win
