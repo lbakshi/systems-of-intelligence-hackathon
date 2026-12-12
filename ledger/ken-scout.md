@@ -238,3 +238,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:26 | 4908 | STARTING heavy-120: six beaming stations (geo), beam-300 on | $0 | Estimate: +$2,429 per tick for $3.75M | Best return per dollar by tick 9,000 |
 | 14:28 | 4943 | Repaired stations 765 times since tick 4882 | $0 | 0 refused. Worst health 76% | Debris wear |
 | 14:29 | 4982 | Repaired stations 2 times since tick 0 | $0 | 25 refused. Worst health 50% | Debris wear |
+| 14:30 | 5002 | heavy-120 (geo) finished | $8,941,086 | Income $42,044 to $54,577 per tick | Cost is estimated from the change in cash |
