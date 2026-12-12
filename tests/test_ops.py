@@ -22,7 +22,7 @@ def test_flight_code_lints(f):
     assert lint(f.read_text(), "step_site" if f.name.startswith("site_") else "step") == []
 
 
-@pytest.mark.parametrize("m", ["mission", "heavy_leo", "high_orbit", "pharma", "haul", "qualify_ascent", "tune_ascent"])
+@pytest.mark.parametrize("m", ["mission", "heavy_leo", "high_orbit", "pharma", "haul", "supply", "qualify_ascent", "tune_ascent"])
 def test_tools_import(ops, m):
     importlib.import_module(f"tools.{m}")
 
