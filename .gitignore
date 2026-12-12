@@ -175,3 +175,6 @@ data/lake/
 
 # NEV dashboard history (local)
 data/*.jsonl
+
+# Downloaded SKILL.md embeds the team token
+spacerace-docs/SKILL.md
