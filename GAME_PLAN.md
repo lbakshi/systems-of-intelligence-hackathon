@@ -132,6 +132,8 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Rival settlement watch · tick 3958.** Team Kevin #1 rose from **$7.40M to $16.29M NEV** in 66 ticks. Its completed contract count rose from one to four. The three score jumps coincided with drops of **$4.00M at Salmon Never Lies**, **$4.00M at Ojama**, and **$0.98M at Duyi Orbital**. This is consistent with inter-company settlements. The contract terms are private. Track the actual lead and the size and count of further jumps, and use intervals between those jumps to estimate recurring growth. Keep this separate from Orbital Foundry's more continuous rise.
 
+**Cash conversion check · ticks 3716–4117.** Banjoberg records **$5.84M compute** and **$2.17M beamed-energy sales** over this interval. Cash went from $40.66M to $38.08M, implying **$10.59M in other net cash outflows**. Paid spot buys, packed kits, and builds account for about $10.30M of that in receipts. The latest 12 beaming stations cost $2.45M and reportedly added ~$3.2k/tick, for **~765 earning ticks** at that rate. This is a before-and-after estimate. Let the new capacity earn long enough to verify the increase after each batch and price change. Avoid sizing another campaign from gross revenue or appraised value alone. At the tick-4098 pace, Orbital Foundry makes our cash-only hurdle about $14.4k/tick through tick 9000 with zero new commitments, or about $15.2k with $4M of further spend.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
