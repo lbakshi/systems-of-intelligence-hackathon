@@ -192,3 +192,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 13:35 | 3675 | Built orbital shipyard yard-1, test station farm-test and 27 solar stations from parts already in orbit. Flew 48 t of avionics in two lots, plus 26 t of silicon (heavy-49, heavy-50) | $3,390,000 | Off-Earth assets rose from $4.75M to over $8.5M (1st of 70). NEV $49.7M at tick 3653. About $145,000 of NEV per station | Ken: don't get beaten on off-Earth assets, and make them raise NEV |
 | 13:41 | 3823 | Repaired stations 1 times since tick 3511 | $0 | 0 refused. Worst health 91% | Debris wear |
 | 13:43 | 3883 | Repaired stations 8 times since tick 3823 | $0 | 0 refused. Worst health 91% | Debris wear |
+| 13:43 | 3890 | Repaired stations 15 times since tick 0 | $0 | 0 refused. Worst health 81% | Debris wear |
