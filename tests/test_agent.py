@@ -497,3 +497,10 @@ def test_a_changed_plan_holds_an_order_once(w):
     cycle(a)
     held = next(b for m in a.j.messages for b in (m["content"] if isinstance(m["content"], list) else []) if b.get("tool_use_id") == "t1")
     assert "ORDER HELD" in held["content"] and "HOLD: no launches" in held["content"] and w.keys == ["banjo-agent-t2"]
+
+
+def test_long_rows_are_cut_unless_they_address_the_cfo(w):
+    a = make(w, Claude())
+    a.repo.ledgers = lambda: {"ceo": ["| ORDER for banjo-cfo " + "x" * 2000 + " END |", "| other " + "y" * 2000 + " END |"]}
+    text = a._news()[0][0]
+    assert text.count("END |") == 1 and "x" * 2000 in text and "[cut]" in text

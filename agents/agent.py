@@ -37,7 +37,7 @@ PRICES = {  # USD per million tokens
 }
 BETAS = ["compact-2026-01-12", "server-side-fallback-2026-07-01"]
 FIRST_LEDGER_ROWS = 10
-ROW_CHARS = 600
+ROW_CHARS = 600  # rows that mention the CFO are never cut: they may be requests
 MAX_SPECIALISTS = 4
 MODES = ("dry_run", "advise", "live")
 ADVICE = "ADVICE ONLY, no order sent: "
@@ -325,7 +325,7 @@ class CFO(Agent):
             counts[who] = len(rows)
             new = rows[-FIRST_LEDGER_ROWS:] if seen is None else [] if who == AGENT else rows[seen.get(who, 0):]
             if new:
-                lines.append(f"Ledger of {who} (time, tick, action, cost, result, why):\n" + "\n".join(r if len(r) <= ROW_CHARS else r[:ROW_CHARS] + " [cut]" for r in new))
+                lines.append(f"Ledger of {who} (time, tick, action, cost, result, why):\n" + "\n".join(r if len(r) <= ROW_CHARS or "cfo" in r.lower() else r[:ROW_CHARS] + " [cut]" for r in new))
         return lines, counts
 
     def run_tool(self, call: dict) -> tuple[str, bool]:
