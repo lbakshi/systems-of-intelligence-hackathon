@@ -81,6 +81,8 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Repair coverage gap · ticks 3781–3792.** Banjoberg showed **38 solar and shipyard assets** at Return, with 92% minimum health. The checked-in repair watcher only selects `compute-*`, `heavy-*` and `tug-*`. The stored receipts showed no repairs for `solar-*` or `yard-*` assets. The live catalog reported 100% collision risk at Return at tick 3792. Verify the live watcher or onboard repairs cover the fabricated fleet before adding more inventory there. Confirm coverage from health recovery and successful receipts, with the shipyard, compute fabricators, and reserve power at the front of the queue.
 
+**Beamed energy earned cash · tick 3830.** Banjoberg telemetry recorded **$5.66k/tick from beamed power**, **$15.11k/tick from compute**, and **$176.7k cumulative beamed revenue**. The cash delta that tick matched those two sources. The new stations are at Return. Include the `beam-*` fleet in repair coverage validation alongside solar and the shipyard, and evaluate its realized net contribution separately from asset appraisal. Check the marginal energy price impact and ongoing repair cost before funding a repeat. Orbital Foundry remains a fast-growing second place and the new income puts our recent gross earnings near its 200-tick NEV pace.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
