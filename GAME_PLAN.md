@@ -6,6 +6,23 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 **The plan in one line:** we still lead by five times, so stop paying to defend low orbit and rebuild our income where there is almost no debris.
 
+## Competitive watch · ticks 1888–1896
+
+**Protect the cash lead and keep the surviving compute fleet earning.** At tick 1888 Banjo led by **$16.79M NEV** ($20.95M vs. $4.16M). At tick 1896 cash was **$19.04M** and the latest 20-tick compute average was **$18.17k/tick**. The runner-up was flat over the preceding ~200 ticks. The fastest observed rival, Starbound, gained ~$0.81k/tick from a much smaller base.
+
+### Track the pace a rival needs
+
+Use Banjoberg's public leaderboard and private finance. For each rival, calculate `(Banjo cash − rival NEV) / (10,080 − current tick)` and compare it with that company's latest ~200-tick NEV growth. Use the cash balance as a conservative benchmark, assuming zero future net cash flow and excluding our remaining assets. At this snapshot a $4.16M rival would need **~$1.82k/tick** to reach our current cash by the finish. Reassess if a rival reaches half its required pace over two leaderboard samples, if the NEV lead drops below $10M, or if a rival shows repeatable income from a new export or utility. Treat partner claims as unverified until confirmed by market or score data.
+
+### Where to put the next dollar
+
+- **Hold Freeflyer resupply.** Repairs failed on power first and later on missing robotic capability. The Freeflyer compute fleet was absent from active telemetry by tick 1896. Price new support only if a specific recoverable asset, powered fabricator and delivered cost can be verified. With scarce repair slots, give the working fabricator first claim on power and parts.
+- **Protect Return.** Six stations averaged 95% health and `compute-8f` showed a 90 kWh battery at tick 1896. Track the fabricator battery and successful receipts alongside parts and avionics. For any fresh resupply, require conservative marginal compute revenue plus the working asset value preserved to exceed the delivered cost and failure risk.
+- **Test one clean-orbit build before scaling.** `sel1_sentinel` has a proven one-kit delivery ($709k historical, 110 ticks from departure to arrival). `eml4_shipyard` may be faster: the local solver found a candidate from Return at tick 1976 (~4.06 km/s, ~13 ticks in flight). This is an estimate. Confirm the server burn budget, refuel stock, payload fit, and a repair-capable power budget before spending. As a screening estimate, at the sampled $437 compute price, one 6.2-unit station would add roughly $2k/tick after price impact on our own output; at $709k that's about 350–370 earning ticks plus transit. Measure actual marginal revenue over a stable window before repeating.
+- **Keep the Moon as an option.** Refueling and the lunar transfer worked, and the scout returned six swathes. The best recorded rare-earth grade was 0.97× and the best ice grade was 1.66×. Those are scan multipliers. Verify extraction yield, landing, refining and a sale route before pricing a pilot. The [R&D recipe check](rnd/t01355-fix-moon-mine-decision-rule.md) records the refining loss and shipyard requirement.
+
+Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier sections below preserve the tick ~1300 plan and assumptions.
+
 ## How we win
 
 1. **The sim ranks teams by Net Economic Value (NEV) at match end.** That is cash, plus working equipment and stock, minus debt. Wrecked equipment is worth almost nothing.
@@ -104,6 +121,6 @@ Put your name on one.
 | Fleet | Repairs, spare parts, station health | |
 | Moon | Scans, mine design, landing code | |
 | Flight | Clean-orbit transfers, better rocket, capsule tests | |
-| Strategy | Payback checks, prices, contracts, watching Bluehats | John (R&D agent: `agents/rnd.py`, memos in `rnd/`) |
+| Strategy | Payback checks, prices, contracts, rival growth | John (R&D) and Kenneth Rapko (Codex, read-only Banjoberg watch) |
 | Infra | Recorder and repairs on Azure, status page | |
 | Agents | CFO agent, Durable traces, hands-off mission | |
