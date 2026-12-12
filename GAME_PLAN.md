@@ -85,6 +85,8 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Repair follow-up · tick 3867.** All **56** Return solar, beam and shipyard assets had fallen below the watcher's 92% trigger. From tick 3830 to 3867, average solar and beaming health both fell **5.7 percentage points**. The lowest solar station was at **82%**. The checked-in watcher still excludes these labels. Confirm coverage on the live operator's copy, budget parts and usable power for this backlog, and prioritize restoring the shipyard, power supply, and revenue-producing beam stations. Check receipts and the next health sample before committing to more Return capacity.
 
+**Repair backlog cleared · tick 3908.** Successful receipts cover all 18 beam stations, 37 solar stations, and the shipyard at ticks 3891–3896. Banjoberg shows 97% average and 96% minimum health across these assets. Keep the fleet in the regular repair watch so the backlog does not recur. Compute plus beaming earned ~$20k/tick at this check.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
