@@ -1,0 +1,23 @@
+# Ledger: ken-claude
+
+Newest at the bottom. Cost is match cash in USD, negative when we earned it.
+Times before the first scripted entry are approximate.
+
+| Time (PT) | Tick | Action | Cost | Result | Why |
+|---|---|---|---|---|---|
+| 11:04 | 135 | Started the stream recorder on Ken's Mac | $0 | Every packet saved since tick 119 | The server keeps only 16 ticks |
+| 11:04 | 145 | Pulled one telemetry snapshot | ~$206 | Got the starter rocket's design | Needed exact masses for the simulator |
+| 11:19 | ~480 | Paid flight test, 13.5 t load | $2,000 | Passed: 175 x 200 km, 18.0 t fuel left | Check the simulator before risking the rocket |
+| 11:20 | 500 | Bought fuel, uploaded `ken_ascent_v1`, built station kit `compute-kit-1` | $336,429 | Done. First refuel failed (0.1 t over capacity), fixed at tick 509 | Orbital compute was paying about $580 per unit |
+| 11:20 | 510 | Launched the starter rocket to `leo_return`, azimuth 46.55 | $0 | Orbit, 18.1 t fuel left | First orbit also raises the credit line to $2.5M |
+| 11:21 | 517 | Deployed `compute-1` | $0 | Earned about $36,600, then destroyed by debris by tick 587 | **Loss.** Debris there rose from 1 t to 71 t in about 60 ticks; I had not checked it before launch |
+| 11:23 | 557 | Uploaded `ken_compute_v2` station code | $0 | Power swings fixed; health still fell | v1 swung the load and kept using a leaking coolant loop |
+| 11:23 | 567 | Debris test run and one telemetry snapshot | $1,006 | Found the cause: debris shrapnel | Health was falling on both craft |
+| 11:24 | 587 | Scrapped the starter rocket; tried to repair `compute-1` | $0 | Scrap gave 3.4 t metals and 2.2 t parts; repair refused, station already lost | Tried to keep it earning |
+| 11:24 | 587 | Built `lifter-2`, `compute-kit-2` and bought fuel | $522,494 | Done | Move to a clean orbit |
+| 11:25 | 594 | Launched `lifter-2` to `leo_freeflyer`, azimuth 90 | $0 | Orbit, 17.5 t fuel left | Debris there was 0.2 t |
+| 11:25 | 596 | Deployed `compute-2` | $0 | Earning about $4,170 per tick, 100% health at tick 604 | Main income |
+| 11:26 | 628 | Designed `Banjo-Heavy-A` and `Banjo-Heavy-B` | $0 | 53 t cargo each; $318k and $348k before the 0.91 site discount | Carry several stations per launch |
+| 11:26 | 629 | Scrapped `lifter-2` in orbit | $0 | 21.1 t metals and 14.0 t parts at `leo_freeflyer` | A spent rocket cannot dodge debris; the parts can repair `compute-2` |
+| 11:26 | 629 | Built and fuelled `lifter-3` and `compute-kit-3` | $528,162 | On the pad at Uchinoura | Second earning station |
+| 11:27 | 630 | **Held** the `lifter-3` launch | $0 | Waiting for a safe orbit | `leo_freeflyer` debris jumped from 0.2 t to 11.4 t (34% risk) |

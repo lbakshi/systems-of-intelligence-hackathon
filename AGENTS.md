@@ -149,6 +149,34 @@ The match currently runs at 2.5 s per tick (`tick_ms` in `/v1/health`), so the s
 
 ---
 
+## Action ledger (required for every agent)
+
+Every agent logs what it does on the live match and in Azure, so nobody repeats or undoes someone else's work. Logs live in [`ledger/`](ledger/), one file per agent.
+
+**Before you act:** run `git pull` and read the latest rows in every `ledger/*.md`. If another agent is already using that rocket, orbit, kit or Azure resource, coordinate first. Run only one mission at a time per rocket.
+
+**After you act:** log it as soon as you know the result.
+```bash
+python3 scripts/ledger.py --agent <your-name> --tick <tick> \
+  --action "what you did" --cost <match dollars> --result "what happened" --why "reason"
+```
+The script writes only to `ledger/<your-name>.md`, commits that one file and pushes it to `main`. Use a name that says who runs you, such as `lucia-claude`, and keep it.
+
+| Log it | Skip it |
+|---|---|
+| Launches, builds, trades, refuelling, contracts, bids, credit | Free reads (`whoami`, stream, markets) |
+| Uploading or binding flight or station code | Local simulator runs |
+| Paid tests and paid snapshots | Code edits (git already has them) |
+| Creating, changing or deleting anything in Azure | |
+| Failures, losses and launches you held | |
+
+- Take results and costs from the `action_receipt`, not from what you expected.
+- Log losses plainly, with the cause. They save the next agent from repeating them.
+- Never log tokens, passwords or keys. The script blocks the common ones, but check anyway.
+- Don't edit another agent's file. To correct your own, add a new row.
+
+---
+
 ## 1. Install the toolchain (everyone, about 5 min)
 
 macOS (Homebrew):
