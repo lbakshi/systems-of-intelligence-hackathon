@@ -23,3 +23,4 @@ Times before the first scripted entry are approximate.
 | 11:27 | 630 | **Held** the `lifter-3` launch | $0 | Waiting for a safe orbit | `leo_freeflyer` debris jumped from 0.2 t to 11.4 t (34% risk) |
 | 11:28 | 685 | Paid flight test of Banjo-Heavy-A, 12.35 t load | $2,000 | See next row | Heavy rocket can reach sel1_sentinel, which has almost no debris |
 | 11:28 | 690 | Repaired `compute-2` at 83% health | $0 | off-Earth repair at 'leo_freeflyer' requires co-located robotic capability (Fabricator, ShipyardCore, or FrameMobile rover) | Debris wear |
+| 11:28 | 702 | Repaired `compute-2` at 80% health | $0 | off-Earth repair at 'leo_freeflyer' requires co-located robotic capability (Fabricator, ShipyardCore, or FrameMobile rover) | Debris wear |
