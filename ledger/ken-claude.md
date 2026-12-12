@@ -36,3 +36,4 @@ Times before the first scripted entry are approximate.
 | 11:30 | 685 | Result of the Banjo-Heavy-A test | $0 | Passed: 174 x 204 km, 49.6 t fuel left | Cost is in the earlier row |
 | 11:30 | 705 | Built and fuelled heavy-4 with high-kit-4 | $708,642 | Done | Long-term station away from debris |
 | 11:30 | 714 | Launched heavy-4 to leo_return (tick 712), then departed for sel1_sentinel | $0 | In transit, arrives tick 824. Transfer used 3613 m/s | sel1_sentinel has constant sun and about 0.1 t of debris |
+| 11:32 | 792 | Repaired `compute-2` at 85% health | $0 | robotic repair restored asm-37153 to 100% (+15%, 8.7 kWh, 0.72t parts) | Debris wear |
