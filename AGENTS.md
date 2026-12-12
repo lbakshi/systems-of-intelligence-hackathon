@@ -409,8 +409,9 @@ what works (`"bucket": "experiment" | "scale"` on `/v1/ceo/orders`, at most 5% o
 `POST /v1/ceo/budget`). It may build, launch and operate **new** assemblies; anything naming an assembly or kit it did
 not create is refused, so `ken-scout`'s fleet is untouched, and scrapping is never allowed. Attribution: the private
 view `investments` lists every bet with its bucket, cost, reason, expected result and linked receipts
-(`SELECT * FROM investments ORDER BY id DESC`), and `decision_lineage(<decision_id>)` follows one through. Banjoberg no
-longer sells new data or Messenger access to the fastest-growing rivals (`REFUSE_SALES_TO` in `lake/settings.py`).
+(`SELECT * FROM investments ORDER BY id DESC`), and `decision_lineage(<decision_id>)` follows one through. Banjoberg sells
+only to companies that are losing: NEV at most $5M and growth under $1.5k/tick over 300 ticks, plus a hard refuse list
+(`SELL_MAX_NEV_USD`, `SELL_MAX_GROWTH_PER_TICK`, `REFUSE_SALES_TO` in `lake/settings.py`). Paid credits still work.
 
 ### The CEO operator (live orders)
 

@@ -58,6 +58,10 @@ MESSENGER_PRICE_USD = float(os.environ.get("LAKE_MESSENGER_PRICE_USD", "100000")
 # Orbital Foundry, New Atlantis, Team Kevin #1 (a copycat data seller). Credits already paid for still work. Exception:
 # a refused company that shares real decision lineage (graded 50% discount) may buy again: their playbook is worth more.
 REFUSE_SALES_TO = {c for c in os.environ.get("BANJOBERG_REFUSE", "co-36918,co-37003,co-36916").split(",") if c}
+# Humans (tick ~4100): sell only to companies that are losing, never to our opponents. A buyer qualifies only if its
+# NEV is at most SELL_MAX_NEV_USD and it grew less than SELL_MAX_GROWTH_PER_TICK over the last 300 ticks.
+SELL_MAX_NEV_USD = float(os.environ.get("BANJOBERG_SELL_MAX_NEV", "5000000"))
+SELL_MAX_GROWTH_PER_TICK = float(os.environ.get("BANJOBERG_SELL_MAX_GROWTH", "1500"))
 MESSAGE_MAX_CHARS = 600
 MESSAGES_PER_100_TICKS = 30                         # per sender
 STOP_TOPIC = "banjoberg-stop"                       # a company DMs us this topic to stop receiving relayed messages

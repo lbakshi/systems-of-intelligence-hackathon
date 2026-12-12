@@ -268,3 +268,21 @@ def test_messenger_chats_paywall_privacy_and_optout(stores):
     assert priv.one("SELECT count(*) FROM messages WHERE sender_id='co-9'") == 0
     billing.on_dm(priv, {"id": "m12", "tick": 52, "sender_id": "co-4", "topic": f"chat:{cid}", "body": "leave"})
     assert priv.one("SELECT count(*) FROM chat_members WHERE chat_id=?", [cid]) == 2
+
+
+def test_banjoberg_sells_only_to_losing_companies(tmp_path):
+    from types import SimpleNamespace as NS
+    from agents import banjoberg
+    from lake.store import open_private, open_public
+    pub, priv = open_public(tmp_path / "l.duckdb"), open_private(tmp_path / "p.duckdb")
+    rows = [(4000, "co-big", 20e6), (4300, "co-big", 21e6),          # rich: refused
+            (4000, "co-fast", 3e6), (4300, "co-fast", 4.5e6),        # small but growing $5k/tick: refused
+            (4000, "co-lose", 4.0e6), (4300, "co-lose", 3.9e6)]      # losing: fine
+    pub.writemany("INSERT INTO leaderboard(tick, company_id, name, net_economic_value) VALUES (?,?,?,?)",
+                  [(t, c, c, v) for t, c, v in rows])
+    b = banjoberg.Banjoberg.__new__(banjoberg.Banjoberg)
+    b.pub, b.priv = pub, priv
+    assert "NEV" in b.not_losing("co-big")
+    assert "growing" in b.not_losing("co-fast")
+    assert b.not_losing("co-lose") is None
+    assert b.not_losing("co-36918")                                   # refuse list
