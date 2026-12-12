@@ -28,6 +28,15 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 **Ideas not yet approved, server milestones and corrections:** see [`docs/ideas.md`](docs/ideas.md).
 
+## How Banjo closes out · tick 3133
+
+Orbital compute funded the company. Banjo started with $4M, sold $63.09M of compute through tick 3131, and held $36.98M cash and $41.09M NEV at tick 3133. The first fleet monetized orbit early. Freeflyer then lost 21 stations after its fabricator went flat. The cash already earned bought the recovery: orbital refueling, three successful EML4 groups, and a second repair station at Return. Compute still brings in ~$18k/tick across 16 stations. The mining pilot is the next business to prove.
+
+- **Preserve income and cash.** Compute cleared around $167, below the $250 purchase floor. Keep the existing fleet online and validate repair power, parts and avionics at both orbits. Treat successful repair receipts as proof that the reserve is usable.
+- **Spend on the sale chain already approved.** The Ryugu pilot dug 30.4 t in 72 ticks in a sunlit test. The meaningful live milestone is a lot that goes from extraction through refining and Earth delivery to a sale receipt. Record the operator and approval at every step. Fund a repeat only after the actual yield, delivery cost, price and timing are measured.
+- **Measure the lead in net cash per tick.** New Atlantis was the fastest recent rival at ~$9.47k NEV/tick from $6.25M. If that rate held through tick 10,080, Banjo would need ~$5.05k/tick of net cash growth above its $36.98M cash balance to match its projection on cash alone. Our cash increased ~$17.7k/tick net over ticks 2943–3133. Recheck the gap when revenue or planned spending changes.
+- **Show the recovery and the autonomy.** Open the walkthrough with the cash and fleet results, then show the failure and recovery receipts. Use a separate uninterrupted mission trace to show what the swarm chose and executed by itself. If the Ryugu sale has yet to settle at judging, show the verified milestone reached and the remaining steps.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
