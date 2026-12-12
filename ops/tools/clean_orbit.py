@@ -57,8 +57,8 @@ def carry(n, dest, lox, lh2, wins, bps):
     ok(act(f"co-{n}-kits", [{"kind": "build_assembly", "blueprint_id": b, "node_id": HOME, "packed": True, "label": k} for k, _, b in kits]), len(kits), "kits")
     up(n, [k for k, _, _ in kits], {})
     while pulse()[0] < wins[0][0] - 16: time.sleep(1)
-    for i, k in enumerate((1.0, .93, .86, .78)):      # stored hydrogen boils away, so ask for less if refused
-        r = act(f"co-{n}-fuel-{i}", [{"kind": "refuel_assembly", "assembly_id": ship, "lox_tonnes": round(lox * (1 if i == 0 else .98), 2), "lh2_tonnes": round(lh2 * k, 2)}], 12)
+    for i, (o, k) in enumerate(((1.0, 1.0), (.97, .93), (.94, .86), (.9, .8), (.86, .74))):      # stored fuel boils away, so ask for less if refused
+        r = act(f"co-{n}-fuel-{i}", [{"kind": "refuel_assembly", "assembly_id": ship, "lox_tonnes": round(lox * o, 2), "lh2_tonnes": round(lh2 * k, 2)}], 12)
         if r and all(d.get("ok", True) for _, d in r): break
     print("fuel on board", craft(ship)["fuel_t"])
     for depart, tof in wins:

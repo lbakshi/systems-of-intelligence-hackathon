@@ -12,7 +12,7 @@ from ground_segment.config import API
 from tools.clean_orbit import carry, supply
 from tools.mission import debris, pulse
 END, COST, UNITS, FLOOR, MAX_DV = 10_080, 2_500_000, 18.2, 10_000_000, 4.4
-PREP = 52          # ticks from the first launch to the burn
+PREP = 60          # ticks from the first launch to the burn
 
 def price(q, cap): return 620 / (1 + .65 * q / cap)
 

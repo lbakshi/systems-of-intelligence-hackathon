@@ -30,9 +30,9 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 | Goal | What ken-scout is doing |
 |---|---|
-| Preserve cash | No new compute, no Moon mine until Ryugu proves the mine works. Keep at least $10M |
+| Preserve cash | Ken, tick 3180: no need to be too strict. Spend on things that clearly repay, keep at least $10M |
 | Mining | Catapult mine on the Ryugu flight, landing about tick 5215 |
-| Compute | Repairs running. Price $176 at tick 3009, world supply 394 |
+| Compute | Repairs running. **Group four (heavy-46 to 48) goes to `eml4_shipyard` before the Mars launch**, burn tick 3301 (backups 3337, 3342), about $2.4M. Group three was measured first: about 22 extra units. At $169 a new group adds about $3,000 per tick and repays in about 800 ticks, or about 1,500 if world supply triples. One group only, then measure again |
 | Competitors | Ad Astra went from $3.6M to $7.2M between ticks 2606 and 3100. Alarm set for any rival above $12,000 per tick |
 | Expand the swarm | Four more self-running craft on the two approved flights: Mars probe, Ryugu probe, mine, capsule |
 
