@@ -16,12 +16,13 @@ from dashboard.advisor import analyze
 from dashboard.charts import build as build_charts
 from dashboard.leaders import compare as compare_leaders
 from dashboard.collector import Collector
+from dashboard.leadership import LeadershipWatcher
 from dashboard.regime import RegimeTracker
 
 INDEX = Path(__file__).with_name("index.html")
 
 
-def make_handler(col: Collector, regime: RegimeTracker):
+def make_handler(col: Collector, regime: RegimeTracker, leadership: LeadershipWatcher | None = None):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):  # keep the terminal quiet
             pass
@@ -54,6 +55,7 @@ def make_handler(col: Collector, regime: RegimeTracker):
                 "regime": regime.view(),
                 "rivals": col.rivals.view(),
                 "leaders": leaders,
+                "leadership": leadership.view(s.get("tick")) if leadership else None,
                 "charts": build_charts(s, out, leaders, raw),
                 "changes": (s.get("changes") or [])[-40:][::-1],
                 "decisions": (s.get("decisions") or [])[-30:][::-1],
@@ -88,7 +90,9 @@ def main() -> None:
 
     col.start()
     threading.Thread(target=advise_loop, daemon=True, name="advisor").start()
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(col, regime))
+    leadership = LeadershipWatcher()   # CEO / operator / CFO: public /status + ledgers, read-only
+    leadership.start()
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(col, regime, leadership))
     print(f"Banjo NEV dashboard: http://127.0.0.1:{port}  (private, free endpoints only, poll {interval:g} s)")
     srv.serve_forever()
 

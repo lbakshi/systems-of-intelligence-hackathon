@@ -218,3 +218,38 @@ def test_rival_and_regime_views_are_thread_safe(tmp_path):
     view = RegimeTracker(tmp_path / "p.jsonl", tmp_path / "i.jsonl").view()
     view["patterns"].append("mutated")     # a copy: callers can't corrupt tracker state
     assert RegimeTracker(tmp_path / "p.jsonl", tmp_path / "i.jsonl").view()["patterns"] == []
+
+
+def test_leadership_parses_ledgers_and_schedules(tmp_path):
+    from dashboard.leadership import LeadershipWatcher, classify, parse_ledger
+    led = """# Ledger: ken-cfo
+| Time (PT) | Tick | Action | Cost | Result | Why |
+|---|---|---|---|---|---|
+| 12:22 | 1930 | ADVICE ONLY, no order sent: CFO review of the loss | $0 | LOSS: 20 stations | debris <!-- x --> |
+| 12:39 | 2392 | Azure: redeployed `banjo-cfo` | $0 | advise mode | setup |
+| 13:01 | 2950 | Bought 10 t lox at earth | $2,400 | done | refuel |
+"""
+    rows = parse_ledger(led, "CFO")
+    assert [r["kind"] for r in rows] == ["advice", "deploy", "order"]
+    assert rows[0]["tick"] == 1930 and rows[0]["why"] == "debris"
+    assert classify("PROPOSAL (fleet, needs a human)", "$0") == "proposal"
+    w = LeadershipWatcher(repo=tmp_path, log_file=tmp_path / "l.jsonl")
+    w.ledgers = {"CFO": rows}
+    w.status = {"ceo": {"phase": "DONE", "last_run_tick": 2829, "last_headline": "hold the fleet at 18", "runs": 1},
+                "operator": {"live": True, "pulses": 5, "orders_sent": 0, "holds": 4, "proposals": 1,
+                             "last": {"tick": 2943, "result": "hold: nothing beats its cost"}},
+                "recent_alerts": [{"tick": 2829, "kind": "ceo_brief", "message": "CEO brief: hold the fleet at 18"}]}
+    v = w.view(2960)
+    c = v["cards"]
+    assert c["CEO"]["next_due_tick"] == 3129 and c["CEO"]["due_in"] == 169
+    assert c["CEO operator"]["next_due_tick"] == 2983 and c["CEO operator"]["status"] == "live"
+    assert c["CFO"]["last_tick"] == 2950 and c["CFO"]["ticks_since"] == 10
+    assert [r["tick"] for r in v["timeline"]][:3] == [2950, 2943, 2829]
+    w._record(v["timeline"])
+    w._record(v["timeline"])                       # no duplicates on repeat
+    assert len((tmp_path / "l.jsonl").read_text().splitlines()) == len(v["timeline"])
+    # Operator container restarts: live counters reset, but our record keeps its last decision.
+    w2 = LeadershipWatcher(repo=tmp_path, log_file=tmp_path / "l.jsonl")
+    w2.status = {"operator": {"live": True, "pulses": 0, "last": None}}
+    op = w2.view(2960)["cards"]["CEO operator"]
+    assert op["last_tick"] == 2943 and op["restarted"] and op["last_decision"].startswith("hold")

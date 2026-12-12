@@ -23,6 +23,12 @@ main{padding:16px;display:grid;gap:16px;grid-template-columns:repeat(12,1fr);max
 .kpi .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}.kpi .l{color:var(--muted);font-size:12px}
 .kpi .d{font-size:12px;font-variant-numeric:tabular-nums}
 .pos{color:var(--ok)}.neg{color:var(--crit)}
+.lead{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}
+.lead .ag{border:1px solid var(--line);border-radius:8px;padding:10px}
+.lead .ag h3{margin:0 0 4px;font-size:15px}.lead .row{font-size:13px;margin:3px 0}.lead .row b{color:var(--muted);font-weight:600}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}.steps span{font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
+.steps span.on{border-color:var(--act);color:var(--act);font-weight:700}
+.k-order{color:var(--crit)}.k-proposal{color:var(--warn)}.k-brief,.k-advice{color:var(--act)}.k-hold,.k-note,.k-deploy{color:var(--muted)}
 .rec{border-left:3px solid var(--info);padding:6px 10px;margin:0 0 8px;background:color-mix(in srgb,var(--panel) 92%,var(--ink))}
 .rec b{display:block}.rec span{color:var(--muted);font-size:13px}
 .rec.critical{border-color:var(--crit)}.rec.warn{border-color:var(--warn)}.rec.action{border-color:var(--act)}
@@ -124,6 +130,8 @@ details.tbl table td,details.tbl table th{padding:3px 6px}
     <div id="c-main"></div>
   </section>
   <section class="card span4"><details class="fold" id="fold-recs" open><summary><h2>What to do now</h2><span class="cnt" id="recs-cnt"></span></summary><div id="recs"></div></details></section>
+  <section class="card span12 scroll"><details class="fold" id="fold-lead" open><summary><h2>Leadership agents: CEO, CEO operator, CFO (how and when they decide)</h2><span class="cnt" id="lead-cnt"></span></summary>
+    <div class="lead" id="lead-cards"></div><table id="lead-tl"></table><div class="err" id="lead-err"></div></details></section>
   <section class="card span6"><h2>Revenue and spending per tick</h2><div id="c-rev"></div></section>
   <section class="card span6"><h2>Compute supply per tick: ours vs rivals</h2><div id="c-supply"></div></section>
   <section class="card span6"><h2>Compute price ($ per PFLOP)</h2><div id="c-price"></div></section>
@@ -250,6 +258,27 @@ function render(s){
     <table style="margin-top:10px"><tr><th>Sector</th><th>Price</th><th>World supply /tick</th><th>Ours</th><th>Rivals</th><th>Rival share</th></tr>
     ${(LD.sectors||[]).map(x=>`<tr><td>${esc(x.sector)}</td><td>${usd(x.price)}</td><td>${num(x.world,1)} ${esc(x.unit||"")}</td><td>${num(x.ours,1)}</td><td>${num(x.rivals,1)}</td><td>${num(x.rival_share*100)}%</td></tr>`).join("")}</table>
     <div class="sub" style="margin-top:6px">${esc(LD.note||"")}</div>`;
+  const LD=s.leadership;
+  if(LD){
+    const C=LD.cards||{};
+    const tk=v=>v==null?"–":num(v);
+    $("lead-cards").innerHTML=Object.entries(C).map(([name,c])=>`<div class="ag"><h3>${esc(name)} <span class="sub">${esc(c.status)}</span></h3>
+      ${c.phases?`<div class="steps">${c.phases.map(p=>`<span class="${p===c.status?"on":""}">${esc(p)}</span>`).join("")}</div>`:""}
+      <div class="row"><b>When:</b> ${esc(c.when)}</div>
+      <div class="row"><b>Last decided:</b> tick ${tk(c.last_tick)}${c.ticks_since!=null?` (${num(c.ticks_since)} ticks ago)`:""}
+        ${c.next_due_tick!=null?` · <b>next due:</b> tick ${tk(c.next_due_tick)}${c.due_in!=null?` (${c.due_in>=0?"in "+num(c.due_in):"overdue by "+num(-c.due_in)} ticks)`:""}`:""}</div>
+      ${c.restarted?`<div class="row sub">Container restarted: live counters reset; last decision shown from our record.</div>`:""}
+      ${c.counts?`<div class="row"><b>Pulses:</b> ${tk(c.counts.pulses)} · orders ${tk(c.counts.orders_sent)} · proposals ${tk(c.counts.proposals)} · holds ${tk(c.counts.holds)} · errors ${tk(c.counts.errors)}</div>`:""}
+      ${c.runs!=null?`<div class="row"><b>Runs:</b> ${tk(c.runs)} · errors ${tk(c.errors)}</div>`:""}
+      <div class="row"><b>Latest decision:</b> ${esc(c.last_decision||"–")}</div>
+      <details class="tbl"><summary>How it decides</summary><div class="row">${esc(c.how)}</div><div class="row"><b>Authority:</b> ${esc(c.authority)}</div><div class="row sub">${esc(c.source)}</div></details></div>`).join("");
+    $("lead-tl").innerHTML=`<tr><th>Tick</th><th>Agent</th><th>Type</th><th>Decision</th><th>Cost</th><th>Why / result</th></tr>`+
+      (LD.timeline||[]).slice(0,25).map(r=>`<tr><td>${tk(r.tick)}</td><td>${esc(r.agent)}</td><td class="k-${esc(r.kind)}">${esc(r.kind)}</td>
+      <td style="white-space:normal;min-width:280px">${esc((r.headline||"").slice(0,260))}</td><td>${esc(r.cost||"")}</td>
+      <td style="white-space:normal;min-width:240px" class="sub">${esc(((r.why||"")+" "+(r.result||"")).trim().slice(0,260))}</td></tr>`).join("");
+    $("lead-cnt").textContent=`${(LD.timeline||[]).length} recent decisions`;
+    $("lead-err").textContent=Object.values(LD.errors||{}).join(" · ");
+  }
   const RV=s.rivals||{};
   $("movers").innerHTML=`<tr><th>#</th><th>Team</th><th>NEV</th><th>Δ 1 min</th><th>Δ 5 min</th><th>Revenue /tick</th><th>Assets</th><th>Orbit</th><th>Latest moves</th></tr>`+
     (RV.movers||[]).map(r=>`<tr><td>${r.rank??""}</td><td>${esc(r.name)}${r.archetype?` <span class="sub">${esc(r.archetype)}</span>`:""}</td><td>${usd(r.nev)}</td>

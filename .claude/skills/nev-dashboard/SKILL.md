@@ -63,6 +63,10 @@ Idle (exactly $4,159,271) and pre-launch teams are counted, not compared.
 When reporting, read `regime` from `/api/state`: `state`, `reason`, open `incident.diagnosis`, last `patterns`.
 After an incident closes, check whether its diagnosis was right and add a lesson.
 
+### Leadership agents (`dashboard/leadership.py`)
+The page's "Leadership agents" section shows what the CEO, CEO operator and CFO decided, how, and when they decide
+next. Read it from `/api/state` as `leadership.cards` and `leadership.timeline`. History: `data/leadership_log.jsonl`.
+
 ## 3. Cross-check before you explain anything
 
 1. `git fetch -q && git show origin/main:ledger/ken-claude.md | tail -20`: what teammates' agents just did and why.

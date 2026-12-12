@@ -96,3 +96,11 @@ wrecked by 1873 -> no repairs allowed -> wrecks one by one; ken-scout scrapped t
 that tick, so 1893 is the scrap, not the loss). *Advisor missed:* single-fabricator-per-orbit and fabricator
 battery/heat as fleet-wide single points of failure. *Fix (done, dashboard/early_warning.py):* orbit alarm, single/no fabricator,
 fabricator battery and heat, parts countdown from data/parts_stock.json, refused-repair receipts.
+
+**Tick ~3045: leadership agents panel.** The dashboard now shows the CEO (strategy run every 300 ticks:
+SCAN -> PLAN -> EXPERIMENTS -> SYNTHESIZE -> DONE), the CEO operator (pulse every 40 ticks ending in
+submit_orders / propose / hold, market orders only, capped) and the CFO (event-driven reviews, advise mode unless
+GAME_PLAN.md says a live trial is on): last decision, next due tick, and a merged decision timeline. Sources: the
+terminal's public /status and the ledgers in git. *Lesson:* /status counters live in memory and reset when a
+container restarts (seen at tick ~3045, operator pulses back to 0), so the panel falls back on
+data/leadership_log.jsonl for "last decided".
