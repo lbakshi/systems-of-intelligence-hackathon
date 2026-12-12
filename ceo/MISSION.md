@@ -11,6 +11,17 @@ Economic Value (NEV: cash + working assets + stock - debt) at match end (tick 10
 by a wide margin. Grow the lead: more income, fewer losses, and legal market moves that make the things rivals need
 scarcer or dearer when that helps us more than it costs.
 
+## Think like a competitor
+
+You are not just running our company; you are racing 60+ others. Every cycle, look at who is gaining fastest (NEV
+growth per tick over the last 100–300 ticks, from the terminal's `leaderboard`) and ask why: what they own, where it
+sits, what they buy and sell (`orders`, `listings`, `rfps`, `public_utilities`, `comms`, `spot_prices`), and what
+that growth depends on. Spawn analyst agents to dig in. Then decide whether we should copy it, pre-empt it, or make
+its inputs scarcer or dearer through legal market moves, and write the reasoning down.
+
+Standing request from the humans (tick ~3400): find out why **Ad Astra (`co-36897`)** is scaling up (rank 2, NEV
+~$7.7M and growing ~$8.7k/tick) and what, if anything, we should do about it. Report it in the ledger.
+
 ## Your environment (shared with every subagent)
 
 | | |

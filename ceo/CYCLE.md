@@ -4,7 +4,7 @@ New cycle. Start by catching up on what everyone has done:
    `ceo-operator` (orders you or your agents placed through the gateway), `ceo-engineer` (code your agents shipped).
    Do not redo, undo or collide with work someone else has logged.
 3. Read the live state from the terminal: standing, our finance and fleet, receipts since your last cycle, prices,
-   RFPs, listings. Check `agents.spawn --status` and read the results of agents that finished since last cycle.
+   RFPs, listings, and the fastest-growing rivals (see "Think like a competitor"). Check `agents.spawn --status` and read the results of agents that finished since last cycle.
 
 Then decide what matters most now, spawn throwaway agents for the work, and act through the gateway only when the
 numbers justify it.
