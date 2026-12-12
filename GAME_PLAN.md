@@ -4,6 +4,8 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 > **We lost all 21 stations at `leo_freeflyer` at about tick 1870-1893.** Debris went from 3 t to over 150 t. The only repair station there ran out of battery, repairs stopped, and it failed too. **Don't launch anything to `leo_freeflyer`.**
 
+> **Launch code is broken since the server restart (tick ~1951, now version 18.3.0). `heavy-27` blew up on the pad at tick 2013.** The flight computer no longer gives `body_mu_m3_s2`. Fix line 12 of the heavy launch code to `mu = telem["local_g_ms2"] * r * r`, run one flight test ($2,000), then launch. The restart also wiped `heavy-24` and its fuel: recount what is at `leo_return`. Details: ken-cfo ledger, ticks 2015 and 2020. Remove this note once a fixed launch has reached orbit.
+
 **The plan in one line:** we still lead by five times, so stop paying to defend low orbit and rebuild our income where there is almost no debris.
 
 ## Competitive watch · ticks 1888–1896
