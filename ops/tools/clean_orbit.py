@@ -1,5 +1,5 @@
 """Stations to a clean orbit: fuel rockets fill the storage at leo_return, a carrier refuels there and burns onward.
-Usage: python ops/tools/clean_orbit.py supply N lox_t lh2_t          one fuel rocket to leo_return, then scrapped
+Usage: python ops/tools/clean_orbit.py supply N lox_t lh2_t [avionics_t]   one fuel rocket to leo_return, then scrapped
        python ops/tools/clean_orbit.py carry N dest lox_t lh2_t DEPART:TOF_H[,DEPART:TOF_H] Blueprint [Blueprint ...]
 The second window is used only if the first order is refused or missed. The carrier is scrapped on arrival for spare parts."""
 import os, sys, time
@@ -41,12 +41,13 @@ def up(n, kits, cargo):
     ok(act(f"co-{n}-launch-{pulse()[0]}", [order]), 1, "launch")
     return wait(ship, STOP, 60)
 
-def supply(n, lox, lh2):
-    if lox + lh2 > 52: raise SystemExit("too heavy")
+def supply(n, lox, lh2, av=0.0):
+    goods = {k: v for k, v in (("lox", lox), ("lh2", lh2), ("avionics", av)) if v}
+    if sum(goods.values()) > 52: raise SystemExit("too heavy")
     check(750_000)
     if not os.environ.get("STOCKED"): ok(act(f"co-{n}-cargo", [{"kind": "spot_trade", "node_id": "earth", "commodity": c, "delta_tonnes": round(q + .02, 3)}
-        for c, q in (("lox", lox), ("lh2", lh2))]), 2, "cargo")
-    up(n, [], {"lox": lox, "lh2": lh2})
+        for c, q in goods.items()]), len(goods), "cargo")
+    up(n, [], goods)
     act(f"co-{n}-scrap", [{"kind": "scrap_assembly", "assembly_id": f"heavy-{n}"}], 12)   # not critical: the fuel is already delivered
 
 def carry(n, dest, lox, lh2, wins, bps):
@@ -79,5 +80,5 @@ def carry(n, dest, lox, lh2, wins, bps):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[0] == "supply": supply(a[1], float(a[2]), float(a[3]))
+    if a[0] == "supply": supply(a[1], *map(float, a[2:]))
     else: carry(a[1], a[2], float(a[3]), float(a[4]), [(int(x), float(y)) for x, y in (w.split(":") for w in a[5].split(","))], a[6:])
