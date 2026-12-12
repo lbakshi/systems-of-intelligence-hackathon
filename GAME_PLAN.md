@@ -68,6 +68,13 @@ Banjo averaged **$18,644/tick** in compute revenue over ticks 2197–2216 and **
 
 **Price-floor check at tick 2557.** Compute cleared at **$265.52** with **204.5 units** of world supply and **99.6 units** of demand capacity. A third group adding 21.8 units would lower the modeled clearing price to **~$250.27** at unchanged rival supply. Less than **one additional world unit** would then take us through the plan's $250 floor. Estimated incremental gross revenue is still ~$4.2k/tick, but that payback assumes the market holds. Apply the price floor to the projected price after our delivery as well as today's quote. Hold another three-kit compute purchase while its projected price is this close to the floor. Bank the income and use the judging window to prove the existing system.
 
+### Defend the lead · tick 2688
+
+- **Budget against net cash growth.** Cash rose **~$10.7k/tick net** from ticks 2490 to 2688 after spending. Ad Astra had the fastest observed ~200-tick rival pace at **$5.6k NEV/tick** from a base of $4.09M. If that pace held to tick 10,080, Banjo would need **~$2.3k/tick** in future net cash growth above its current $28.38M cash to match the projection using cash alone. Reprice commitments if our net pace or the rival's trajectory changes.
+- **Protect the fleet's ability to repair.** For Return, track the single fabricator's battery, parts, avionics and recent successful receipts. At EML4, verify a second fabricator can actually supply power and carry the repairs if the first goes flat. Give repairs priority over compute load when there is a real power shortfall.
+- **Hold new compute purchases after the third EML4 group already underway.** The market cleared at $263 before delivery. A group adding at least 18.5 units would take the modeled price below the plan's $250 floor even at fixed rival supply. Use receipts and a full revenue window to measure the purchased group's contribution before reconsidering.
+- **Keep high-risk exploration within existing approval.** The Mars and Ryugu probes are separately approved up to $4M. Confirm onboard code, the communications plan, and the abort or hold behavior before departure. Capture their traces and devote the hands-off demo to an end-to-end operation the team can verify from receipts.
+
 Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier sections below preserve the tick ~1300 plan and assumptions.
 
 ## How we win
