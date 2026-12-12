@@ -1,4 +1,10 @@
 """Receipts carry no order id, so a flight must recognise its own among other machines' orders. $0."""
+import os
+
+# The mission scripts read these as they are imported. GitHub has no .env, so give them harmless values.
+os.environ.setdefault("SPACERACE_API_URL", "http://127.0.0.1:1")
+os.environ.setdefault("SPACERACE_API_TOKEN", "sr-test")
+
 from ops.tools.act import ours
 
 NAMES = {"heavy-501": "asm-7", "heavy-50": "asm-70"}

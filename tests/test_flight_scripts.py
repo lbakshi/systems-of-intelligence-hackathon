@@ -8,6 +8,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+import os
+
+# The mission scripts read these as they are imported. GitHub has no .env, so give them harmless values.
+os.environ.setdefault("SPACERACE_API_URL", "http://127.0.0.1:1")
+os.environ.setdefault("SPACERACE_API_TOKEN", "sr-test")
+
 from agents.flights import Flights
 from agents.orders import Desk
 from ground import db
