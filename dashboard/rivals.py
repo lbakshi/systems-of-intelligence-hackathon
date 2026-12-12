@@ -16,7 +16,7 @@ from pathlib import Path
 from ground.config import ROOT
 
 RIVAL_FILE = ROOT / "data" / "rival_changes.jsonl"
-KEEP_TICKS = 400
+KEEP_TICKS = 3000            # enough for the NEV-vs-leaders chart
 
 FIELDS = ["net_economic_value", "cash", "orbital_compute_revenue_usd", "beamed_power_revenue_usd",
           "utility_revenue", "assembly_count", "booster_recovered_count", "rfp_wins", "contracts_completed",
