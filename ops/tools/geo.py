@@ -5,7 +5,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT.parent))
 from astro.lambert import transfer_dv
 from tools.act import act, send_now
+from tools import clean_orbit
 from tools.clean_orbit import check, craft, supply, up
+clean_orbit.MAX_DEBRIS = 45      # these rockets only pass through leo_return, and their scrap feeds the repair stock
 from tools.mission import ok, pulse
 from tools.probe import built, fill, last_receipts
 DRY, KIT, LOX, LH2, DST = 24.9, 7.8, 42.0, 10.0, "geo_ring"

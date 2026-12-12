@@ -43,7 +43,7 @@ def main():
                     elif a["label"].startswith(EARNERS) and (a.get("battery_kwh") or 0) >= 70 and (a.get("health") or 0) > 0.055:
                         donors.setdefault(a["node_id"], []).append(a["label"])
                 picked = []
-                for l, node, h in due[:14]:
+                for l, node, h in due[:28]:
                     need = min(0.25, 1 - h) * 62 + 1        # kWh the repair station spends; its battery holds 90
                     if power[node][1] < need:
                         if not donors.get(node): continue

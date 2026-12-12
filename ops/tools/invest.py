@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT)); sy
 from astro.lambert import transfer_dv
 END, RESERVE, RIVALS, MIN_RETURN = 9000, 10e6, 1.5, 1.8        # rivals' supply assumed to grow by half; want back 1.8x the cost
 GEO_MWH = float(os.environ.get("GEO_MWH", "30"))               # per batch of six; replaced by the measured figure
-LEO_MWH, LEO_COST, GEO_COST, KEPT = 11.2, 1.25e6, 3.4e6, .73e6
+LEO_MWH, LEO_COST, GEO_COST, KEPT = 11.2, 1.25e6, 3.75e6, .73e6
 MAX_DEBRIS = 18                                                # a real spike to 26 t cost parts but no stations
 API = "https://space-race.durableintel.com/v1/"
 get = lambda p, h={}: json.load(urllib.request.urlopen(urllib.request.Request(API + p, headers={"User-Agent": "curl/8", **h}), timeout=20))
@@ -51,6 +51,7 @@ def choose():
     w = windows(t); g = {k: gain(own, others, s["demand_capacity"], s["base_price_usd"], m) for k, m in (("leo", LEO_MWH), ("geo", GEO_MWH))}
     opts = [(rate(g["leo"], LEO_COST, t, 10), "leo", LEO_COST, g["leo"], "")]
     if w and GEO_MWH: opts.append((rate(g["geo"], GEO_COST, t, int(w.split(":")[0]) - t + 8), "geo", GEO_COST, g["geo"], w))
+    if os.environ.get("ONLY"): opts = [o for o in opts if o[1] == os.environ["ONLY"]]      # a second launch line, e.g. ONLY=geo
     debris = next(n["orbital_debris_t"] for n in get("catalog")["nodes"] if n["id"] == "leo_return")
     return t, p["cash"], beam + comp, debris, sorted(opts, reverse=True)
 
@@ -59,12 +60,13 @@ def main(rocket, beam, solar):
     while True:
         t, cash, inc, debris, opts = choose(); parts, si, av = stock()
         print(f"t{t} cash {cash/1e6:.1f}M income {inc:,.0f} debris {debris:.1f} parts {parts:.0f} silicon {si:.0f} avionics {av:.1f}", [(k, round(r, 2), round(g)) for r, k, _, g, _ in opts], flush=True)
+        if not opts: print("no affordable burn soon", flush=True); time.sleep(40); continue
         r, kind, cost, g, w = opts[0]
-        if low_stock(parts, si): kind, cost, w, r = "supply", 1.5e6, "", 9
+        if low_stock(parts, si) and not os.environ.get("ONLY"): kind, cost, w, r = "supply", 1.5e6, "", 9
         if os.environ.get("PLAN"): return print("would buy", kind, w)
         if r < MIN_RETURN: print("STOP: nothing returns enough any more", flush=True); return
         if fails >= 2: raise SystemExit("STOP: two failures in a row")
-        if cash - cost < RESERVE or debris > MAX_DEBRIS: time.sleep(40); continue
+        if cash - cost < RESERVE or debris > (45 if kind == "geo" else MAX_DEBRIS): time.sleep(40); continue
         if kind == "supply":
             log(t, f"STARTING heavy-{rocket}: silicon and avionics to leo_return, then solar stations", 0, "In progress", "Repair stock is low; also adds off-Earth assets")
             rc = run("factory_run.py", rocket, 30, 19); n = max(0, min(8, int((parts + 22 - 150) / 11.2)))      # 8 leaves about 6 t of avionics for deep repairs
