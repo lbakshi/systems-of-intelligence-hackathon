@@ -41,6 +41,22 @@ sits, what they buy and sell (`orders`, `listings`, `rfps`, `public_utilities`, 
 that growth depends on. Spawn analyst agents to dig in. Then decide whether we should copy it, pre-empt it, or make
 its inputs scarcer or dearer through legal market moves, and write the reasoning down.
 
+**Where we are not yet earning (map at tick ~4500), ranked by size. Use it to place the scale and experiment budgets:**
+1. **Rare metals to Earth:** $105k/t, demand 268, **zero world supply**. Our only bet is one Ryugu pilot mine plus capsule
+   (lands ~tick 5217, ~7 t). Being first with a second and third mine and a capsule pipeline is the biggest prize in
+   the match. Check `GAME_PLAN.md` (Moon/Malapert plan, mine night failure) and Ken's ledger before committing.
+2. **Zero-g manufacturing to Earth:** $175k/t, demand 134, zero supply. Needs refined rare metals feeding `yard-1`/`farm-test`.
+3. **Rivals buying refined rare metals and water ice:** Albion $135k/t at leo_return, Ad Astra $120k/t at
+   leo_freeflyer. That's a second outlet for mined output.
+4. **Services nobody offers:** no one lists `haulage` or `depot_fuel`. We fly heavy rockets every few ticks and hold
+   orbital fuel. List them (sell only where it doesn't feed the top growers).
+5. **Utilities:** we run 114 beam stations and a shipyard but publish **no** public utility tariffs or berths. Bluehats,
+   Albion, New Atlantis, SpaceY, deepkang and Fiberglass do. Rivals' builds pay per tonne for berths and per kWh for power.
+6. **Launch rideshare:** 12 sellers, including Starbound at $26k/t. Our heavy rockets fly with spare mass.
+7. **RFPs:** none open now. $6.2M has been paid out so far (commodity delivery $4.6M). Bid on every new one we can fill.
+Saturated, so grow carefully: compute ($85, supply 1,038 against demand 107; our marginal unit earns ~$76/tick) and
+beamed energy ($163, supply 405 against demand 136; marginal ~$119/MWh-tick because we hold ~40% of supply).
+
 **Open deal (tick ~4470, humans approved):** buy blueprint licences for Albion's (`co-36917`) vacuum shipyard and
 Bluehats' (`co-36899`) shipyard/repair hub and power beamer, so we can build our own copies. The game has no way to
 transfer a station, so a licence is the legitimate equivalent. DMs asking for blueprint ids and prices went out on topic
