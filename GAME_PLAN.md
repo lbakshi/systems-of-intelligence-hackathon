@@ -216,7 +216,15 @@ Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier s
 ### 1. Rebuild income in a clean orbit (now)
 - [x] Two groups at `eml4_shipyard` (deployed ticks 2217 and 2407): four compute and two repair stations for $2.29M and $2.45M. Income rose from $19.3k to $26.6k per tick (tick 2418)
 - [ ] Next groups: the "Proposed by CFO, tick 2418" block under Where we stand is out of date. Use the figures below.
-  - Proposed by CFO, tick 3010 (from receipts and revenue ÷ price; detail in ledger ken-cfo 3010):
+  - Proposed by CFO, tick 3495 (Ken decides): mining on paper, nothing bought.
+- Price: refined rare earths export at $58,500/t ($105,000 is the PGM price). A capsule lands at most 14 t, about $0.80M.
+- Ryugu (armed for launch 3915): first sale about tick 8050, one load only. The pilot adds about $0.9M, so break-even is 15.4 t, above the 14 t limit: the best case loses about $0.1M. Never done: asteroid arrival, mining there, departure, reentry.
+- Moon (Procellarum; our scans show rare-earth grade 0.73-0.77 on 2° slopes): trips take about 20 ticks, so loads can repeat and a first sale is possible from about tick 4000 (my estimate). Nothing is designed. Never done: landing, power through the 14-day night (our paid test failed), lift-off, pickup, reentry. My rough costs: $2.5M to set up, $0.55M of rocket and fuel per load. Break-even is 43 t on setup alone and over 100 t with return flights.
+- For scale: group 4 cost $2.19M with every step proven and earns the value of one 14 t load every 240 ticks.
+- Recommendation: buy nothing more for export mining. It pays only if the tonne is worth more: Ad Astra bids $120,000/t in orbit (8 t, escrowed, expires tick 4101, too early for us), and 1 t refined makes 1.57 t of zero-g semiconductors (sector price $175,000/t; needs a shipyard core in orbit, silicon and capsules; per-good price unchecked). A funded bid lasting past tick 8100, or a proven cheap lift-off from the Moon, would change this.
+- Group 4 measured: +26.6 units, about +$3.3k/tick at $163, cost $2,187,687. Group 5 windows and the hydrogen shortfall: ledger ken-cfo, tick 3495.
+
+Proposed by CFO, tick 3010 (from receipts and revenue ÷ price; detail in ledger ken-cfo 3010):
     - Group 3 flew as heavy-45, after the server rollback at about tick 2690 undid heavy-42. compute-45a and 45b have run at eml4 since tick 2826; repair station compute-45f is at leo_return. Cost $2,346,224. It added 22.2 units, about $3k per tick.
     - Measured: one Compute-High-1 at eml4 gives about 8.9 units, a repair station about 4.5.
     - Tick 3004: price $178, our output about 107 units, rivals about 279 (123 at tick 2747). Income about $19k per tick, cash $34.9M.
