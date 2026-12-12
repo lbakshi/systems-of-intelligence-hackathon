@@ -70,11 +70,11 @@ Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier s
 
 | | |
 |---|---|
-| NEV | **$21.0M, rank 1.** Second place has $4.2M |
-| Cash / debt | $19.0M / $0 |
-| Income | About $18,000 per tick, down from $42,000 |
-| Stations | 7: six at `leo_return`, one at `sel1_sentinel` (71% health, can't be repaired) |
-| Compute price | About $430 per unit, up from about $220, because rivals lost stations too |
+| NEV (tick 2418) | **$27.9M, rank 1.** Second place has $4.2M. Bluehats, the fastest riser, has $2.4M and gains about $3.6k per tick |
+| Cash / debt | $24.4M / $0 |
+| Income | About $26,600 per tick (was $19,300 before the `eml4_shipyard` groups) |
+| Stations | 13: six at `leo_return` (96–98%), six at `eml4_shipyard` (four compute, two repair, 99–100%), one at `sel1_sentinel` (70% health, can't be repaired, battery empty since tick 2335 but still at full power) |
+| Compute price | $313 per unit at world supply 149 units, of which ours are 84. Rival supply grew from 18 to 65 units since tick 2216 |
 | Moon | `probe-12` is in lunar orbit and has scanned six sites |
 
 ## What we learned
