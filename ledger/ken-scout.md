@@ -218,3 +218,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:06 | 4426 | Supply rocket heavy-72: 42 t silicon, 5.5 t avionics | $888,640 | Delivered. Debris back to 7 t | Fabricators had no silicon, so repair parts were not being replaced |
 | 14:07 | 4470 | HOLD: no new beaming, compute or solar stations at leo_return, for all agents | $0 | In force. Ends when debris is under 5 t for 100 ticks and parts reach about 450 t. Supply rockets are fine | Debris spike at tick 4358 used 3 t of parts per tick; banjo-cfo now flies too |
 | 14:08 | 4480 | Repaired stations 205 times since tick 4420 | $0 | 0 refused. Worst health 91% | Debris wear |
+| 14:11 | 4540 | Repaired stations 360 times since tick 4480 | $0 | 0 refused. Worst health 88% | Debris wear |
