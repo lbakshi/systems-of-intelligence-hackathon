@@ -54,7 +54,7 @@ Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier s
 
 ## Where we stand
 
-**Proposed by CFO, tick 2020 (not yet agreed; evidence in the ken-cfo ledger):**
+**Proposed by CFO, tick 2020 (updated tick 2257: the idea below of using spare launches for `leo_return` is withdrawn after three more collisions there at ticks 2119, 2125 and 2135; the first `eml4_shipyard` group cost $2.29M for 3 stations and was earning by tick 2219) (not yet agreed; evidence in the ken-cfo ledger):**
 - **Speed of rebuilding matters more than cost per station.** We earned about $18.9k per tick with 7 stations (tick 2014) and about $42k with 27 (ticks 1780–1851). So each station from the 8th to about the 25th adds roughly $1.3k per tick (estimate), which is about $10M each over the 8,000 ticks left, against $0.4–0.9M to deliver one.
 - **Launches are the bottleneck, so count stations per launch.** `sel1_sentinel` direct: 1 station per launch, about $709k, no refuelling, done once (tick 824), but no repairs there. `eml4_shipyard` group: 2 compute and 1 repair station per 3 launches, not yet done. `leo_return`: 3–4 stations per launch (heavy-10 put up 4 for $1.43M).
 - **Evidence beside the "add nothing at `leo_return`" decision:** wear there has been 0–0.3% per tick since tick 1890 and repairs are keeping every station at 92% or better. It is not quiet for long, though: debris was 1.5 t at tick 2008, then a collision at tick 2016 added 10 t (8.7 t and 44% risk at tick 2067). A station there pays back in about 200–300 ticks while it stays quiet and only breaks even when risk is 100%. I propose using spare launches for it once a second repair station and 5 t of avionics are there, and never putting more than half the fleet in it.
