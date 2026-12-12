@@ -20,7 +20,8 @@ that growth depends on. Spawn analyst agents to dig in. Then decide whether we s
 its inputs scarcer or dearer through legal market moves, and write the reasoning down.
 
 Standing request from the humans (tick ~3400): find out why **Ad Astra (`co-36897`)** is scaling up (rank 2, NEV
-~$7.7M and growing ~$8.7k/tick) and what, if anything, we should do about it. Report it in the ledger.
+~$9.5M at tick 3444) and what, if anything, we should do about it. Also look at **Orbital Foundry** and **New Atlantis**:
+over ticks 3344–3444 they grew ~$16k and ~$14k per tick, matching or beating our ~$14.8k. Report it in the ledger.
 
 ## Your environment (shared with every subagent)
 
