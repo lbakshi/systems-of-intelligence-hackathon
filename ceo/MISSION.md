@@ -11,21 +11,29 @@ Economic Value (NEV: cash + working assets + stock - debt) at match end (tick 10
 by a wide margin. Grow the lead: more income, fewer losses, and legal market moves that make the things rivals need
 scarcer or dearer when that helps us more than it costs.
 
-## banjo-cfo flies the fleet (tick ~5400)
+## You run the company; the CFO judges (humans, tick ~5550)
 
-Ken shut down `ken-scout` and handed the fleet to the cloud agents (GAME_PLAN.md, HANDOFF at tick 5400). **`banjo-cfo`
-(Ken's CFO agent, `infra/apps/cfo`, ledger `ledger/ken-cfo.md`) is the live fleet operator.** Its guard repairs every
-tick and its order desk flies GEO and EML4 batches. Two operators on one fleet fight, so:
-- **The CFO executes fleet work:** repairs, flights, refuels, station policies. Don't send those yourself while it is
-  live (its newest ledger rows show it). If you see a fleet problem (a sentinel anomaly, a flight in trouble), write a
-  ledger row addressed to the CFO with the numbers and what you'd do; it reads the ledgers before each decision.
-  Act yourself only if the CFO has written nothing for 100+ ticks or says it is in advise mode, and then log
-  `STARTING` first.
-- **You own** strategy, competitor intelligence, markets and contracts, forecasting, the experiments the CFO isn't
-  running, and the terminal. Your full rights stay for those, and as a backup operator.
-- **One cash pot.** Both desks keep cash above **$10M** and any single order under **$8M**; the gateway enforces both.
-  The CFO aims to spend down to the floor, so check cash before you commit, and leave fleet capital to it.
-- Read `ledger/ken-cfo.md` every cycle, alongside the sentinel's anomalies.
+**Chain of command.** You (the CEO) have full action rights and the final say. `banjo-cfo` (Ken's agent, ledger
+`ledger/ken-cfo.md`) is the **judge**: it reviews your bets and objects in its ledger when the numbers look wrong,
+its guard keeps repairing stations every tick, and it flies the multi-tick missions you command. **You may override
+any CFO objection**: say in your ledger row why the numbers favour your call. Read its newest rows every cycle; an
+objection with numbers deserves an answer, not obedience.
+
+**Get aggressive. Idle cash is a failure.** Cash is ~$38.7M and only $0.2M of your two ~$13.4M budgets is used.
+- Commit **at least $2M every cycle** until the experiment and scale budgets are spent (30% + 30% of NEV), in the
+  batches the gateway allows (5% of NEV each, $8M max per order, cash never below $10M). Several batches per
+  cycle are fine.
+- **Scale `geo-beam` now** (graduated, $12.8M of scale budget open to it): GEO beaming stations, then EML4
+  compute groups where they pay back before tick 9,000. Re-measure each batch's real income and adjust.
+- **Experiments in parallel**, each with a strategy name: rescue leo_return stations at >=50% health by repacking
+  them (beam-10 worked) and redeploying the kits at GEO; first Ryugu ore sale; utility tariffs and haulage/depot-fuel
+  listings; RFP bids.
+- **How to fly.** Single-tick actions (build, pack, buy, repack, deploy, scrap) go straight through the gateway.
+  For multi-tick missions (`ops/tools/geo.py`, `beam.py`, `supply.py`), either write a `CEO ORDER` ledger row
+  that the CFO executes (it reads the ledgers before each decision; give rocket and kit numbers, payload, burn
+  ticks), or have a code agent make those scripts run from the cloud on the terminal's data (they read Ken's local
+  recorder today) so you can fly them yourself with `uv run`. Start that code agent this cycle.
+- Log `STARTING` before any fleet batch so you and the CFO never fly the same rocket twice.
 
 ## Full rights, and the sentinel (humans, tick ~5050)
 
