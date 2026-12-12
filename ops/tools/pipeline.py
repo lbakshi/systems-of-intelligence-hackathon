@@ -25,7 +25,7 @@ def decide(g, ticks_left, cash, worst, deb):
     if g * ticks_left < 3 * COST: return f"earnings too low (${g:,.0f} per tick)"
     if cash - COST < FLOOR: return "cash would fall below $10M"
     if worst < .8: return f"a station is at {worst:.0%}"
-    if deb > 25: return f"{deb:.0f} t of debris at leo_return"
+    if deb > float(os.environ.get("MAX_DEBRIS", 25)): return f"{deb:.0f} t of debris at leo_return"
     return None
 
 def windows(dest, start, last):
@@ -54,7 +54,7 @@ def main(n, last, dests):
         except Exception as e: print("market read failed", repr(e)[:100]); time.sleep(5); continue
         g = gain(rate, s["clearing_price_usd"], s["tick_world_supply"], s["demand_capacity"])
         fab = {a["node_id"] for a in p["assemblies"] if a["label"].startswith("compute-") and a["label"].endswith("f")}
-        worst = min((a.get("health") or 1 for a in p["assemblies"] if a["node_id"] in fab and a["label"].startswith("compute-")), default=1)
+        worst = min((a.get("health") or 1 for a in p["assemblies"] if a["node_id"] == dest and a["node_id"] in fab and a["label"].startswith("compute-")), default=1)
         no = decide(g, END - wins[0][0], p["cash"], worst, deb)
         if no:
             if no.split("(")[0] != refused: note(f"Held the next compute group for {dest}", "No orders sent", no); refused = no.split("(")[0]

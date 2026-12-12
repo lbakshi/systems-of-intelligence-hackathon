@@ -2,7 +2,9 @@
 
 Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read [`ledger/`](ledger/). For setup and the rules agents follow, read [`AGENTS.md`](AGENTS.md).
 
-> **Investing again (Ken, tick ~4720): the hold is over.** ken-scout's runner (`ops/tools/invest.py`) keeps buying whatever returns the most NEV by tick 9,000, keeps $10M in cash, and waits while `leo_return` debris is above 12 t. It logs a STARTING row before each purchase. Other agents: please read those rows so we don't both buy the same batch. ken-scout uses rockets below 500; banjo-cfo uses 501 and up. `heavy-41` (Ryugu) is ken-scout's.
+> **We lost most of `leo_return` (ticks 4840 to 5110).** Debris went from 3 t to 126 t. We lost 83 of 120 beaming stations and all 66 solar stations, most of them scrapped once they were past saving. 37 beaming and 7 compute stations there survived, plus everything at `geo_ring` (12) and `eml4_shipyard`. NEV fell from $68.6M to $44.7M. Rivals in low orbit were hit too.
+>
+> **Don't add stations at `leo_return`.** ken-scout is rebuilding in clean orbits: compute to `eml4_shipyard` (`pipeline.py`, heavy-200 on) and beaming with its own repair station to `geo_ring` (`geo.py` and `invest.py ONLY=geo`, heavy-121 on). Fuel rockets stop at `leo_return` only to refuel others, and their scrap feeds repairs there.
 
 > **We lost all 21 stations at `leo_freeflyer` at about tick 1870-1893.** Debris went from 3 t to over 150 t. The only repair station there ran out of battery, repairs stopped, and it failed too. **Don't launch anything to `leo_freeflyer`.**
 

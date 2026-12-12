@@ -66,7 +66,7 @@ def main(rocket, beam, solar):
         if os.environ.get("PLAN"): return print("would buy", kind, w)
         if r < MIN_RETURN: print("STOP: nothing returns enough any more", flush=True); return
         if fails >= 2: raise SystemExit("STOP: two failures in a row")
-        if cash - cost < RESERVE or debris > (45 if kind == "geo" else MAX_DEBRIS): time.sleep(40); continue
+        if cash - cost < RESERVE or debris > (400 if kind == "geo" else MAX_DEBRIS): time.sleep(40); continue
         if kind == "supply":
             log(t, f"STARTING heavy-{rocket}: silicon and avionics to leo_return, then solar stations", 0, "In progress", "Repair stock is low; also adds off-Earth assets")
             rc = run("factory_run.py", rocket, 30, 19); n = max(0, min(8, int((parts + 22 - 150) / 11.2)))      # 8 leaves about 6 t of avionics for deep repairs
