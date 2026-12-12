@@ -152,3 +152,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 12:09 | 1674 | Repaired stations 1 times since tick 0 | $0 | 0 refused. Worst health 52% | Debris wear |
 | 12:09 | 1626 | Moon burn of heavy-12 | $0 | FAILED: 2.23 t short of lox. Rocket is waiting at leo_return with both probes | Fuel estimate was too optimistic. My error |
 | 12:09 | 1663 | heavy-15 (15 t avionics) to leo_freeflyer and heavy-16 (9 t avionics) to leo_return, then scrapped. Repairs now go in batches | $1,890,702 | 28 of 30 stations back above 92%. LOST compute-8a and compute-8b; scrapping them | Debris hit about 80 t in both orbits. Repairing more than about 25% damage needs avionics, which we had almost none of |
+| 12:10 | 1697 | heavy-17 to leo_freeflyer: 18 t silicon and 34 t spare parts, then scrapped | $740,741 | All OK. Every low-orbit station is at 90% or better | Debris 70 t. Repairs were using about 3 t of parts per tick and 46 t were left |
