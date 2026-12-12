@@ -15,3 +15,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 11:56 | 1358 | Restarted the stream recorder (tick 1344) and repair watcher (tick 1358) on Ken's Mac | $0 | Repairs working. Lowest low-orbit station was 86% before restart | Ken asked for continued live control. Repairs had been off since tick 1302 |
 | 11:56 | 1357 | Repaired `compute-7d` at 89% health | $0 | robotic repair restored asm-37429 to 100% (+13%, 8.1 kWh, 0.67t parts) | Debris wear |
 | 11:56 | 1357 | Repaired `compute-9c` at 86% health | $0 | robotic repair restored asm-37506 to 100% (+14%, 8.5 kWh, 0.70t parts) | Debris wear |
+| 11:56 | 1357 | Repaired `compute-10h` at 88% health | $0 | robotic repair restored asm-37590 to 100% (+15%, 9.2 kWh, 0.70t parts) | Debris wear |
