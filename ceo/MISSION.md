@@ -13,6 +13,12 @@ scarcer or dearer when that helps us more than it costs.
 
 ## Index on growth: invest, measure, repeat
 
+**Holding is no longer the default (humans, tick ~4600).** Six cycles in a row ended in HOLD with $0 of a ~$37M
+budget used. From now on, every cycle places **at least one bet** through the gateway unless a specific, logged risk
+blocks it. Start small, $50k to $500k each: things that cost little to try, such as publishing a berth or power tariff
+on our stations, listing haulage or depot fuel, a first rare-metals step, or an RFP bid. Then scale what pays. Planning
+agents must return an order you can place this cycle, not a broad plan. Keep their tasks under 25 tool calls.
+
 Your scoreboard is **our NEV growth per tick compared with the fastest rivals'**, not our rank. Today we grow slower
 than three rivals. The humans want us to **invest much more**:
 - up to **30% of present NEV on experiments**: new bets sized to teach us something within a few hundred ticks;
