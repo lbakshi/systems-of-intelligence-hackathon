@@ -62,3 +62,13 @@ at tick 1663 after a debris strike (0.49 -> 0.05 in one tick) while repairs were
 
 **Tick ~1660: overlap with Ioannis's crisis monitor (agents/crisis.py).** It alerts to Discord/ledger from the
 same free endpoints; ours is the private visual history. Keep thresholds consistent; don't duplicate alerts.
+
+**Tick ~1780: NEV fell $2.1M in 11 ticks ($25.39M at 1766 → $23.29M at 1777), then recovered to ~$24.3M.**
+Cause: two supply heavies (heavy-19/20, 52 t cargo each, scrapped at leo_freeflyer for repair parts) cost about
+$2.0M of cash at ticks 1767–1771. Rockets and fuel are sunk, so NEV fell almost one-for-one. While they flew,
+station health fell from ~0.81 to ~0.73 average, cutting the 1.10× appraisal. Repairs at 1778–1781 won back ~$1M.
+Root cause: debris at leo_freeflyer is 146 t (0.2 t at tick 594). Wear is 2–3%/tick there, repairs use ~3 t parts
+per tick, and resupply flights (heavy-14..20) cost ~$6M over ticks 1611–1780, ~$35k/tick against ~$41k/tick revenue.
+*Advisor missed:* it said "Grow compute" from revenue alone (the running copy was also stale, still on the old
+500-tick rule). *Fix:* launch economics subtract `upkeep_per_station_tick` ($1,000, conservative), with a test.
+Restart the dashboard after pulling advisor changes.

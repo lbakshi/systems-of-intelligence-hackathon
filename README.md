@@ -4,6 +4,38 @@ A starter repository for teams participating in the [Systems of Intelligence hac
 
 Select **Use this template** on GitHub to create your team's repository, then invite your teammates as collaborators. GitHub repository access is separate from the Azure access configured below.
 
+## Banjo NEV dashboard (private, read-only)
+
+A live view of how Banjo Aeronautics is doing in Space Race: NEV, rank, revenue, each station's health,
+markets, what changed tick by tick, rivals' moves, and advice on what to do next. It also records stable
+periods as patterns and opens an incident with causes, quick actions and prevention when revenue drops.
+
+It only reads free endpoints and never sends orders, so any teammate can run their own copy at the same time.
+It binds to `127.0.0.1`, so only your own machine can open it.
+
+**Start it** (needs [uv](https://docs.astral.sh/uv/) and Python 3.11+):
+
+```bash
+git clone https://github.com/lbakshi/systems-of-intelligence-hackathon.git && cd systems-of-intelligence-hackathon
+git switch dashboard                # the dashboard lives on this branch until it's merged to main
+cp .env.example .env                # then set SPACERACE_API_URL and SPACERACE_API_TOKEN (get the sr-... token from Lakshya)
+uv run python -m dashboard 8090 2   # port 8090, poll every 2 seconds
+```
+
+Open **http://127.0.0.1:8090** and leave the terminal open (Ctrl+C stops it).
+
+| Command | What it does |
+|---|---|
+| `uv run python -m dashboard 8091 3` | Another port and poll interval, if 8090 is taken ("address already in use") |
+| `uv run python -m dashboard.report` | Text summary in the terminal, for you or an agent. Reads the running dashboard, or polls once if none is running |
+| `uv run --group dev pytest -q tests/test_advisor.py` | Advisor tests |
+
+- History is saved in `data/*.jsonl` (gitignored), so a restart picks up where it left off.
+- After pulling advisor changes, restart the dashboard. A running copy keeps the old rules.
+- Never add `/v1/company/telemetry` or `/state` calls to it: they charge DSN fees to the whole team.
+- Claude Code users: the `nev-dashboard` skill (`.claude/skills/nev-dashboard/`) runs and reads it for you,
+  and its `LESSONS.md` records what the advisor has learned.
+
 ## Table of contents
 
 Follow these procedures in order. The original Azure trial owner completes Procedures 1 and 2; team members then use their assigned Entra accounts for Procedures 3 and 4.

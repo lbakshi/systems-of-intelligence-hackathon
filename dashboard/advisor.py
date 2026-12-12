@@ -28,6 +28,10 @@ COSTS = {
     "compute_kit": 232_960.0,          # Compute-LEO-1 packed kit
     "single_launch_overhead": 295_202.0,  # lifter build + fuel, scrapped after deploy
     "heavy_overhead_per_kit": 168_000.0,  # heavy-5: (1,247,336 - 3 kits - rover) / 3
+    # Debris upkeep: repair-supply flights (parts, avionics, silicon) for stations in debris-heavy
+    # low orbits. Ticks 1611-1780: heavy-14..20 cost ~$6.0M for ~27 low-orbit stations over ~170
+    # ticks, ~$1,300/station/tick (ledger/ken-scout.md + cash drops). Conservative value used.
+    "upkeep_per_station_tick": 1_000.0,
 }
 CASH_RESERVE = 500_000.0           # GAME_PLAN.md reserve
 # GAME_PLAN.md (tick ~1300, strategy owner Ioannis): keep the compute fleet alive, STOP adding
@@ -219,10 +223,14 @@ def analyze(state: dict, now: datetime | None = None, deadline: datetime | None 
     if mc:
         cost = COSTS["compute_kit"] + COSTS["heavy_overhead_per_kit"]
         sunk = COSTS["heavy_overhead_per_kit"]  # kit itself is re-appraised at ~1.10x while healthy
-        d = mc["delta_rev_per_tick"]
+        gross = mc["delta_rev_per_tick"]
+        upkeep = COSTS["upkeep_per_station_tick"]
+        d = gross - upkeep  # a new station also needs repair parts flown up
         launch = {
             "cash_cost_per_kit": cost,
             "nev_hit_per_kit": sunk,
+            "gross_delta_rev_per_tick": gross,
+            "upkeep_per_tick": upkeep,
             "delta_rev_per_tick": d,
             "nev_payback_ticks": (sunk / d) if d > 0 else None,
             "cash_payback_ticks": (cost / d) if d > 0 else None,
@@ -314,13 +322,14 @@ def recommend(metrics, assemblies, market, launch, nodes, pulse, cash, debt, dsn
         pb = launch["cash_payback_ticks"]
         real_pb = pb * PAYBACK_REALISM if pb is not None else None
         if real_pb is not None and real_pb < min(MAX_PAYBACK_TICKS, metrics["ticks_to_end"]):
-            add("action", f"Compute check passes: +${d:,.0f}/tick per extra kit, payback ~{real_pb:.0f} ticks",
+            add("action", f"Compute check passes: +${d:,.0f}/tick per extra kit after upkeep, payback ~{real_pb:.0f} ticks",
                 f"Formula {pb:.0f} ticks x{PAYBACK_REALISM:g} realism is under the plan's {MAX_PAYBACK_TICKS}-tick cap. "
                 "The plan says stop adding by default: confirm with the strategy owner before building.")
         else:
-            add("info", f"Compute growth paused (game plan): payback ~{real_pb or 0:.0f} ticks > {MAX_PAYBACK_TICKS}",
+            pb_txt = f"payback ~{real_pb:.0f} ticks > {MAX_PAYBACK_TICKS}" if real_pb else "never pays back after upkeep"
+            add("info", f"Compute growth paused (game plan): {pb_txt}",
                 f"Formula {pb or 0:.0f} ticks x{PAYBACK_REALISM:g} (last eight stations took ~2x the formula). Next kit adds "
-                f"${d:,.0f}/tick at ${mc['price_after']:.0f}/PFLOP. Keep the fleet alive; spend on the next market. "
+                f"${d:,.0f}/tick after ${launch['upkeep_per_tick']:,.0f}/tick repair-supply upkeep at ${mc['price_after']:.0f}/PFLOP. Keep the fleet alive; spend on the next market. "
                 f"For reference, the end-NEV case is +${launch['gain_by_end'] / 1e6:.1f}M per kit if price held and it survived.")
         if mc["our_share"] > 0.4:
             add("info", f"We supply {mc['our_share'] * 100:.0f}% of world compute",

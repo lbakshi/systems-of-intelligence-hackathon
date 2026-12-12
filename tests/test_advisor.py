@@ -176,3 +176,12 @@ def test_rival_tracker_detects_jump_and_moves(tmp_path):
     assert v["movers"][0]["nev_5m"] == 600_000
     moves = v["changes"][0]["moves"]
     assert "reached Earth orbit" in moves and any(m.startswith("+3 assets") for m in moves)
+
+
+def test_launch_economics_subtract_debris_upkeep():
+    """Tick 1780 lesson: repair-supply flights cost ~$1k+/station/tick in debris orbits,
+    so a new station's net gain is its revenue minus that upkeep."""
+    out = analyze(_state(), now=datetime(2026, 12, 12, 12, 0), deadline=datetime(2026, 12, 12, 15, 0))
+    lc = out["launch"]
+    assert lc["upkeep_per_tick"] >= 1_000.0
+    assert abs(lc["delta_rev_per_tick"] - (lc["gross_delta_rev_per_tick"] - lc["upkeep_per_tick"])) < 1e-6
