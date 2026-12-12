@@ -126,3 +126,14 @@ def test_experiments_graduate_before_they_can_use_the_scale_budget(oper):
     assert "reason" in o.strategy(304, {"action": "retire", "name": "geo-beam"})["error"]
     assert o.strategy(304, {"action": "retire", "name": "geo-beam", "reason": "GEO output fell short"})["ok"]
     assert "only graduated" in o.send(305, [build], "after retire", None, set(), "scale", 1000, "geo-beam")
+
+
+def test_shared_cash_floor_and_order_cap(oper):
+    o, game, priv = oper
+    o.pub.write("INSERT INTO leaderboard(tick, company_id, name, net_economic_value) VALUES (100, 'co-36927', 'Banjo', 200000000)")
+    priv.write("CREATE OR REPLACE VIEW finance AS SELECT 100 AS tick, 10400000.0 AS cash")
+    build = {"kind": "build_assembly", "blueprint_id": "bp-1", "node_id": "earth_uchinoura"}
+    assert "floor" in o.send(100, [build], "too deep", None, set(), "ops", 500_000)
+    priv.write("CREATE OR REPLACE VIEW finance AS SELECT 100 AS tick, 90000000.0 AS cash")
+    assert "limit per order" in o.send(100, [build], "too big", None, set(), "ops", 9_000_000)
+    assert o.send(100, [build], "fine", None, set(), "ops", 300_000).startswith("sent")

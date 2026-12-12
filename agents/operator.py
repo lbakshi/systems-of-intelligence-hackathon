@@ -54,6 +54,10 @@ BUCKETS = ("experiment", "scale")
 GRAD_MIN_TICKS = int(os.environ.get("CEO_GRAD_MIN_TICKS", "100"))
 STRATEGY_SCALE_SHARE = float(os.environ.get("CEO_STRATEGY_SCALE_SHARE", "0.5"))
 MATCH_END_TICK = int(os.environ.get("MATCH_END_TICK", "10080"))
+# Shared with banjo-cfo's order desk (agents/orders.py on Ken's branch): both spend the same cash, so both keep the
+# same floor and the same per-order ceiling.
+CASH_FLOOR = float(os.environ.get("CEO_CASH_FLOOR", "10000000"))
+MAX_ORDER_USD = float(os.environ.get("CEO_MAX_ORDER", "8000000"))
 TURNS = 8
 LEDGER_PATH = "ledger/ceo-operator.md"
 LEDGER_OTHERS = ["ken-scout", "ken-cfo", "john-crisis", "ioannis-claude", "john-intern"]
@@ -411,6 +415,12 @@ class Operator:
             total += cost
             ok.append(a)
         total = max(total, declared)
+        if ok and total > 0:
+            cash = self.priv.one("SELECT cash FROM finance WHERE cash IS NOT NULL ORDER BY tick DESC LIMIT 1")
+            if total > MAX_ORDER_USD:
+                return [], total, problems + [f"estimated ${total:,.0f} exceeds the team's ${MAX_ORDER_USD:,.0f} limit per order"]
+            if cash is not None and float(cash) - total < CASH_FLOOR:
+                return [], total, problems + [f"would take cash from ${float(cash):,.0f} below the team's ${CASH_FLOOR:,.0f} floor"]
         if bucket == OPS_BUCKET:                    # fleet upkeep: one batch at most BATCH_FRACTION of NEV
             cap = BATCH_FRACTION * self.nev()
             if total > cap:

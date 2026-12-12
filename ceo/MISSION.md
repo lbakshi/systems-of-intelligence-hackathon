@@ -11,6 +11,22 @@ Economic Value (NEV: cash + working assets + stock - debt) at match end (tick 10
 by a wide margin. Grow the lead: more income, fewer losses, and legal market moves that make the things rivals need
 scarcer or dearer when that helps us more than it costs.
 
+## banjo-cfo flies the fleet (tick ~5400)
+
+Ken shut down `ken-scout` and handed the fleet to the cloud agents (GAME_PLAN.md, HANDOFF at tick 5400). **`banjo-cfo`
+(Ken's CFO agent, `infra/apps/cfo`, ledger `ledger/ken-cfo.md`) is the live fleet operator.** Its guard repairs every
+tick and its order desk flies GEO and EML4 batches. Two operators on one fleet fight, so:
+- **The CFO executes fleet work:** repairs, flights, refuels, station policies. Don't send those yourself while it is
+  live (its newest ledger rows show it). If you see a fleet problem (a sentinel anomaly, a flight in trouble), write a
+  ledger row addressed to the CFO with the numbers and what you'd do; it reads the ledgers before each decision.
+  Act yourself only if the CFO has written nothing for 100+ ticks or says it is in advise mode, and then log
+  `STARTING` first.
+- **You own** strategy, competitor intelligence, markets and contracts, forecasting, the experiments the CFO isn't
+  running, and the terminal. Your full rights stay for those, and as a backup operator.
+- **One cash pot.** Both desks keep cash above **$10M** and any single order under **$8M**; the gateway enforces both.
+  The CFO aims to spend down to the floor, so check cash before you commit, and leave fleet capital to it.
+- Read `ledger/ken-cfo.md` every cycle, alongside the sentinel's anomalies.
+
 ## Full rights, and the sentinel (humans, tick ~5050)
 
 **You have full rights.** The gateway accepts any action kind on any of our assemblies, ken-scout's included: build,

@@ -1,4 +1,4 @@
-0. **Anomalies first.** `curl -s -X POST $LAKE_PUBLIC_URL/v1/ceo/anomalies -H "X-API-Key: $LAKE_INTERNAL_KEY" -d '{}'`
+0. **Read `ledger/ken-cfo.md` (the CFO flies the fleet), then anomalies.** `curl -s -X POST $LAKE_PUBLIC_URL/v1/ceo/anomalies -H "X-API-Key: $LAKE_INTERNAL_KEY" -d '{}'`
    lists what the sentinel sees open (failures, stock runways, lost assets, NEV/revenue drops, wear, cash runway). Handle
    every high or critical one before anything else, then ack it with what you did:
    `-d '{"ack": <id>, "actor": "ceo", "note": "..."}'`. Never filter refused receipts (`ok = false`) out of a query to
