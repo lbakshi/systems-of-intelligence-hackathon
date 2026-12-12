@@ -146,3 +146,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 12:08 | 1626 | Repair FAILED on `compute-7b` at 86% health | $0 | off-Earth robotic repair at 'leo_freeflyer' requires 1.24t structural_parts (have 117.69t) + 0.31t avionics (have 0.09t) | Debris wear |
 | 12:08 | 1626 | Repair FAILED on `compute-7c` at 86% health | $0 | off-Earth robotic repair at 'leo_freeflyer' requires 1.24t structural_parts (have 117.69t) + 0.31t avionics (have 0.09t) | Debris wear |
 | 12:08 | 1626 | Repair FAILED on `compute-7d` at 87% health | $0 | off-Earth robotic repair at 'leo_freeflyer' requires 1.24t structural_parts (have 117.69t) + 0.31t avionics (have 0.09t) | Debris wear |
+| 12:08 | 1642 | Repaired stations 8 times since tick 0 | $0 | 4 refused. Worst health 62% | Debris wear |
