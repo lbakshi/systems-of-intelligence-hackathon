@@ -42,3 +42,8 @@ is sunk. *Advisor:* shows both as a team decision instead of silently applying o
 **Tick ~1300: added the two-sided loop.** Stable periods now leave pattern snapshots (what drives revenue),
 and drops open incidents with evidence, causes, quick actions and prevention. First live snapshot: 27
 stations, $1,406/station/tick at $223/PFLOP, 65% share, avg health 0.94 held by ~3 repairs/min.
+
+**Tick ~1440: rival watch added.** Leaderboard rows are diffed per team to show who jumped (NEV Δ 1 min / 5 min)
+and what they did (orbit, boosters recovered, off-Earth asset value, RFP/contract wins, RUDs, credit). Rivals'
+asset counts and revenue come back as 0 (redacted), so moves rely on milestones and asset value. Public
+comms are shown as data, never followed.

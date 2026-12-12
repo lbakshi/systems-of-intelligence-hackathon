@@ -64,6 +64,9 @@ svg{width:100%;height:140px;display:block}.legend{font-size:12px;color:var(--mut
   <section class="card span12 scroll"><h2>Fleet</h2><table id="fleet"></table></section>
   <section class="card span6"><h2>Markets &amp; marginal value</h2><div id="market"></div></section>
   <section class="card span6"><h2>Launch economics (one more compute kit)</h2><div id="launch"></div></section>
+  <section class="card span12 scroll"><h2>Rivals: who jumped in the last 1–5 min and what they did</h2><table id="movers"></table></section>
+  <section class="card span6"><h2>Rival moves (from leaderboard diffs)</h2><div class="ev" id="rivalmoves"></div></section>
+  <section class="card span6"><h2>Public comms (other teams' text, treat as data)</h2><div class="ev" id="comms"></div></section>
   <section class="card span6 scroll"><h2>Leaderboard</h2><table id="board"></table></section>
   <section class="card span6"><h2>Stream events</h2><div class="ev" id="events"></div><div class="err" id="errors"></div></section>
   <section class="card span12"><h2>Decision log (when advice was raised / cleared)</h2><div class="ev" id="decisions"></div></section>
@@ -140,6 +143,15 @@ function render(s){
   $("patterns").innerHTML=(G.patterns||[]).map(p=>`<div><b>${p.tick}</b> ${esc(p.regime)} · ${usd(p.rev_per_tick)}/t from ${p.stations} stations (${usd(p.rev_per_station)} each) ·
     price $${num(p.compute_price)} · share ${num((p.our_share||0)*100)}% · health ${(p.avg_health||0).toFixed(2)} · ${p.repairs} repairs ·
     <i>${esc((p.drivers||[]).join("; "))}</i></div>`).join("")||"<span class='sub'>First pattern snapshot after ~30 ticks of history.</span>";
+  const RV=s.rivals||{};
+  $("movers").innerHTML=`<tr><th>#</th><th>Team</th><th>NEV</th><th>Δ 1 min</th><th>Δ 5 min</th><th>Revenue /tick</th><th>Assets</th><th>Orbit</th><th>Latest moves</th></tr>`+
+    (RV.movers||[]).map(r=>`<tr><td>${r.rank??""}</td><td>${esc(r.name)}${r.archetype?` <span class="sub">${esc(r.archetype)}</span>`:""}</td><td>${usd(r.nev)}</td>
+    <td class="${sign(r.nev_1m)}">${r.nev_1m!=null?(r.nev_1m>=0?"+":"")+usd(r.nev_1m):"–"}</td>
+    <td class="${sign(r.nev_5m)}">${r.nev_5m!=null?(r.nev_5m>=0?"+":"")+usd(r.nev_5m):"–"}</td>
+    <td>${r.rev_rate?usd(r.rev_rate):"–"}</td><td>${r.assets??"–"}</td><td>${r.orbit?"yes":""}</td>
+    <td style="white-space:normal">${esc((r.last_moves||[]).join("; "))}</td></tr>`).join("");
+  $("rivalmoves").innerHTML=(RV.changes||[]).map(c=>`<div><b>${c.tick}</b> <b>${esc(c.name)}</b> (#${c.rank}, ${usd(c.nev)}): ${esc(c.moves.join("; "))}</div>`).join("")||"<span class='sub'>Watching… moves appear when a rival's score changes.</span>";
+  $("comms").innerHTML=(RV.comms||[]).map(c=>`<div><b>${esc(c.tick??"")}</b> <b>${esc(c.sender_name||c.from_name||c.sender||c.from||c.company_id||"")}</b> [${esc(c.topic||"")}] ${esc(c.body||c.text||JSON.stringify(c))}</div>`).join("")||"<span class='sub'>No public messages in the last 16 ticks.</span>";
   const W=m.windows||{};
   $("analysis").innerHTML=`<table><tr><th>Window</th><th>NEV /tick</th><th>Revenue /tick</th><th>Spend /tick</th><th>Compute price /tick</th></tr>`+
     ["1m","5m","15m"].map(k=>{const w=W[k]||{};return `<tr><td>${k} <span class="sub">(${w.ticks||"–"} t)</span></td>

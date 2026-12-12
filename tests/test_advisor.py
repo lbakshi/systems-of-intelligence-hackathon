@@ -134,3 +134,19 @@ def test_regime_records_pattern_then_opens_and_closes_incident(tmp_path):
         st.update({"history": _hist(revs), "tick": t, "shocks": []})
         v = rt.update(st, analyze(st))
     assert v["incident"] is None and v["incidents"] and (tmp_path / "i.jsonl").exists()
+
+
+def test_rival_tracker_detects_jump_and_moves(tmp_path):
+    from dashboard.rivals import RivalTracker
+    rt = RivalTracker(tmp_path / "r.jsonl")
+    row = lambda nev, n, orbit, rev: {"rank": 2, "score": {  # noqa: E731
+        "company_id": "co-1", "name": "Bluehats", "net_economic_value": nev, "assembly_count": n,
+        "earth_orbit_achieved": orbit, "orbital_compute_revenue_usd": rev}}
+    me = {"rank": 1, "score": {"company_id": "co-me", "name": "Banjo", "net_economic_value": 9e6}}
+    rt.update(100, [me, row(4.0e6, 1, False, 0)], "co-me")
+    rt.update(130, [me, row(4.6e6, 4, True, 50_000)], "co-me")
+    v = rt.view()
+    assert [m["name"] for m in v["movers"]] == ["Bluehats"]          # we are excluded
+    assert v["movers"][0]["nev_5m"] == 600_000
+    moves = v["changes"][0]["moves"]
+    assert "reached Earth orbit" in moves and any(m.startswith("+3 assets") for m in moves)

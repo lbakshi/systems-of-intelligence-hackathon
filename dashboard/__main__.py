@@ -41,6 +41,7 @@ def make_handler(col: Collector, regime: RegimeTracker):
                 hist = s.get("history") or []
                 out.update({
                     "regime": regime.view(),
+                    "rivals": col.rivals.view(),
                     "changes": (s.get("changes") or [])[-40:][::-1],
                     "decisions": (s.get("decisions") or [])[-30:][::-1],
                     "updated_at": s.get("updated_at"), "errors": s.get("errors"),

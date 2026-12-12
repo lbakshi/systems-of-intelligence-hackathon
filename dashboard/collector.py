@@ -13,6 +13,7 @@ import time
 from collections import deque
 from pathlib import Path
 
+from dashboard.rivals import RivalTracker
 from ground.client import Client
 from ground.config import ROOT
 
@@ -34,7 +35,9 @@ class Collector:
         self._events: deque = deque(maxlen=80)
         self._cursor = 0
         self._epoch = None
-        self._last = {"macro": 0.0, "catalog": 0.0}
+        self._last = {"macro": 0.0, "catalog": 0.0, "comms": 0.0}
+        self.rivals = RivalTracker()
+        self._comms_seen: set = set()
         self.changes_file, self.decisions_file = changes_file, decisions_file
         self._changes: deque = deque(self._tail(changes_file, 200), maxlen=200)
         self._decisions: deque = deque(self._tail(decisions_file, 200), maxlen=200)
@@ -135,6 +138,8 @@ class Collector:
                 if sc.get("company_id") == me_id:
                     upd["company"], upd["rank"] = sc, r.get("rank")
             upd["board"], upd["n_companies"] = board, len(board)
+            self.rivals.update(lb.get("tick") or self.state.get("tick") or 0, rows,
+                               me_id or self.state.get("company_id"))
         except Exception as e:  # noqa: BLE001
             errors.append(f"leaderboard: {e}")
         if now - self._last["macro"] > 15:
@@ -144,6 +149,18 @@ class Collector:
                 self._last["macro"] = now
             except Exception as e:  # noqa: BLE001
                 errors.append(f"macro: {e}")
+        if now - self._last["comms"] > 10:
+            try:
+                msgs = (self.client.get("/v1/comms") or {}).get("messages") or []
+                for msg in msgs:
+                    key = json.dumps(msg, sort_keys=True)
+                    if key not in self._comms_seen:
+                        self._comms_seen.add(key)
+                        self.rivals.comms.append(msg)
+                self.rivals.comms = self.rivals.comms[-100:]
+                self._last["comms"] = now
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"comms: {e}")
         if now - self._last["catalog"] > 30:
             try:
                 c = self.client.catalog()
