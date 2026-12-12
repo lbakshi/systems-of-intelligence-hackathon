@@ -57,7 +57,7 @@ MAX_HAIKU = int(E("RND_MAX_HAIKU", "4"))
 PUBLISH = E("RND_PUBLISH", "1") == "1"                      # commit the memo and log the ledger row
 STATE = ROOT / ".cache" / "rnd_state.json"
 WATCHED = ("GAME_PLAN.md", "HANDOFF.md")
-SIGNAL = re.compile(r"FINDING|DECISION|LOSS|HANDOFF|CORRECTION|HELD|PROPOSAL", re.I)
+SIGNAL = re.compile(r"FINDING|DECISION|LOSS|HANDOFF|CORRECTION|HELD|PROPOSAL|ALERT", re.I)
 SERVER_DOCS = {"physics": "/docs/physics", "actions": "/docs/actions", "flight_vm": "/docs/flight-vm"}
 LOCAL_DOCS = {"game_plan": "GAME_PLAN.md", "handoff": "HANDOFF.md", "ops_readme": "ops/README.md"}
 CATALOG_SECTIONS = ("nodes", "modules", "recipes", "processes", "space_catalog", "spot_prices_earth",
