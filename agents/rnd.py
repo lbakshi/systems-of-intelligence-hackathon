@@ -58,7 +58,8 @@ PUBLISH = E("RND_PUBLISH", "1") == "1"                      # commit the memo an
 STATE = ROOT / ".cache" / "rnd_state.json"
 WATCHED = ("GAME_PLAN.md", "HANDOFF.md")
 SIGNAL = re.compile(r"FINDING|DECISION|LOSS|HANDOFF|CORRECTION|HELD|PROPOSAL|ALERT", re.I)
-SERVER_DOCS = {"physics": "/docs/physics", "actions": "/docs/actions", "flight_vm": "/docs/flight-vm"}
+# Server 18.3.0 serves one reference (physics, actions, flight computer, protocol); the old /docs/* pages are gone.
+SERVER_DOCS = {"reference": "/SKILL.md"}
 LOCAL_DOCS = {"game_plan": "GAME_PLAN.md", "handoff": "HANDOFF.md", "ops_readme": "ops/README.md"}
 CATALOG_SECTIONS = ("nodes", "modules", "recipes", "processes", "space_catalog", "spot_prices_earth",
                     "spot_prices_by_hub", "earth_spaceports", "active_shocks", "economy")
@@ -206,6 +207,7 @@ class Office:
         self.http = httpx.Client(base_url=API, timeout=20.0)
         self.state = json.loads(STATE.read_text()) if STATE.exists() else {}
         self._catalog, self.wake_usd, self.haiku_calls, self.memo = None, 0.0, 0, None
+        self._docs: dict[str, str] = {}
 
     def save(self) -> None:
         STATE.parent.mkdir(exist_ok=True)
@@ -230,12 +232,11 @@ class Office:
             p = self.root / LOCAL_DOCS[key]
             return p.read_text() if p.exists() else ""
         if key in SERVER_DOCS:
-            p = STATE.parent / "rnd_docs" / f"{key}.md"
-            if not p.exists():
-                p.parent.mkdir(parents=True, exist_ok=True)
+            if key not in self._docs:               # fetched once per run, so a server upgrade is picked up on restart
                 body = self.feed(SERVER_DOCS[key])
-                p.write_text(body if isinstance(body, str) else json.dumps(body))
-            return p.read_text()
+                body = body if isinstance(body, str) else json.dumps(body)
+                self._docs[key] = "" if body.lstrip().lower().startswith(("<!doctype", "<html")) else body
+            return self._docs[key]
         if key.startswith("catalog:") and key[8:] in CATALOG_SECTIONS:
             return json.dumps(self.catalog().get(key[8:]))[:80000]
         return ""
