@@ -1,0 +1,18 @@
+{
+  "description": "John's read-only agents: the crisis monitor (fleet, money and takeover alarms) and the R&D agent (growth proposals). Neither sends game orders.",
+  "cpu": "0.5",
+  "memory": "1Gi",
+  "port": 0,
+  "command": ["/bin/bash", "/app/scripts/john-agents.sh"],
+  "env": {
+    "LAKE_PUBLIC_URL": "https://banjo-lake.redpebble-74d184a2.westus3.azurecontainerapps.io",
+    "SPACERACE_API_URL": "https://space-race.durableintel.com",
+    "GITHUB_REPO": "lbakshi/systems-of-intelligence-hackathon",
+    "RND_STATE_DIR": "/data/john-agents",
+    "RND_MAX_USD": "4",
+    "RND_MIN_GAP_TICKS": "300"
+  },
+  "secrets": ["SPACERACE_API_TOKEN", "ANTHROPIC_API_KEY", "LAKE_INTERNAL_KEY", "GH_TOKEN"],
+  "watch": ["agents/crisis.py", "agents/rnd.py", "scripts/john-agents.sh"],
+  "replicas": 1
+}
