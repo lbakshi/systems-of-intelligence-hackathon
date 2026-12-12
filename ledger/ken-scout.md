@@ -42,3 +42,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 11:59 | 1422 | Repaired `compute-7c` at 89% health | $0 | robotic repair restored asm-37428 to 100% (+11%, 6.5 kWh, 0.53t parts) | Debris wear |
 | 11:59 | 1422 | Repaired `compute-8f` at 89% health | $0 | robotic repair restored asm-37484 to 100% (+11%, 6.7 kWh, 0.53t parts) | Debris wear |
 | 11:59 | 1426 | Repaired `compute-7d` at 89% health | $0 | robotic repair restored asm-37429 to 100% (+11%, 6.6 kWh, 0.54t parts) | Debris wear |
+| 11:59 | 1429 | Repaired `compute-10h` at 89% health | $0 | robotic repair restored asm-37590 to 100% (+11%, 6.3 kWh, 0.49t parts) | Debris wear |
