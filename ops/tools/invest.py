@@ -8,6 +8,7 @@ from astro.lambert import transfer_dv
 END, RESERVE, RIVALS, MIN_RETURN = 9000, 10e6, 1.5, 1.8        # rivals' supply assumed to grow by half; want back 1.8x the cost
 GEO_MWH = float(os.environ.get("GEO_MWH", "30"))               # per batch of six; replaced by the measured figure
 LEO_MWH, LEO_COST, GEO_COST, KEPT = 11.2, 1.25e6, 3.4e6, .73e6
+MAX_DEBRIS = 18                                                # a real spike to 26 t cost parts but no stations
 API = "https://space-race.durableintel.com/v1/"
 get = lambda p, h={}: json.load(urllib.request.urlopen(urllib.request.Request(API + p, headers={"User-Agent": "curl/8", **h}), timeout=20))
 
@@ -19,6 +20,8 @@ def gain(own, others, cap, base, add):
     """Extra income per tick from `add` MWh, after the price drop on what we already sell."""
     price = lambda q: base / (1 + .65 * q / cap)
     return (own + add) * price(others + own + add) - own * price(others + own)
+
+def low_stock(parts, si): return parts + si * 4.1 < 300      # 1 t of silicon makes about 4.1 t of parts from scrap metal
 
 def rate(g, cost, tick, delay): return (g * max(0, END - tick - delay) + KEPT) / cost      # NEV back per dollar by END
 
@@ -57,14 +60,14 @@ def main(rocket, beam, solar):
         t, cash, inc, debris, opts = choose(); parts, si, av = stock()
         print(f"t{t} cash {cash/1e6:.1f}M income {inc:,.0f} debris {debris:.1f} parts {parts:.0f} silicon {si:.0f} avionics {av:.1f}", [(k, round(r, 2), round(g)) for r, k, _, g, _ in opts], flush=True)
         r, kind, cost, g, w = opts[0]
-        if parts + si * 4.1 < 420 or av < 2: kind, cost, w, r = "supply", 1.5e6, "", 9
+        if low_stock(parts, si): kind, cost, w, r = "supply", 1.5e6, "", 9
         if os.environ.get("PLAN"): return print("would buy", kind, w)
         if r < MIN_RETURN: print("STOP: nothing returns enough any more", flush=True); return
         if fails >= 2: raise SystemExit("STOP: two failures in a row")
-        if cash - cost < RESERVE or debris > 12: time.sleep(40); continue
+        if cash - cost < RESERVE or debris > MAX_DEBRIS: time.sleep(40); continue
         if kind == "supply":
             log(t, f"STARTING heavy-{rocket}: silicon and avionics to leo_return, then solar stations", 0, "In progress", "Repair stock is low; also adds off-Earth assets")
-            rc = run("factory_run.py", rocket, 30, 19); n = max(0, min(10, int((parts + 22 - 150) / 11.2)))
+            rc = run("factory_run.py", rocket, 30, 19); n = max(0, min(8, int((parts + 22 - 150) / 11.2)))      # 8 leaves about 6 t of avionics for deep repairs
             if rc == 0 and n: run("farm.py", "leo_return", solar, n); solar += n
         else:
             log(t, f"STARTING heavy-{rocket}: six beaming stations ({kind}), beam-{beam} on", 0, f"Estimate: +${g:,.0f} per tick for ${cost/1e6:.2f}M", "Best return per dollar by tick 9,000")

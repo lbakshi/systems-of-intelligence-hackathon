@@ -90,3 +90,8 @@ def test_investor_counts_price_drop_and_time_left():
     assert 900 < gain(195, 276 * 1.5, 134, 480, 11.2) < 1200           # about $1,035 per tick at tick 4665
     assert gain(400, 276, 134, 480, 11.2) < gain(195, 276, 134, 480, 11.2)
     assert rate(1000, 1.25e6, 4700, 10) > 1.8 > rate(1000, 1.25e6, END - 900, 10)
+
+
+def test_investor_does_not_buy_supplies_forever():
+    from tools.invest import low_stock
+    assert not low_stock(322, 14) and low_stock(150, 20)      # tick 4813 stock should have led to beaming
