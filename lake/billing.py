@@ -79,7 +79,20 @@ def company_for(priv: Store, secret: str) -> str | None:
     return priv.one("SELECT company_id FROM api_keys WHERE key_hash=?", [hash_key(secret)])
 
 
+def entitled(priv: Store, company_id: str, product: str) -> bool:
+    return company_id == settings.INTERNAL_COMPANY or bool(
+        priv.one("SELECT 1 FROM entitlements WHERE company_id=? AND product=?", [company_id, product]))
+
+
+def is_messenger_contract(priv: Store, contract: dict) -> bool:
+    prog = (contract.get("terms") or {}).get("program_id")
+    return bool(prog) and prog in (settings.MESSENGER_PROGRAM, priv.one("SELECT v FROM kv WHERE k='messenger_program_id'"))
+
+
 def on_dm(priv: Store, dm: dict) -> None:
+    from . import messenger
+    if messenger.on_dm(priv, dm):
+        return
     if (dm.get("topic") or "").strip().lower() != settings.KEY_TOPIC or not dm.get("sender_id"):
         return
     m = HEX64.search((dm.get("body") or "").lower())
@@ -106,6 +119,12 @@ def on_contracts(priv: Store, contracts: list[dict], tick: int) -> None:
         if status == "proposed":
             alert(priv, "contract_proposed", proposer, f"{proposer} proposed contract {cid} paying ${payment:,.0f}; "
                   "waiting for acceptance", tick=tick, usd=payment, ref=cid)
+        if status in PAID_STATUSES and is_messenger_contract(priv, c):
+            if payment >= settings.MESSENGER_PRICE_USD and not entitled(priv, proposer, "messenger"):
+                priv.write("INSERT OR IGNORE INTO entitlements VALUES (?,?,?,?,?)", [proposer, "messenger", cid, tick, payment])
+                alert(priv, "purchase", proposer, f"SALE: {proposer} bought Banjoberg Messenger for ${payment:,.0f} "
+                      f"(contract {cid}, {status})", tick=tick, usd=payment, ref=cid)
+            continue
         if status in PAID_STATUSES:
             n = int(payment // price_for(priv, proposer, tick))
             if credit(priv, proposer, n, "contract", cid):

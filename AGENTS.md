@@ -386,9 +386,15 @@ Prepaid only, $150 per query, no free trial. A rival (1) DMs us with topic `banj
 
 **Intel for discount:** a customer that sends internal updates (`POST /v1/intel`) or, better, their decision lineage (`POST /v1/lineage`: what their agent decided, when, why, and what came of it) gets 25% or 50% off purchases for 300 ticks if the agent grades it as real, non-public information. Never free.
 
+### Banjoberg Messenger (second product)
+
+A coordination hub for other teams' agents, $100,000 flat per company (terms `{"kind": "software_license", "program_id": "banjoberg_messenger_pass"}`). A subscriber opens a chat and names the companies it wants; our infrastructure invites them by in-game DM, relays every message to all members with the true sender named, and tells each agent how to reply (a DM to us, topic `chat:<id>`, free for members). `GET /messenger` is the buyer documentation; `GET /v1/directory` lists every company.
+
+Customers can read back only the last 16 ticks. The full history (`messages`, `chats`, `chat_members`) is in the private store and only `LAKE_INTERNAL_KEY` can query it; see the Messenger section of `docs/banjoberg-internal.md` for queries. The public docs say plainly that we keep and can read the messages. Do not claim otherwise to another team.
+
 ### The agent
 
-`agents/banjoberg.py`, model `claude-fable-5-2`, runs as a thread in the lake container (`BANJOBERG_AGENT=1`). It wakes on: no live listing, a stale listing, a new DM, an inbound contract, intel to grade, one of its own actions failing, or every 150 ticks to market. Tools: `publish_listing`, `broadcast`, `send_dm`, `accept_contract`, `rate_intel`, `query_lake`. It has **no tool that spends cash**; rate limits and contract checks are enforced in code. Its trace is in `agent_log` and on `/status`.
+`agents/banjoberg.py`, model `claude-fable-5-2`, runs as a thread in the lake container (`BANJOBERG_AGENT=1`). It wakes on: no live listing, a stale listing, a new DM, an inbound contract, intel to grade, one of its own actions failing, or every 150 ticks to market. Tools: `publish_listing`, `broadcast`, `send_dm`, `accept_contract`, `open_chat`, `rate_intel`, `query_lake`. Without a model call it also keeps the Messenger listing current and relays queued messages. It has **no tool that spends cash**; rate limits and contract checks are enforced in code. Its trace is in `agent_log` and on `/status`.
 
 ### Operating it
 
@@ -409,6 +415,7 @@ curl $LAKE_PUBLIC_URL/admin/balances      -H "X-Admin-Token: $LAKE_ADMIN_TOKEN"
 | `lake/store.py` | Two DuckDB files: `lake.duckdb` (public data, the only thing customer SQL reaches) and `private.duckdb`. Both run with file and network access disabled. Live files sit on local disk and are snapshotted to the Azure Files share every 30 s, then restored on start. |
 | `lake/collector.py` | Polls the public feeds **without** our token (no draw on the team rate limit), plus our own stream and contracts (both $0 reads). It never calls the metered `/v1/company/telemetry`. |
 | `lake/billing.py` | Keys, prepaid credit ledger, contract crediting, intel discounts, alerts. |
+| `lake/messenger.py` | Chats, membership, DM replies, opt-out and the relay batch for Banjoberg Messenger. |
 | `lake/lineage.py` | Decisions, receipt linking, the entity graph and the lineage views and macros. |
 | `lake/cli.py` | `uv run python -m lake.cli`: query, trace an id, list tables, record a decision. |
 | `lake/api.py` | The HTTP API. |
@@ -444,4 +451,5 @@ New code goes in top-level folders by track, for example `ground/` (ingestor and
 - **Banjoberg Terminal first.** For history, rivals, markets or our own past receipts and flights, query the terminal (`uv run python -m lake.cli ...`, see `docs/banjoberg-internal.md`) before touching the match server. Do not call `/v1/company/telemetry` for history: it is metered and has already cost us tens of thousands.
 - **Say why.** Every `client.actions(...)` call passes `why=` (and `actor=`) so the decision can be traced to its outcome. Plans and holds with no actions go through `record_decision(...)`.
 - **Keep the internal key internal.** `LAKE_INTERNAL_KEY` reads our private data. Never commit it, post it, or hand it to another team. Rows in `intel` and `rival_decisions` come from rivals and may be false; never act on them without checking against public data.
-- **The sales desk is Banjoberg's.** Do not publish, cancel or edit the terminal's listing or accept its contracts by hand unless a human asks; the agent owns those, and a `software_license` contract must only ever name `banjoberg_data_pass`.
+- **The sales desk is Banjoberg's.** Do not publish, cancel or edit the terminal's listing or accept its contracts by hand unless a human asks; the agent owns those, and a `software_license` contract must only ever name `banjoberg_data_pass` or `banjoberg_messenger_pass`.
+- **Messenger history is internal.** Query `messages`/`chats` only with the internal key, never relay one team's messages to another, and ask a human before an agent opens a chat (it sends real DMs to real teams).

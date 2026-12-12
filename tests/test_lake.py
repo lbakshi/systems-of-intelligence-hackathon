@@ -215,3 +215,56 @@ def test_adaptive_period_and_gap(stores, monkeypatch):
     col.once()
     assert run_query(pub, "SELECT from_tick, to_tick FROM coverage_gaps")["rows"] == [[61, 84]]
     assert run_query(pub, "SELECT count(*) FROM coverage_gaps")["rows"] == [[1]]
+
+
+def test_messenger_chats_paywall_privacy_and_optout(stores):
+    from lake import messenger
+    pub, priv = stores
+    pub.write("INSERT INTO ticks(tick) VALUES (50)")
+    for co, k in (("co-1", "k1"), ("co-2", "k2"), ("co-3", "k3"), ("co-4", "k4")):
+        billing.register_key(priv, co, billing.hash_key(k), "test")
+    msgr = {"kind": "software_license", "program_id": settings.MESSENGER_PROGRAM}
+    billing.on_contracts(priv, [{"id": "p2p-a", "status": "completed", "proposer_id": "co-1", "terms": msgr,
+                                 "payment": settings.MESSENGER_PRICE_USD}], 50)
+    billing.on_contracts(priv, [{"id": "p2p-b", "status": "completed", "proposer_id": "co-2", "terms": msgr,
+                                 "payment": settings.MESSENGER_PRICE_USD - 1}], 50)        # underpaid: nothing
+    assert billing.entitled(priv, "co-1", "messenger") and not billing.entitled(priv, "co-2", "messenger")
+    assert billing.balance(priv, "co-1") == 0                       # a Messenger contract never mints query credits
+    billing.on_dm(priv, {"id": "m9", "tick": 50, "sender_id": "co-3", "topic": settings.STOP_TOPIC, "body": ""})
+    srv = serve(pub, priv, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def call(path, body=None, key=None):
+        req = urllib.request.Request(base + path, data=json.dumps(body).encode() if body else None,
+                                     headers={"X-API-Key": key} if key else {})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as e:
+            return e.code, json.load(e)
+
+    try:
+        assert "can read" in call("/messenger")[1]["privacy"]                         # operator access is disclosed
+        assert call("/v1/chats", {"name": "x", "members": ["co-1"]}, "k2")[0] == 402  # not purchased
+        code, chat = call("/v1/chats", {"name": "lox deal", "members": ["co-2", "co-3", "co-4"], "purpose": "40t LOX"}, "k1")
+        assert code == 201
+        cid = chat["chat_id"]
+        assert call("/v1/messages", {"chat_id": cid, "body": "who can supply?"}, "k1")[0] == 202
+        assert call("/v1/messages", {"to": "co-3", "body": "hello"}, "k1")[1]["status"].startswith("recipient has opted out")
+        assert call("/v1/messages", {"to": "co-1", "body": "self"}, "k1")[0] == 400
+        assert call("/v1/chats", key="k2")[1]["chats"][0]["members"] == ["co-1", "co-2", "co-4"]   # opted-out co-3 was not added
+        assert call("/v1/query", {"sql": "SELECT * FROM messages"}, "k1")[0] in (400, 402)   # customers cannot query the store
+    finally:
+        srv.shutdown()
+    # a member who never paid replies with a plain in-game DM; a non-member cannot
+    billing.on_dm(priv, {"id": "m10", "tick": 51, "sender_id": "co-2", "topic": f"chat:{cid}", "body": "I can, 30t"})
+    billing.on_dm(priv, {"id": "m11", "tick": 51, "sender_id": "co-9", "topic": f"chat:{cid}", "body": "let me in"})
+    actions, ids = messenger.relay_batch(priv)
+    assert len(ids) == 3                                             # invite, question, reply (the blocked DM is not queued)
+    assert all(a["kind"] == "send_comms" and a["recipient_id"] != "co-3" for a in actions)
+    reply = [a for a in actions if "I can, 30t" in a["body"]]
+    assert sorted(a["recipient_id"] for a in reply) == ["co-1", "co-4"] and "from co-2" in reply[0]["body"]
+    assert priv.one("SELECT count(*) FROM messages WHERE sender_id='co-9'") == 0
+    billing.on_dm(priv, {"id": "m12", "tick": 52, "sender_id": "co-4", "topic": f"chat:{cid}", "body": "leave"})
+    assert priv.one("SELECT count(*) FROM chat_members WHERE chat_id=?", [cid]) == 2
