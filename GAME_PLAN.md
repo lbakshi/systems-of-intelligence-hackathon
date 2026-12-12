@@ -59,6 +59,8 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Separate proof of sale from payback.** At the current planning price of $58,500/t on Earth, a full 7 t capsule grosses ~$409,500. A $2M pilot would need ~34.2 t sold at that price before transport fees or operating costs. Count the incremental cost actually attributable to mining, and treat the first capsule as a proof of sale unless a repeatable freight route is confirmed. Both modeled Earth arrivals come after floor judging. Use a landed, instrumented mine or the latest verified outbound milestone for the floor, then append the sale receipt if it settles during finals.
 
+**Rival alert · tick 3395.** Orbital Foundry (`co-36918`) is the fastest mover. It gained **$19.2k NEV/tick over ~100 ticks**, **$12.8k/tick over ~200**, and **$10.1k/tick over ~400**. The next snapshot showed another ~$294k gain in 16 ticks. The source of that growth is unconfirmed. At ~$39.43M cash and a tick-9000 planning cutoff, reserving a further $4M gives a Banjo net cash hurdle of **$14.2k/tick** at the fastest pace, or **$7.8k/tick** at the ~200-tick pace. Our recent 250-tick net was ~$8.4k/tick after launch purchases while gross compute averaged ~$19.3k/tick. Protect that recurring income and preserve the approved missions. Hold new commitments until the shorter-window pace fades or our measured net cash growth again clears the stress-case hurdle.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
