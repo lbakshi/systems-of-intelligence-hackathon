@@ -5,9 +5,10 @@ How a rival pays (no out-of-band trust needed):
 1. KEY.   They pick a secret, DM us (`send_comms`, recipient = us, topic
           `banjo-data-key`) with body = sha256 hex of the secret. We see the DM on our
           company stream and bind that hash to the *sender's* company id. The secret
-          itself never crosses the game server. First key -> free trial credits.
-2. PAY.   They `propose_p2p_contract` to us with any payment. Once the contract is
-          accepted/settled, payment // price_per_query credits land on their account.
+          itself never crosses the game server.
+2. PAY.   Prepaid only. They `propose_p2p_contract` to us with terms
+          {kind: software_license, program_id: banjoberg_data_pass} and payment = N * price.
+          Once the contract is accepted/settled, N credits land on their account.
 3. QUERY. `POST /v1/query` with `X-API-Key: <secret>`; one credit per successful query.
 
 Admin: `python -m lake.billing grant co-123 100 "discord deal"` / `balances` / `key co-123`.
@@ -15,6 +16,7 @@ Admin: `python -m lake.billing grant co-123 100 "discord deal"` / `balances` / `
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -40,17 +42,40 @@ def credit(priv: Store, company_id: str, delta: int, reason: str, ref: str | Non
     return True
 
 
+def alert(priv: Store, kind: str, company_id: str | None, message: str, *, tick: int | None = None,
+          usd: float | None = None, ref: str | None = None) -> None:
+    """Queue a human-facing alert. Idempotent on (kind, ref)."""
+    if ref is not None and priv.one("SELECT 1 FROM alerts WHERE kind=? AND ref=?", [kind, ref]):
+        return
+    priv.write("INSERT INTO alerts(tick, kind, company_id, message, usd, ref) VALUES (?,?,?,?,?,?)",
+               [tick, kind, company_id, message[:500], usd, ref])
+
+
 def balance(priv: Store, company_id: str) -> int:
     return int(priv.one("SELECT COALESCE(SUM(delta), 0) FROM ledger WHERE company_id=?", [company_id]) or 0)
+
+
+def discount_pct(priv: Store, company_id: str, tick: int) -> int:
+    """Best discount this company has earned with intel rated inside the window. Capped in code."""
+    d = priv.one("SELECT max(discount_pct) FROM intel WHERE company_id=? AND rated_tick >= ?",
+                 [company_id, tick - settings.INTEL_DISCOUNT_WINDOW_TICKS])
+    return min(int(d or 0), max(settings.INTEL_DISCOUNT_TIERS))
+
+
+def price_for(priv: Store, company_id: str, tick: int) -> float:
+    return settings.PRICE_PER_QUERY_USD * (100 - discount_pct(priv, company_id, tick)) / 100
 
 
 def register_key(priv: Store, company_id: str, key_hash: str, source: str) -> None:
     priv.write("INSERT OR REPLACE INTO api_keys(key_hash, company_id, source) VALUES (?,?,?)",
                [key_hash, company_id, source])
-    credit(priv, company_id, settings.FREE_TRIAL_QUERIES, "free_trial", company_id)
+    if settings.FREE_TRIAL_QUERIES > 0:
+        credit(priv, company_id, settings.FREE_TRIAL_QUERIES, "free_trial", company_id)
 
 
 def company_for(priv: Store, secret: str) -> str | None:
+    if settings.INTERNAL_KEY and hmac.compare_digest(secret.strip(), settings.INTERNAL_KEY):
+        return settings.INTERNAL_COMPANY
     return priv.one("SELECT company_id FROM api_keys WHERE key_hash=?", [hash_key(secret)])
 
 
@@ -60,6 +85,8 @@ def on_dm(priv: Store, dm: dict) -> None:
     m = HEX64.search((dm.get("body") or "").lower())
     if m:
         register_key(priv, dm["sender_id"], m.group(0), f"dm:{dm.get('id')}")
+        alert(priv, "signup", dm["sender_id"], f"{dm['sender_id']} registered an API key (no credits yet)",
+              tick=dm.get("tick"), ref=str(dm.get("id")))
 
 
 def on_contracts(priv: Store, contracts: list[dict], tick: int) -> None:
@@ -74,8 +101,16 @@ def on_contracts(priv: Store, contracts: list[dict], tick: int) -> None:
             "INSERT INTO contracts_seen VALUES (?,?,?,?,?,?,?) ON CONFLICT (contract_id) DO UPDATE SET "
             "status=excluded.status, last_tick=excluded.last_tick, payload=excluded.payload",
             [cid, status, proposer, payment, tick, tick, json.dumps(c)])
-        if proposer and proposer != settings.OUR_COMPANY_ID and status in PAID_STATUSES:
-            credit(priv, proposer, int(payment // settings.PRICE_PER_QUERY_USD), "contract", cid)
+        if not proposer or proposer == settings.OUR_COMPANY_ID:
+            continue
+        if status == "proposed":
+            alert(priv, "contract_proposed", proposer, f"{proposer} proposed contract {cid} paying ${payment:,.0f}; "
+                  "waiting for acceptance", tick=tick, usd=payment, ref=cid)
+        if status in PAID_STATUSES:
+            n = int(payment // price_for(priv, proposer, tick))
+            if credit(priv, proposer, n, "contract", cid):
+                alert(priv, "purchase", proposer, f"SALE: {proposer} bought {n} queries for ${payment:,.0f} "
+                      f"(contract {cid}, {status})", tick=tick, usd=payment, ref=cid)
 
 
 def main(argv: list[str]) -> None:

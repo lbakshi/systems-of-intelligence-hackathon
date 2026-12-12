@@ -17,13 +17,26 @@ _load_dotenv()
 from . import settings  # noqa: E402  (after .env is loaded)
 from .api import serve  # noqa: E402
 from .collector import Collector  # noqa: E402
-from .store import open_private, open_public  # noqa: E402
+from .store import open_private, open_public, restore, snapshot  # noqa: E402
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    for f in (settings.PUBLIC_DB, settings.PRIVATE_DB):
+        logging.info("%s: %s", f.name, restore(f, settings.SNAPSHOT_DIR))
     pub, priv = open_public(settings.PUBLIC_DB), open_private(settings.PRIVATE_DB)
+    stopping = threading.Event()
+
+    def snapshots() -> None:
+        while settings.SNAPSHOT_DIR and not stopping.wait(settings.SNAPSHOT_EVERY_S):
+            try:
+                snapshot(pub, settings.PUBLIC_DB, settings.SNAPSHOT_DIR)
+                snapshot(priv, settings.PRIVATE_DB, settings.SNAPSHOT_DIR)
+            except Exception as e:
+                logging.warning("snapshot failed: %r", e)
+
+    threading.Thread(target=snapshots, name="snapshots", daemon=True).start()
     col = Collector(pub, priv)
     threading.Thread(target=col.run, name="collector", daemon=True).start()
     agent = None
@@ -35,6 +48,7 @@ def main() -> None:
 
     def shutdown(*_):
         col.stop.set()
+        stopping.set()
         if agent:
             agent.stop.set()
         threading.Thread(target=srv.shutdown, daemon=True).start()
@@ -44,6 +58,9 @@ def main() -> None:
     logging.info("Banjo Data Lake on :%s  db=%s  public_url=%s", settings.PORT, settings.PUBLIC_DB, settings.PUBLIC_URL)
     srv.serve_forever()
     pub.checkpoint(); priv.checkpoint()
+    if settings.SNAPSHOT_DIR:
+        snapshot(pub, settings.PUBLIC_DB, settings.SNAPSHOT_DIR)
+        snapshot(priv, settings.PRIVATE_DB, settings.SNAPSHOT_DIR)
 
 
 if __name__ == "__main__":

@@ -102,7 +102,8 @@ class Daemon:
                 log.info("    %s", json.dumps({k: (v if k != "source" else f"<{len(v)} bytes>") for k, v in a.items()}))
             self.step_i += 1
             return
-        resp = self.client.actions(batch, idempotency_key=key)
+        resp = self.client.actions(batch, idempotency_key=key, actor="daemon.control",
+                                   why=f"first-orbit plan, step '{name}' (previous step confirmed by receipts)")
         log.info("POST %s -> %s", name, resp)
         self.pending = (key, tel["tick"])
 
