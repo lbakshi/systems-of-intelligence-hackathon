@@ -83,3 +83,10 @@ def test_repair_bot_covers_every_kind_of_station_we_build():
 def test_moon_mine_keeps_landing_fuel():
     from tools.moon import DRY, LANDING, MINE, fuel_needed
     assert fuel_needed(0) == LANDING and 160 < fuel_needed(4.16) < 185
+
+
+def test_investor_counts_price_drop_and_time_left():
+    from tools.invest import END, gain, rate
+    assert 900 < gain(195, 276 * 1.5, 134, 480, 11.2) < 1200           # about $1,035 per tick at tick 4665
+    assert gain(400, 276, 134, 480, 11.2) < gain(195, 276, 134, 480, 11.2)
+    assert rate(1000, 1.25e6, 4700, 10) > 1.8 > rate(1000, 1.25e6, END - 900, 10)

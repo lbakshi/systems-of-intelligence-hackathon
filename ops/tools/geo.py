@@ -1,0 +1,48 @@
+"""Power-beaming stations to geo_ring, where each sells about 3x as much as at leo_return (estimate until measured).
+Fuel rockets first, then a carrier with six Beam-O1, refuelled at leo_return: python ops/tools/geo.py N FIRST_LABEL DEPART:TOF_H[,...] [TANKERS]"""
+import math, os, sys, time
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT.parent))
+from astro.lambert import transfer_dv
+from tools.act import act, send_now
+from tools.clean_orbit import check, craft, supply, up
+from tools.mission import ok, pulse
+from tools.probe import built, fill, last_receipts
+DRY, KIT, LOX, LH2, DST = 24.9, 7.8, 42.0, 10.0, "geo_ring"
+
+def fuel_needed(dv_kms, payload):
+    """Fuel at departure, with 3% extra because the server charges a little more than our model."""
+    return (DRY + payload) * (math.exp(dv_kms * 1.03 / 4.548) - 1)
+
+def main(n, first, wins, tankers=4):
+    ship = f"heavy-{n}"; kits = [(f"geo-kit-{k}", f"beam-{k}") for k in range(first, first + 6)]; pay = KIT * 6
+    check(3_800_000)
+    for k in "abcdef"[:tankers]: supply(f"{n}{k}", LOX, LH2)
+    new = [k for k, _ in kits if not built(k)]
+    if new: ok(act(f"geo-{n}-kits", [{"kind": "build_assembly", "blueprint_id": "Beam-O1", "node_id": "earth_uchinoura", "packed": True, "label": k} for k in new], 30), len(new), "kits")
+    up(n, [k for k, _ in kits], {})
+    fill(f"geo-{n}", ship, LOX * tankers, min(LH2 * tankers, 28.0))      # the hydrogen tank holds 31.46 t in all
+    for depart, tof in wins:
+        need = fuel_needed(transfer_dv("leo_return", DST, depart, tof)["dv_total_kms"], pay); have = (craft(ship) or {}).get("fuel_t") or 0
+        print("fuel", round(have, 1), "need", round(need, 1), "for", depart, flush=True)
+        if have < need or pulse()[0] > depart - 1: continue
+        while pulse()[0] < depart - 1: time.sleep(.1)
+        send_now(f"geo-{n}-depart-{depart}", [{"kind": "launch_transit", "assembly_id": ship, "destination_node": DST, "tof_hours": float(tof), "transfer_mode": "lambert", "kits": [k for k, _ in kits]}])
+        end = time.time() + 12
+        while time.time() < end and (craft(ship) or {}).get("node_id") == "leo_return" and not (craft(ship) or {}).get("in_transit"): time.sleep(.3)
+        print(*last_receipts(depart - 1)[:2], sep="\n", flush=True)
+        if (craft(ship) or {}).get("in_transit") or (craft(ship) or {}).get("node_id") == DST: break
+    else: raise SystemExit("did not depart; carrier is waiting at leo_return")
+    print("DEPARTED for", DST, "at", pulse()[0], flush=True)
+    end = time.time() + 120
+    while time.time() < end and (craft(ship) or {}).get("node_id") != DST or (craft(ship) or {}).get("in_transit"): time.sleep(.3)
+    s = [{"kind": "deploy_kit", "kit_id": k, "label": l} for k, l in kits]
+    ok(act(f"geo-{n}-deploy", s, 40), 6, "deploy")
+    while not all(craft(l) for _, l in kits): time.sleep(.3)
+    s = [x for _, l in kits for x in ({"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_beam_v1"}, {"kind": "set_policy", "assembly_id": l, "enabled": True, "duty_cycle": 1.5, "priority": 1})]
+    ok(act(f"geo-{n}-start", s + [{"kind": "scrap_assembly", "assembly_id": ship}], 40), 13, "start")
+    print("BEAMING from", DST, "at tick", pulse()[0], flush=True)
+
+if __name__ == "__main__":
+    if os.environ.get("BANJO_LIVE") != "1": raise SystemExit("Refusing: live orders. Set BANJO_LIVE=1.")
+    a = sys.argv[1:]; main(a[0], int(a[1]), [tuple(map(int, w.split(":"))) for w in a[2].split(",")], int(a[3]) if len(a) > 3 else 4)
