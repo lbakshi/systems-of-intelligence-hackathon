@@ -76,6 +76,7 @@ SQL is DuckDB. One `SELECT` per call, at most 5,000 rows and 10 seconds. JSON co
 | `receipts` | action receipts with `ok`, `summary`, `created_id`, `cost_usd` |
 | `flights` | one row per flight: `outcome`, `apoapsis_km`, `periapsis_km`, `delta_v_ms`, `propellant_used_t`, `peak_q_pa` |
 | `finance` | per tick: `cash`, `compute_revenue_usd`, `cash_delta`, `compute_revenue_delta`, `assemblies` |
+| `assembly_status` | one row per assembly per telemetry pulse (same cadence as `finance`): `kind` (`compute`, `launch_vehicle`, `kit`, `other`), `node`, `health_pct`, `health_tick`, `duty`, `bus_temp_k`, `power_ratio`, `has_fault`, `revenue_delta`. When a link sends no number, health is carried forward from the last pulse that had one, so `health_tick < tick` means **unreported**, not healthy |
 | `events` | faults, anomalies, arrivals, conjunctions |
 | `own_score` | our leaderboard row over time, including `dsn_downlink_cost` |
 | `decisions`, `decision_outcomes`, `decision_trace` | lineage (below) |
@@ -110,6 +111,10 @@ SELECT tick, cost_usd, summary FROM receipts WHERE cost_usd IS NOT NULL ORDER BY
 
 -- (private) Revenue rate now versus 100 ticks ago
 SELECT tick, round(compute_revenue_delta) per_tick FROM finance WHERE tick IN ((SELECT max(tick) FROM finance), (SELECT max(tick) - 100 FROM finance));
+
+-- (private) Every unit right now, worst health first; stale = no health reading this pulse
+SELECT assembly_id, label, kind, node, round(health_pct) health, tick - health_tick AS stale_ticks, duty, round(bus_temp_k) temp_k
+FROM assembly_status WHERE tick = (SELECT max(tick) FROM assembly_status) ORDER BY health_pct NULLS FIRST;
 
 -- (private) What we are paying in metered telemetry pulls
 SELECT tick, dsn_downlink_cost FROM own_score ORDER BY tick DESC LIMIT 5;
