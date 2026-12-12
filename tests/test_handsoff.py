@@ -77,13 +77,29 @@ def act(g, d, *actions, id="o1", **kw):
 
 
 # -- spending limits ---------------------------------------------------------
-def test_reserve_and_quarter_limits(g):
-    g.pulse(101, cash=2_000_000)
+def test_cash_floor_order_limit_and_quarter_limit(g):
+    g.pulse(101, cash=11_000_000)
+    with pytest.raises(Refused, match="cash floor"):
+        desk(g).commit("a", 1_000_001, "x")
+    desk(g).commit("a", 1_000_000, "x")            # exactly down to the floor
+    with pytest.raises(Refused, match="cash floor"):
+        desk(g).commit("b", 1, "x")                # the first one may not have left our balance yet
+    g.pulse(400, cash=20_000_000)
     with pytest.raises(Refused, match="quarter"):
-        desk(g).commit("a", 500_001, "x")
-    g.pulse(102, cash=600_000)
-    with pytest.raises(Refused, match="reserve"):
-        desk(g).commit("a", 100_001, "x")
+        desk(g).commit("c", 5_000_001, "x")
+    g.pulse(800, cash=100_000_000)
+    with pytest.raises(Refused, match="limit for one order"):
+        desk(g).commit("d", 8_000_001, "x")
+    desk(g).commit("d", 8_000_000, "x")
+
+
+def test_below_the_floor_free_orders_work_but_borrowing_does_not(g):
+    g.pulse(101, cash=5_000_000)
+    assert not act(g, desk(g), {"kind": "set_policy", "assembly_id": "a"})[1]
+    text, bad = act(g, desk(g), {"kind": "draw_credit", "amount": 1}, id="o2")
+    assert bad and "borrow" in text and len(g.sent) == 1
+    text, bad = act(g, desk(g), {"kind": "spot_trade", "commodity": "lox", "delta_tonnes": 1}, id="o3")
+    assert bad and "cash floor" in text and len(g.sent) == 1
 
 
 def test_a_big_bet_cannot_be_split_and_the_limit_survives_a_restart(g):

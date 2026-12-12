@@ -1,7 +1,8 @@
 """The order desk: every order our cloud agents send goes through here, and so does every spending limit.
 
 GAME_PLAN.md's spending rules, enforced in code so no model can talk itself past them:
-- keep $500k in reserve
+- never spend our cash below $10M
+- commit at most $8M to one order or flight
 - commit at most a quarter of our cash to one order or flight, and at most a quarter over any
   10 minutes, so a big bet can't be split up to get around the limit
 - no borrowing while we have spare cash
@@ -24,7 +25,9 @@ from typing import Callable
 
 from ground.client import Client
 
-RESERVE = 500_000
+RESERVE = 10_000_000
+MAX_ORDER = 8_000_000
+BORROW_BELOW = 500_000  # separate from RESERVE, so raising the floor never makes borrowing easier
 SHARE = 0.25
 WINDOW_TICKS = 240   # 10 minutes
 SETTLING_TICKS = 40  # a commitment may not have left our cash balance yet
@@ -123,7 +126,7 @@ class Desk:
 
     def _forbidden(self, a: dict, cash: float) -> str | None:
         kind = a["kind"]
-        if kind == "draw_credit" and cash > RESERVE:
+        if kind == "draw_credit" and cash > BORROW_BELOW:
             return "we don't borrow while we have spare cash"
         if kind in GIVES_AWAY and a.get("to_company_id") not in (None, "", self.client_company()):
             return "that gives our goods or power to another company"
@@ -167,8 +170,11 @@ class Desk:
                 recent = [c for c in self.commitments.values() if c["tick"] > tick - WINDOW_TICKS]
                 spent = sum(c["usd"] for c in recent)
                 settling = sum(c["usd"] for c in recent if c["tick"] > tick - SETTLING_TICKS)
+                if usd > MAX_ORDER:
+                    raise Refused(f"${usd:,.0f} is over the ${MAX_ORDER:,} limit for one order or flight. "
+                                  "Put it in the plan as a proposal instead of splitting it up.")
                 if cash - settling - usd < RESERVE:
-                    raise Refused(f"${usd:,.0f} would break the ${RESERVE:,} reserve. Cash is ${cash:,.0f}, "
+                    raise Refused(f"${usd:,.0f} would take us below the ${RESERVE:,} cash floor. Cash is ${cash:,.0f}, "
                                   f"and ${settling:,.0f} was committed in the last {SETTLING_TICKS} ticks.")
                 limit = SHARE * (cash + spent)
                 if spent + usd > limit:
