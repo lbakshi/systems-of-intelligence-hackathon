@@ -246,3 +246,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:37 | 5135 | Rebuilding in clean orbits: compute groups to eml4_shipyard (heavy-200 on) and beaming plus repair station to geo_ring (heavy-121 on) | $0 | STARTED, about $6M for the first two | Prices jumped as rivals lost stations: beam $133 to $219, compute $82 to $179 |
 | 14:37 | 5166 | Held the next compute group for eml4_shipyard | $0 | No orders sent | earnings too low ($2,003 per tick) |
 | 14:39 | 5206 | Repaired stations 103 times since tick 5146 | $0 | 648 refused. Worst health 6% | Debris wear |
+| 14:41 | 5266 | Repaired stations 139 times since tick 5206 | $0 | 255 refused. Worst health 47% | Debris wear |
