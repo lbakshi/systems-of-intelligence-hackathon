@@ -69,3 +69,24 @@ def test_off_switch(oper):
     assert o.live() is False
     o.set_live(True)
     assert o.live() is True
+
+
+def test_investment_budgets_and_owned_fleet_growth(oper, monkeypatch):
+    o, game, priv = oper
+    o.pub.write("INSERT INTO leaderboard(tick, company_id, name, net_economic_value) VALUES (100, 'co-36927', 'Banjo', 10000000)")
+    b = o.budget(100)
+    assert b["experiment"]["cap_usd"] == 3_000_000 and b["scale"]["cap_usd"] == 3_000_000 and b["batch_cap_usd"] == 500_000
+    build = {"kind": "build_assembly", "blueprint_id": "bp-1", "node_id": "earth_uchinoura"}
+    assert "bucket" in o.send(100, [build], "no bucket", None, set())                   # growth needs a bucket
+    assert o.send(100, [build], "new compute group", None, set(), "scale", 400_000).startswith("sent")
+    assert o.budget(100)["scale"]["used_usd"] == 400_000
+    assert "batch's cap" in o.send(101, [build], "too big", None, set(), "scale", 900_000)
+    launch = {"kind": "launch_transit", "assembly_id": "asm-ken", "node_id": "leo_return"}
+    assert "off limits" in o.send(102, [launch], "not ours", None, set(), "scale", 0)   # ken-scout's assembly
+    monkeypatch.setattr(o, "owned", lambda: {"asm-ours"})
+    assert o.send(103, [dict(launch, assembly_id="asm-ours")], "ours", None, set(), "experiment", 50_000).startswith("sent")
+    scrap = {"kind": "scrap_assembly", "assembly_id": "asm-ours"}
+    assert o.send(104, [scrap], "never", None, set(), "experiment", 0).startswith("error")
+    for _ in range(6):                                                                    # experiment budget runs out
+        o.send(105, [build], "exp", None, set(), "experiment", 490_000)
+    assert "budget has" in o.send(106, [build], "over", None, set(), "experiment", 490_000)

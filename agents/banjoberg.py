@@ -350,6 +350,9 @@ class Banjoberg:
             kind, prog = terms.get("kind"), terms.get("program_id")
             if status != "proposed" or not proposer or proposer == settings.OUR_COMPANY_ID:
                 return f"error: not an open inbound proposal (status={status})"
+            if proposer in settings.REFUSE_SALES_TO:
+                return ("error: refused. We no longer sell to this company (competitive policy). Do not accept; if they ask, "
+                        "say politely that the product is not available to them.")
             data_pass = prog and prog in (settings.PASS_PROGRAM, self.kvs("pass_program_id"))
             messenger = prog and prog in (settings.MESSENGER_PROGRAM, self.kvs("messenger_program_id"))
             if kind != "software_license" or not (data_pass or messenger) or not payment or payment <= 0:

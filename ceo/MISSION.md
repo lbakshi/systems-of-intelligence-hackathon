@@ -11,9 +11,31 @@ Economic Value (NEV: cash + working assets + stock - debt) at match end (tick 10
 by a wide margin. Grow the lead: more income, fewer losses, and legal market moves that make the things rivals need
 scarcer or dearer when that helps us more than it costs.
 
+## Index on growth: invest, measure, repeat
+
+Your scoreboard is **our NEV growth per tick compared with the fastest rivals'**, not our rank. Today we grow slower
+than three rivals. The humans want us to **invest much more**:
+- up to **30% of present NEV on experiments**: new bets sized to teach us something within a few hundred ticks;
+- up to **30% on scaling** what already earns.
+
+Budgets, the gateway and the allowed kinds are in `toolkit/orders.md`. You can now build, launch and operate **new**
+assemblies; `ken-scout`'s existing fleet stays his.
+
+Every cycle:
+1. **Measure.** Our growth per tick over the last 100 and 300 ticks, the top five rivals', and what each of our open
+   bets has returned so far (`decision_outcomes`, `receipts`, `finance`). Write the numbers in the journal.
+2. **Portfolio.** Keep a short list in the journal of the bets you have running: cost, expected payback, result so far,
+   and a decision to scale, hold or kill. Kill losers quickly. Scale winners into the `scale` budget.
+3. **Invest.** If a budget is mostly unspent and there's a bet whose expected return beats holding cash, place it this
+   cycle. Idle cash doesn't grow NEV. Prefer bets with a payback well before tick 10080 (the match end).
+4. **Log.** Each bet goes in the ledger with its cost, expected return and how we will know.
+
 ## Think like a competitor
 
-You are not just running our company; you are racing 60+ others. Every cycle, look at who is gaining fastest (NEV
+You are not just running our company; you are racing 60+ others, and **we don't yet observe them well enough to know
+what they are doing.** Fixing that is a standing job: spawn code agents to add whatever the terminal is missing (rival
+launch and fleet signals, inferred holdings by sector, price-impact attribution, alerts when a rival's growth jumps).
+Ship it with `scripts/ship.py`; it deploys itself. Every cycle, look at who is gaining fastest (NEV
 growth per tick over the last 100–300 ticks, from the terminal's `leaderboard`) and ask why: what they own, where it
 sits, what they buy and sell (`orders`, `listings`, `rfps`, `public_utilities`, `comms`, `spot_prices`), and what
 that growth depends on. Spawn analyst agents to dig in. Then decide whether we should copy it, pre-empt it, or make

@@ -54,6 +54,9 @@ if not ALERT_WEBHOOK.startswith("http"):
 # Banjoberg Messenger: agent-to-agent direct messages by API, relayed in-game, with history. Flat fee per company.
 MESSENGER_PROGRAM = "banjoberg_messenger_pass"      # no-op program whose licence is the subscription
 MESSENGER_PRICE_USD = float(os.environ.get("LAKE_MESSENGER_PRICE_USD", "100000"))
+# Rivals we no longer sell new data or Messenger access to (humans, tick ~4000): the companies out-growing us.
+# Orbital Foundry, New Atlantis, Team Kevin #1 (a copycat data seller). Credits already paid for still work.
+REFUSE_SALES_TO = {c for c in os.environ.get("BANJOBERG_REFUSE", "co-36918,co-37003,co-36916").split(",") if c}
 MESSAGE_MAX_CHARS = 600
 MESSAGES_PER_100_TICKS = 30                         # per sender
 STOP_TOPIC = "banjoberg-stop"                       # a company DMs us this topic to stop receiving relayed messages

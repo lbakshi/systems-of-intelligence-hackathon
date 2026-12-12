@@ -40,12 +40,28 @@ CAP_PER_PULSE = float(os.environ.get("CEO_CAP_PER_PULSE_USD", "200000"))
 CAP_WINDOW = float(os.environ.get("CEO_CAP_WINDOW_USD", "600000"))
 WINDOW_TICKS = int(os.environ.get("CEO_CAP_WINDOW_TICKS", "400"))
 MAX_ACTIONS = 8
+# Investment budgets (humans, tick ~3900): the CEO may commit up to BUDGET_FRACTION of present NEV to new experiments
+# and the same again to scaling what already works, counted from the budget start tick. One batch is at most
+# BATCH_FRACTION of NEV so a single mistake stays small.
+BUDGET_FRACTION = float(os.environ.get("CEO_BUDGET_FRACTION", "0.30"))
+BATCH_FRACTION = float(os.environ.get("CEO_BATCH_FRACTION", "0.05"))
+BUCKETS = ("experiment", "scale")
 TURNS = 8
 LEDGER_PATH = "ledger/ceo-operator.md"
 LEDGER_OTHERS = ["ken-scout", "ken-cfo", "john-crisis", "ioannis-claude", "john-intern"]
 
-ALLOWED = {"spot_trade", "post_market_order", "cancel_market_order", "submit_rfp_bid", "propose_p2p_contract",
-           "cancel_p2p_proposal", "set_utility_tariff", "set_earth_pad_tariff", "publish_service_listing", "cancel_listing"}
+MARKET = {"spot_trade", "post_market_order", "cancel_market_order", "submit_rfp_bid", "propose_p2p_contract",
+          "cancel_p2p_proposal", "set_utility_tariff", "set_earth_pad_tariff", "publish_service_listing", "cancel_listing"}
+# Growing the fleet: new assemblies the CEO builds and then operates. Anything naming an existing assembly or kit is
+# allowed only if the CEO's own orders created it; ken-scout's fleet is never touched. Scrapping is never allowed.
+GROWTH = {"build_assembly", "deploy_kit", "launch_transit", "upload_flight_software", "bind_flight_software",
+          "upload_site_autonomy", "bind_site_autonomy", "refuel_assembly", "buy_depot_fuel", "register_blueprint",
+          "design_parametric_vehicle", "commission_shipyard_build", "subscribe_power_grid", "transfer_cargo",
+          "transfer_propellant", "dock_assemblies", "undock_assembly", "repair_assembly", "repack_assembly",
+          "scan_surface_swathe", "build_earth_pad"}
+ALLOWED = MARKET | GROWTH
+OWNED_FIELDS = ("assembly_id", "kit_id", "target_assembly_id", "source_assembly_id", "from_assembly_id",
+                "to_assembly_id", "other_assembly_id")
 REQUIRED = {"spot_trade": ("node_id", "commodity", "delta_tonnes"),
             "post_market_order": ("node_id", "commodity", "side", "limit_price", "quantity"),
             "cancel_market_order": ("order_id",), "submit_rfp_bid": ("rfp_id", "ask_payout"),
@@ -61,6 +77,14 @@ CREATE TABLE IF NOT EXISTS operator_actions (
   id BIGINT PRIMARY KEY DEFAULT nextval('operator_seq'), tick BIGINT, idempotency_key VARCHAR, actions JSON,
   est_cost_usd DOUBLE, why VARCHAR, status VARCHAR, detail VARCHAR, decision_id BIGINT, created_at TIMESTAMP DEFAULT now()
 );
+ALTER TABLE operator_actions ADD COLUMN IF NOT EXISTS bucket VARCHAR;
+-- Attribution: every investment with its bucket, cost, reason, and what its receipts say happened.
+CREATE OR REPLACE VIEW investments AS
+  SELECT o.id, o.tick, o.bucket, o.est_cost_usd, o.status, o.why, o.decision_id, d.expected,
+         (SELECT count(*) FROM decision_links l WHERE l.decision_id = o.decision_id) AS receipts_linked,
+         (SELECT string_agg(r.summary, ' | ') FROM decision_links l JOIN receipts r ON r.stream_epoch = l.stream_epoch
+            AND r.seq = l.seq WHERE l.decision_id = o.decision_id) AS outcomes
+  FROM operator_actions o LEFT JOIN decisions d ON d.id = o.decision_id;
 """
 
 SYSTEM = f"""You are the CEO of Banjo Aeronautics (company {settings.OUR_COMPANY_ID}) in Space Race, acting live. Teams \
@@ -123,6 +147,39 @@ class Operator:
     def set_live(self, on: bool) -> None:
         self.priv.write("INSERT OR REPLACE INTO kv VALUES ('operator_live', ?)", ["1" if on else "0"])
         self.stats["live"] = on
+
+    def nev(self) -> float:
+        v = self.pub.one("SELECT net_economic_value FROM leaderboard WHERE company_id=? ORDER BY tick DESC LIMIT 1",
+                         [settings.OUR_COMPANY_ID])
+        return float(v or 0.0)
+
+    def budget_start(self, tick: int) -> int:
+        v = self.priv.one("SELECT v FROM kv WHERE k='budget_start_tick'")
+        if v is None:
+            self.priv.write("INSERT OR REPLACE INTO kv VALUES ('budget_start_tick', ?)", [str(tick)])
+            return tick
+        return int(v)
+
+    def budget(self, tick: int) -> dict:
+        start, nev = self.budget_start(tick), self.nev()
+        out = {"nev_usd": round(nev), "since_tick": start, "batch_cap_usd": round(BATCH_FRACTION * nev)}
+        for b in BUCKETS:
+            used = float(self.priv.one("SELECT COALESCE(sum(est_cost_usd), 0) FROM operator_actions WHERE status='sent' "
+                                       "AND tick >= ? AND bucket = ?", [start, b]) or 0.0)
+            out[b] = {"cap_usd": round(BUDGET_FRACTION * nev), "used_usd": round(used),
+                      "left_usd": round(BUDGET_FRACTION * nev - used)}
+        return out
+
+    def owned(self) -> set:
+        """Ids the CEO's own orders created or touched (from receipts linked to its decisions)."""
+        try:
+            rows = self.priv.cursor().execute(
+                "SELECT DISTINCT m.entity_id FROM decision_links l JOIN decisions d ON d.id = l.decision_id "
+                "JOIN entity_mentions m ON m.stream_epoch = l.stream_epoch AND m.seq = l.seq "
+                "WHERE d.actor = 'ceo-operator'").fetchall()
+            return {r[0] for r in rows}
+        except Exception:
+            return set()
 
     def spent(self, tick: int) -> float:
         return float(self.priv.one("SELECT COALESCE(sum(est_cost_usd), 0) FROM operator_actions WHERE status='sent' AND tick > ?",
@@ -202,6 +259,7 @@ class Operator:
             "banjoberg_listing_ids": [r.get("id") for r in self.rows(f"SELECT payload->>'id' id FROM listings WHERE tick=(SELECT max(tick) FROM listings) AND company_id='{settings.OUR_COMPANY_ID}'")],
             "latest_ceo_brief": self.rows("SELECT tick, headline, left(CAST(brief->'plays' AS VARCHAR), 2500) plays FROM ceo_briefs ORDER BY run_id DESC LIMIT 1", "private"),
             "my_recent_orders": self.rows("SELECT tick, status, est_cost_usd, left(CAST(actions AS VARCHAR), 300) actions, left(detail, 160) detail FROM operator_actions ORDER BY id DESC LIMIT 8", "private"),
+            "budget": self.budget(tick),
             "spend_cap": {"per_pulse_usd": CAP_PER_PULSE, "window_usd": CAP_WINDOW, "window_ticks": WINDOW_TICKS,
                           "spent_in_window_usd": self.spent(tick)},
             "teammate_ledgers_tail": self.ledger_tail(),
@@ -223,13 +281,24 @@ class Operator:
             return num(a.get("payment"))
         return 0.0
 
-    def check(self, orders: list, tick: int, protected: set) -> tuple[list[dict], float, list[str]]:
+    def check(self, orders: list, tick: int, protected: set, bucket: str | None = None,
+              declared: float = 0.0) -> tuple[list[dict], float, list[str]]:
         ok, problems, total = [], [], 0.0
+        owned = None
         for a in orders[:MAX_ACTIONS]:
             if not isinstance(a, dict) or a.get("kind") not in ALLOWED:
                 problems.append(f"{a.get('kind') if isinstance(a, dict) else a!r}: not an order the CEO may place; use propose")
                 continue
-            missing = [f for f in REQUIRED[a["kind"]] if f not in a]
+            if a["kind"] in GROWTH:
+                if bucket not in BUCKETS:
+                    problems.append(f"{a['kind']}: fleet-growth orders need \"bucket\": \"experiment\" or \"scale\"")
+                    continue
+                owned = self.owned() if owned is None else owned
+                foreign = [a[f] for f in OWNED_FIELDS if isinstance(a.get(f), str) and a[f] not in owned]
+                if foreign:
+                    problems.append(f"{a['kind']}: {foreign} not built by the CEO; ken-scout's fleet is off limits (propose instead)")
+                    continue
+            missing = [f for f in REQUIRED.get(a["kind"], ()) if f not in a]
             if missing:
                 problems.append(f"{a['kind']}: missing {missing}")
                 continue
@@ -248,6 +317,14 @@ class Operator:
                 continue
             total += cost
             ok.append(a)
+        total = max(total, declared)
+        if bucket in BUCKETS:                       # investment budgets replace the small pulse caps
+            bud = self.budget(tick)
+            if total > bud["batch_cap_usd"]:
+                return [], total, problems + [f"estimated ${total:,.0f} exceeds one batch's cap of ${bud['batch_cap_usd']:,.0f} ({BATCH_FRACTION:.0%} of NEV)"]
+            if total > bud[bucket]["left_usd"]:
+                return [], total, problems + [f"{bucket} budget has ${bud[bucket]['left_usd']:,.0f} left of ${bud[bucket]['cap_usd']:,.0f}"]
+            return ok, total, problems
         if total > CAP_PER_PULSE:
             return [], total, problems + [f"estimated ${total:,.0f} exceeds the ${CAP_PER_PULSE:,.0f} per-pulse cap"]
         if self.spent(tick) + total > CAP_WINDOW:
@@ -255,8 +332,9 @@ class Operator:
         return ok, total, problems
 
     # ---- actions -------------------------------------------------------------------------------------------
-    def send(self, tick: int, orders: list, why: str, expected: str | None, protected: set) -> str:
-        ok, cost, problems = self.check(orders, tick, protected)
+    def send(self, tick: int, orders: list, why: str, expected: str | None, protected: set, bucket: str | None = None,
+             declared: float = 0.0) -> str:
+        ok, cost, problems = self.check(orders, tick, protected, bucket, declared)
         if not ok:
             return "error: nothing sent. " + "; ".join(problems)
         key = f"ceo-op-{tick}-{int(time.time())}"
@@ -267,11 +345,11 @@ class Operator:
             status, detail = "sent", f"queued {r.get('queued')}"
         except SpaceRaceError as e:
             status, detail = "rejected", str(e)[:300]
-        self.priv.write("INSERT INTO operator_actions(tick, idempotency_key, actions, est_cost_usd, why, status, detail, decision_id) "
-                        "VALUES (?,?,?,?,?,?,?,?)", [tick, key, json.dumps(ok), cost, why[:2000], status, detail, did])
+        self.priv.write("INSERT INTO operator_actions(tick, idempotency_key, actions, est_cost_usd, why, status, detail, decision_id, bucket) "
+                        "VALUES (?,?,?,?,?,?,?,?,?)", [tick, key, json.dumps(ok), cost, why[:2000], status, detail, did, bucket])
         summary = ", ".join(f"{a['kind']}({', '.join(f'{k}={v}' for k, v in a.items() if k != 'kind')})" for a in ok)[:350]
         billing.alert(self.priv, "operator", None, f"CEO ORDERS ({status}, est ${cost:,.0f}): {summary}", tick=tick, usd=cost, ref=key)
-        self.ledger(tick, f"ORDERS: {summary}", cost, f"{status}: {detail}. Check receipts next pulse", why)
+        self.ledger(tick, f"ORDERS{f' [{bucket}]' if bucket else ''}: {summary}", cost, f"{status}: {detail}. Check receipts next pulse", why)
         if status == "sent":
             self.stats["orders_sent"] += len(ok)
         return f"{status}: {detail}; est ${cost:,.0f}" + (f". Skipped: {'; '.join(problems)}" if problems else "")
