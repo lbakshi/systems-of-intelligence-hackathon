@@ -52,7 +52,7 @@ def main(n, dst):
         if a and a[0].get("node_id") == dst and not a[0]["in_transit"]: break
         time.sleep(1)
     act(f"ken-h{n}-deploy", [{"kind": "deploy_kit", "kit_id": kit, "label": st},
-        {"kind": "bind_site_autonomy", "assembly_id": st, "program_id": "ken_compute_v2"},
+        {"kind": "bind_site_autonomy", "assembly_id": st, "program_id": "ken_compute_v3"},
         {"kind": "set_policy", "assembly_id": st, "enabled": True, "duty_cycle": 1.0, "priority": 1}], 60)
 
 if __name__ == "__main__": main(int(sys.argv[1]), sys.argv[2])

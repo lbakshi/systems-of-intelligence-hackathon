@@ -33,7 +33,7 @@ def main(n, node, az, rover):
     acts = []
     for k, l, _ in kits:
         acts += [{"kind": "deploy_kit", "kit_id": k, "label": l},
-                 {"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_compute_v2"},
+                 {"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_compute_v3"},
                  {"kind": "set_policy", "assembly_id": l, "enabled": True, "duty_cycle": 1.0, "priority": 1}]
     act(f"ken-l{n}-deploy", acts, 40)
     act(f"ken-l{n}-scrap", [{"kind": "scrap_assembly", "assembly_id": ship}], 40)

@@ -18,7 +18,7 @@ def debris(node):
     with httpx.Client(base_url=API, headers=HEADERS, timeout=20) as c:
         return [(x["orbital_debris_t"], x["collision_risk_pct"]) for x in c.get("/v1/catalog").json()["nodes"] if x["id"] == node][0]
 
-def run(n, node, az, site="ken_compute_v2", bp="Compute-LEO-1", built=False, fueled=False):
+def run(n, node, az, site="ken_compute_v3", bp="Compute-LEO-1", built=False, fueled=False):
     ship, kit, st = f"lifter-{n}", f"compute-kit-{n}", f"compute-{n}"
     home = "earth_uchinoura"
     if not built: ok(act(f"ken-m{n}-build", [

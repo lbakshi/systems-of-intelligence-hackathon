@@ -41,7 +41,7 @@ def main(n, caps, lab, node="leo_freeflyer"):
     act(f"ken-p{n}-deploy", [{"kind": "deploy_kit", "kit_id": k, "label": l} for k, l, _ in kits], 40)
     acts = []
     for _, l, b in kits:
-        acts.append({"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_compute_v2"})
+        acts.append({"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_compute_v3"})
         if b == "Pharma-Lab-1":
             acts.append({"kind": "set_policy", "assembly_id": l, "enabled": True, "duty_cycle": 1.0, "priority": 1, "recipe": "zero_g_biopharma"})
         else:

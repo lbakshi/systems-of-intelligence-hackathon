@@ -16,7 +16,11 @@ def act(key, actions, wait_s=25):
         return _act(key, actions, wait_s)
 
 def _act(key, actions, wait_s):
-    db = store.connect(); epoch, seq = store.get_cursor(db)
+    db = store.connect(); t0 = time.time()
+    # Match on arrival time, not (epoch, seq): the server restarts and rolls back, which begins a new epoch
+    # and replays old receipts. Identical receipts seen before this order are replays.
+    Q = "SELECT tick, data FROM packets WHERE kind IN ('action_receipt','command_queued') AND recv {} ? ORDER BY recv, seq"
+    old = {d for _, d in db.execute(Q.format("<="), (t0,))}
     with httpx.Client(base_url=API, headers=HEADERS, timeout=20) as c:
         r = c.post("/v1/company/actions", json={"idempotency_key": key, "actions": actions})
     print(r.status_code, r.text[:600])
@@ -24,7 +28,7 @@ def _act(key, actions, wait_s):
     end, got = time.time() + wait_s, []
     while time.time() < end and len(got) < len(actions):
         time.sleep(1)
-        got = [(t, d) for s, t, k, d in store.since(db, epoch, seq) if k in ("action_receipt", "command_queued")]
+        got = [(t, json.loads(d)) for t, d in db.execute(Q.format(">"), (t0,)) if d not in old]
     for t, d in got: print(t, "OK  " if d.get("ok", True) else "FAIL", d.get("summary", d), d.get("created_id") or "")
     if len(got) < len(actions): print(f"only {len(got)}/{len(actions)} receipts so far")
     return got

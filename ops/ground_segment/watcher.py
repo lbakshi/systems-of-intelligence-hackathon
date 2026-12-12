@@ -22,8 +22,8 @@ def main():
             if seen % 10 == 0:
                 log.info("t=%s cash=%.0f rev=%.0f %s", seen, p["cash"], p["orbital_compute_revenue_usd"],
                          [(a["label"], a.get("health", a.get("health_bucket")), a.get("power_ratio"), a.get("bus_temp_k")) for a in st])
-            # Orbital repair needs a fabricator or shipyard at the same node; compute-6 carries one.
-            robots = {a["node_id"] for a in p["assemblies"] if a["label"] in ("compute-6",)}
+            # Orbital repair needs a fabricator or shipyard at the same node; compute-6 and compute-8f carry one.
+            robots = {a["node_id"] for a in p["assemblies"] if a["label"] in ("compute-6", "compute-8f") and (a.get("health") or 0) > 0.05}
             for a in st:
                 if a["node_id"] not in robots: continue
                 h = a.get("health")

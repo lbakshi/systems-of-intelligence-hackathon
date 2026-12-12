@@ -29,7 +29,7 @@ def main(tag, ship, specs, node="leo_freeflyer", az=90.0, pre=()):
     wait(kits[0][1], lambda a: a["link_tier"] == "high_gain_pass")
     s = []
     for _, l, _ in kits:
-        s += [{"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_compute_v2"},
+        s += [{"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_compute_v3"},
               {"kind": "set_policy", "assembly_id": l, "enabled": True, "duty_cycle": 1.0, "priority": 1}]
     act(f"ken-{tag}-setup", s + [{"kind": "scrap_assembly", "assembly_id": ship}], 40)
 
