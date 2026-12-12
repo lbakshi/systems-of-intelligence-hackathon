@@ -13,7 +13,9 @@ async def backfill(http, db, epoch, after):
             await asyncio.sleep(1); continue
         r.raise_for_status()
         body = r.json()
-        if body["stream_epoch"] != epoch:
+        if "packets" not in body:   # seen during a server restart
+            log.warning("unexpected stream reply: %s", str(body)[:200]); return
+        if body.get("stream_epoch", epoch) != epoch:
             return
         pk = body["packets"]
         store.save(db, epoch, pk)
@@ -61,6 +63,8 @@ async def run():
                 await session(http, db)
             except (OSError, asyncio.TimeoutError, httpx.HTTPError, websockets.WebSocketException) as e:
                 log.warning("disconnected: %s: %s", type(e).__name__, str(e).split("?")[0][:200])
+            except Exception:   # never let one bad message stop the recorder
+                log.exception("session error, reconnecting")
             if asyncio.get_running_loop().time() - t0 > 30: delay = 0.5
             await asyncio.sleep(delay); delay = min(5, delay * 2)
 

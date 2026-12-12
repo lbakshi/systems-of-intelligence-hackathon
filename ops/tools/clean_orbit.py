@@ -2,7 +2,7 @@
 Usage: python ops/tools/clean_orbit.py supply N lox_t lh2_t          one fuel rocket to leo_return, then scrapped
        python ops/tools/clean_orbit.py carry N dest lox_t lh2_t DEPART:TOF_H[,DEPART:TOF_H] Blueprint [Blueprint ...]
 The second window is used only if the first order is refused or missed. The carrier is scrapped on arrival for spare parts."""
-import sys, time
+import os, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 from tools.act import act, send_now
@@ -44,10 +44,10 @@ def up(n, kits, cargo):
 def supply(n, lox, lh2):
     if lox + lh2 > 52: raise SystemExit("too heavy")
     check(750_000)
-    ok(act(f"co-{n}-cargo", [{"kind": "spot_trade", "node_id": "earth", "commodity": c, "delta_tonnes": round(q + .02, 3)}
+    if not os.environ.get("STOCKED"): ok(act(f"co-{n}-cargo", [{"kind": "spot_trade", "node_id": "earth", "commodity": c, "delta_tonnes": round(q + .02, 3)}
         for c, q in (("lox", lox), ("lh2", lh2))]), 2, "cargo")
     up(n, [], {"lox": lox, "lh2": lh2})
-    ok(act(f"co-{n}-scrap", [{"kind": "scrap_assembly", "assembly_id": f"heavy-{n}"}]), 1, "scrap")
+    act(f"co-{n}-scrap", [{"kind": "scrap_assembly", "assembly_id": f"heavy-{n}"}], 12)   # not critical: the fuel is already delivered
 
 def carry(n, dest, lox, lh2, wins, bps):
     check(1_300_000)
