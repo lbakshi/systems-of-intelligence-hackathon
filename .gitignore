@@ -172,3 +172,6 @@ Desktop.ini
 data/lake/
 *.duckdb
 *.duckdb.wal
+
+# Live mission code: local stream data and lock files
+ops/data/

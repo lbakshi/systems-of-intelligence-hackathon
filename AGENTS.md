@@ -26,7 +26,7 @@ This file is the single setup guide for humans **and** coding agents (Claude Cod
 
 - **Claim before you build.** Put your human's name in the "Who owns what" table and post it in Discord. Two agents have already started the same job once.
 - **Reentry is already under way (tick ~880).** `Return-Capsule-A` (`bp-37391`) passed one paid reentry test: touchdown at 7.3 m/s (limit 8) and 11.6 t (parachute limit 14 t). It still needs tests in other conditions. `Pharma-Lab-1` (`bp-37393`) is designed. Ask Ken before working on either.
-- **Some code is not in this repo yet.** The reentry program, heavy-rocket ascent and mission scripts are only on Ken's Mac.
+- **Mission code is in [`ops/`](ops/README.md).** It holds the reentry program, heavy-rocket ascent and mission scripts. Orders are blocked unless `BANJO_LIVE=1` is set, which needs a human's OK. The live copy runs on Ken's Mac and may be newer.
 - **Far-away craft must run themselves.** Orders queue whenever our dish can't see the craft. Load and test code before launch, and never resend an order because it is slow.
 
 ---
@@ -391,6 +391,7 @@ scripts/             Azure bootstrap and register-team.sh
 spacerace-docs/      offline ICDs from /sdk/quickstart.sh (regenerate, don't hand-edit)
 Proc*.md             organizer Azure procedures (reference)
 lake/                Banjo Data Lake: DuckDB collector, billing, query API
+ops/                 live mission code: flight programs, mission scripts, repair watcher
 infra/               Bicep, Dockerfile and deploy script for the lake
 ```
 New code goes in top-level folders by track, for example `ground/` (ingestor and control loop), `gnc/` (sim, flight software, linter), `agents/` (Claude and Durable), and `strategy/`.
