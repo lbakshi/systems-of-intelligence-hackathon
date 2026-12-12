@@ -97,7 +97,8 @@ Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier s
 ## Objectives
 
 ### 1. Rebuild income in a clean orbit (now)
-- [ ] First group at `eml4_shipyard`: two compute stations and one repair station. Needs one carrier rocket and about two fuel rockets, roughly $2.6M
+- [x] Two groups at `eml4_shipyard` (deployed ticks 2217 and 2407): four compute and two repair stations for $2.29M and $2.45M. Income rose from $19.3k to $26.6k per tick (tick 2418)
+- [ ] Next groups: see "Proposed by CFO, tick 2418" under Where we stand
 - [ ] Two repair stations in every orbit that holds more than a few stations
 - [ ] Keep no more than half the fleet in one orbit
 
