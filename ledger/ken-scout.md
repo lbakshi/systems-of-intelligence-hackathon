@@ -121,3 +121,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 12:06 | 1601 | Repair FAILED on `compute-8a` at 78% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.16t structural_parts (have 0.08t) | Debris wear |
 | 12:06 | 1601 | Repair FAILED on `compute-8b` at 81% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.09t structural_parts (have 0.08t) | Debris wear |
 | 12:06 | 1605 | Repair FAILED on `compute-8c` at 78% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.09t structural_parts (have 0.08t) | Debris wear |
+| 12:06 | 1605 | Repair FAILED on `compute-9h` at 81% health | $0 | off-Earth robotic repair at 'leo_return' requires 0.94t structural_parts (have 0.08t) | Debris wear |
