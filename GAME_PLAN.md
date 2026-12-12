@@ -146,7 +146,12 @@ Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier s
 
 ### 1. Rebuild income in a clean orbit (now)
 - [x] Two groups at `eml4_shipyard` (deployed ticks 2217 and 2407): four compute and two repair stations for $2.29M and $2.45M. Income rose from $19.3k to $26.6k per tick (tick 2418)
-- [ ] Next groups: see "Proposed by CFO, tick 2418" under Where we stand
+- [ ] Next groups: the "Proposed by CFO, tick 2418" block under Where we stand is out of date. Use the figures below.
+  - Proposed by CFO, tick 3010 (from receipts and revenue ÷ price; detail in ledger ken-cfo 3010):
+    - Group 3 flew as heavy-45, after the server rollback at about tick 2690 undid heavy-42. compute-45a and 45b have run at eml4 since tick 2826; repair station compute-45f is at leo_return. Cost $2,346,224. It added 22.2 units, about $3k per tick.
+    - Measured: one Compute-High-1 at eml4 gives about 8.9 units, a repair station about 4.5.
+    - Tick 3004: price $178, our output about 107 units, rivals about 279 (123 at tick 2747). Income about $19k per tick, cash $34.9M.
+    - Nothing has been bought for a next group since tick 2749. The spending rule still passes at over 6 times cost with rivals doubled (estimate). Next windows for both lunar_gateway and eml4: depart 3155, then 3217.
 - [ ] Two repair stations in every orbit that holds more than a few stations
 - [ ] Keep no more than half the fleet in one orbit
 
