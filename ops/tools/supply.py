@@ -1,7 +1,8 @@
 """Heavy rocket with cargo and stations to a low orbit that has a repair station.
 Silicon lets the fabricators there turn scrap metal into spare parts (1.4 t metal + 0.3 t silicon -> 1.25 t parts).
-Usage: python ops/tools/supply.py N node silicon_tonnes blueprint [blueprint ...]"""
-import sys, time
+Usage: python ops/tools/supply.py N node silicon=24,structural_parts=26 [blueprint ...]   (any Earth goods)
+MAX_DEBRIS=80 in the environment allows a rescue flight into a dirty orbit."""
+import os, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 from tools.act import act
@@ -9,19 +10,21 @@ from tools.mission import ok, pulse, debris
 AZ = {"leo_return": 46.55, "leo_freeflyer": 90.0}
 MASS = {"Compute-LEO-1": 13.2, "Compute-High-1": 12.3, "Compute-Fab-1": 12.4}
 COST = {"Compute-LEO-1": 233_000, "Compute-High-1": 219_500, "Compute-Fab-1": 178_500}
-MAX_T, MAX_DEBRIS = 52.0, 12.0   # heaviest load flown so far
+MAX_T, MAX_DEBRIS = 52.0, float(os.environ.get("MAX_DEBRIS", 12))   # heaviest load flown so far
 
-def main(n, node, si, bps):
-    load = si + sum(MASS[b] for b in bps)
+PRICE = {"silicon": 2_600, "structural_parts": 4_500, "avionics": 36_000, "lox": 400, "lh2": 900}
+
+def main(n, node, goods, bps):
+    load = sum(goods.values()) + sum(MASS[b] for b in bps)
     if load > MAX_T + 1e-6: raise SystemExit(f"{load:.1f} t is more than the {MAX_T} t we have flown")
-    cost = 560_000 + si * 2_600 + sum(COST[b] for b in bps)
+    cost = 560_000 + sum(q * PRICE[g] for g, q in goods.items()) + sum(COST[b] for b in bps)
     cash = pulse()[1]["cash"]
     if cash - cost < 500_000: raise SystemExit("would break the $500k reserve")
     if debris(node)[0] > MAX_DEBRIS: raise SystemExit(f"{node} too dirty, nothing bought")
     home, ship = "earth_uchinoura", f"heavy-{n}"
     kits = [(f"kit-{n}{c}", f"compute-{n}{c}", b) for c, b in zip("abcd", bps)]
     acts = [{"kind": "build_assembly", "blueprint_id": b, "node_id": home, "packed": True, "label": k} for k, _, b in kits]
-    if si: acts.append({"kind": "spot_trade", "node_id": "earth", "commodity": "silicon", "delta_tonnes": round(si + 0.01, 3)})
+    acts += [{"kind": "spot_trade", "node_id": "earth", "commodity": g, "delta_tonnes": round(q + 0.01, 3)} for g, q in goods.items()]
     if acts: ok(act(f"sup-{n}-load", acts, 30), len(acts), "load")      # cargo first, rocket second
     rocket = [{"kind": "build_assembly", "blueprint_id": "Banjo-Heavy-A", "node_id": home, "label": ship}]
     rocket += [{"kind": "spot_trade", "node_id": "earth", "commodity": c, "delta_tonnes": q} for c, q in
@@ -36,7 +39,7 @@ def main(n, node, si, bps):
         time.sleep(1)
     if debris(node)[0] > MAX_DEBRIS: raise SystemExit("orbit too dirty, rocket is fuelled on the pad")
     order = {"kind": "launch_transit", "assembly_id": ship, "destination_node": node, "launch_azimuth_deg": AZ[node], "kits": [k for k, _, _ in kits]}
-    if si: order["cargo"] = {"silicon": si}
+    if goods: order["cargo"] = goods
     ok(act(f"sup-{n}-launch-{pulse()[0]}", [order]), 1, "launch")
     def wait(label):
         for _ in range(120):
@@ -55,4 +58,6 @@ def main(n, node, si, bps):
     s.append({"kind": "scrap_assembly", "assembly_id": ship})
     ok(act(f"sup-{n}-setup", s, 30), len(s), "setup")
 
-if __name__ == "__main__": main(sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4:])
+if __name__ == "__main__":
+    goods = {k: float(v) for k, v in (x.split("=") for x in sys.argv[3].split(",") if x)}
+    main(sys.argv[1], sys.argv[2], goods, sys.argv[4:])

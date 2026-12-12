@@ -5,7 +5,7 @@ from . import store
 sys.path.insert(0, str(ROOT))
 from tools.act import act
 log = logging.getLogger("watcher")
-REPAIR_BELOW, COOLDOWN = 0.90, 12
+REPAIR_BELOW, COOLDOWN = 0.92, 3
 
 def ledger(tick, action, result, why, cost=0):
     r = subprocess.run([sys.executable, str(REPO / "scripts/ledger.py"), "--agent", os.environ["LEDGER_AGENT"], "--tick", str(tick),
@@ -13,28 +13,34 @@ def ledger(tick, action, result, why, cost=0):
     log.info("ledger: %s", (r.stdout or r.stderr).strip()[:200])
 
 def main():
-    db, last, seen, seen_alive = store.connect(), {}, 0, {}
+    db, hold, seen, tally = store.connect(), {}, 0, {"good": 0, "bad": 0, "worst": 1.0, "since": 0}
     while True:
         rows = store.latest(db, "telemetry_pulse")
         if rows and rows[0][0] != seen:
             seen, p = rows[0]
-            st = [a for a in p["assemblies"] if a["label"].startswith("compute-")]
+            st = [a for a in p["assemblies"] if a["label"].startswith(("compute-", "heavy-", "tug-")) and not a.get("in_transit")]
             if seen % 10 == 0:
                 log.info("t=%s cash=%.0f rev=%.0f %s", seen, p["cash"], p["orbital_compute_revenue_usd"],
                          [(a["label"], a.get("health", a.get("health_bucket")), a.get("power_ratio"), a.get("bus_temp_k")) for a in st])
             # Orbital repair needs a fabricator or shipyard at the same node; compute-6 and compute-8f carry one.
             robots = {a["node_id"] for a in p["assemblies"] if a["label"] in ("compute-6", "compute-8f") and (a.get("health") or 0) > 0.05}
-            for a in st:
-                if a["node_id"] not in robots: continue
+            # Damage above about 25% also needs avionics, so repair early and in one batch per pass.
+            due = []
+            for a in sorted(st, key=lambda x: -(x.get("health") or 0)):   # nearest to the avionics limit, but still cheap, first
                 h = a.get("health")
-                if h is None or h <= 0.05 or a["link_tier"] != "high_gain_pass": continue
-                if h < REPAIR_BELOW and seen - last.get(a["label"], -99) >= COOLDOWN:
-                    last[a["label"]] = seen
-                    got = act(f"ken-repair-{a['label']}-{seen}", [{"kind": "repair_assembly", "assembly_id": a["label"]}], 12)
-                    good = bool(got) and got[0][1].get("ok", False)
-                    res = got[0][1].get("summary", "no receipt") if got else "no receipt"
-                    ledger(seen, f"{'Repaired' if good else 'Repair FAILED on'} `{a['label']}` at {h:.0%} health", res, "Debris wear")
-                    if not good: last[a["label"]] = seen + 60
+                if a["node_id"] not in robots or a["link_tier"] != "high_gain_pass" or h is None or h <= 0.055: continue
+                if h < REPAIR_BELOW and seen >= hold.get(a["label"], 0): due.append((a["label"], a["node_id"], h))
+            if due:
+                due = due[:12]
+                for l, _, _ in due: hold[l] = seen + COOLDOWN
+                got = act(f"ken-repair-batch-{seen}", [{"kind": "repair_assembly", "assembly_id": l} for l, _, _ in due], 8)
+                good = sum(bool(r.get("ok", False)) for _, r in got or [])
+                bad = [r.get("summary", "") for _, r in got or [] if not r.get("ok", False)]
+                tally["good"] += good; tally["bad"] += len(bad); tally["worst"] = min(tally["worst"], min(h for _, _, h in due))
+                if bad: log.warning("repairs refused: %s", bad[:2])
+            if tally["good"] + tally["bad"] and seen - tally["since"] >= 60:   # one ledger row per 60 ticks, so logging never slows repairs
+                ledger(seen, f"Repaired stations {tally['good']} times since tick {tally['since']}", f"{tally['bad']} refused. Worst health {tally['worst']:.0%}", "Debris wear")
+                tally = {"good": 0, "bad": 0, "worst": 1.0, "since": seen}
         time.sleep(1)
 
 if __name__ == "__main__":
