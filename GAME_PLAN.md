@@ -138,6 +138,6 @@ Put your name on one.
 | Fleet | Repairs, spare parts, station health | |
 | Moon | Scans, mine design, landing code | |
 | Flight | Clean-orbit transfers, better rocket, capsule tests | |
-| Strategy | Payback checks, prices, contracts, watching Bluehats | Ioannis (R&D agent: `agents/rnd.py`, memos in `rnd/`) |
+| Strategy | Payback checks, prices, contracts, watching Bluehats | John (R&D agent: `agents/rnd.py`, memos in `rnd/`) |
 | Infra | Recorder and repairs on Azure, status page | |
 | Agents | CFO agent, Durable traces, hands-off mission | |
