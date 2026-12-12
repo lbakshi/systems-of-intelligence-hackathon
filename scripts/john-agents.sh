@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs John's two read-only agents in one container (Azure app banjo-john-agents): the crisis monitor and the
-# R&D agent. Neither sends game orders. They run from a clone of the repo that is kept up to date, because they
+# Runs John's agents in one container (Azure app banjo-john-agents): the crisis monitor and the R&D agent, which
+# send no game orders, and a standby repairer, which can send repair orders only (see below). They run from a clone of the repo that is kept up to date, because they
 # read GAME_PLAN.md and ledger/ and write memos and ledger rows back with scripts/ledger.py.
 set -uo pipefail
 REPO=/work/repo
@@ -32,4 +32,7 @@ keep() {      # restart an agent if it ever exits
 sync &
 keep /app/.venv/bin/python -m agents.crisis &
 keep /app/.venv/bin/python -m agents.rnd &
+# Standby repairer. It sends repair orders only when stations are under 85% and nobody else's repair receipt has
+# appeared for 25 ticks, and it stands down as soon as another repairer is seen. John approved running it live.
+BANJO_LIVE=1 keep /app/.venv/bin/python -m agents.repairs &
 wait
