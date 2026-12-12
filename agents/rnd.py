@@ -42,6 +42,8 @@ MASTER, WORKER = "claude-opus-5-5", "claude-haiku-5-5"
 PRICE = {MASTER: (4.00, 20.00), WORKER: (0.10, 0.50)}      # USD per 1M input / output tokens
 E = os.environ.get
 AGENT = E("RND_LEDGER_AGENT", "ioannis-rnd")
+ROLE = "R&D agent"                                        # shown in memo headers
+EFFORT = E("RND_EFFORT", "medium")                        # planner effort; lower is cheaper
 API = E("SPACERACE_API_URL", "https://space-race.durableintel.com").rstrip("/")
 COMPANY = E("SPACERACE_COMPANY_ID", "co-36927")
 LAKE = E("LAKE_PUBLIC_URL", "")
@@ -330,10 +332,10 @@ class Office:
         if name == "submit_memo":
             if self.memo:
                 return "error: a memo was already saved this wake"
-            path = self.root / "rnd" / f"t{tick:05d}-{slugify(str(a.get('slug', '')))}.md"
+            path = self.root / "rnd" / f"t{tick:05d}-{re.sub(r'^t?[0-9]+-', '', slugify(str(a.get('slug', ''))))}.md"
             path.parent.mkdir(exist_ok=True)
             title, rec = " ".join(str(a["title"]).split())[:120], " ".join(str(a["recommendation"]).split())[:600]
-            path.write_text(f"# {title}\n\n> **Proposal only.** Written by the R&D agent ({MASTER} with {WORKER} "
+            path.write_text(f"# {title}\n\n> **Proposal only.** Written by the {ROLE} ({MASTER} with {WORKER} "
                             f"specialists) at tick {tick}. Woken by: {reason}. No orders were sent; a human decides.\n\n"
                             f"**Recommendation:** {rec}\n\n{str(a['body_markdown'])[:12000]}\n")
             self.memo = {"tick": tick, "path": str(path.relative_to(self.root)), "title": title, "recommendation": rec}
@@ -367,7 +369,7 @@ class Office:
         for _ in range(MAX_TURNS):
             resp = self.llm.beta.messages.create(
                 model=MASTER, max_tokens=16000, system=system, tools=TOOLS, messages=messages,
-                output_config={"effort": "medium"},
+                output_config={"effort": EFFORT},
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default")
             self.wake_usd += usd(MASTER, resp.usage)
             summary = " ".join(b.text for b in resp.content if b.type == "text").strip() or summary
@@ -405,7 +407,7 @@ class Office:
         r = subprocess.run([sys.executable, str(self.root / "scripts" / "ledger.py"), "--agent", AGENT, "--tick", str(tick),
                             "--action", f"PROPOSAL: {m['title']} ({m['path']}). No orders sent", "--cost", "0",
                             "--result", f"{m['recommendation'][:400]} Inference ${self.wake_usd:.2f}",
-                            "--why", f"R&D wake: {reason}"], capture_output=True, text=True)
+                            "--why", f"{ROLE} wake: {reason}"], capture_output=True, text=True)
         print(f"  ledger: {(r.stdout or r.stderr).strip()[-120:]}", flush=True)
 
     def step(self, force: str | None = None, dry: bool = False) -> None:
