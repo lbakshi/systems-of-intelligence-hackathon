@@ -6,6 +6,7 @@ sys.path.insert(0, str(ROOT))
 from tools.act import act
 log = logging.getLogger("watcher")
 REPAIR_BELOW, COOLDOWN = 0.92, 3
+REPAIRER = lambda label: label.startswith("compute-") and label.endswith("f")   # stations with a fabricator, e.g. compute-8f
 
 def ledger(tick, action, result, why, cost=0):
     r = subprocess.run([sys.executable, str(REPO / "scripts/ledger.py"), "--agent", os.environ["LEDGER_AGENT"], "--tick", str(tick),
@@ -22,8 +23,8 @@ def main():
             if seen % 10 == 0:
                 log.info("t=%s cash=%.0f rev=%.0f %s", seen, p["cash"], p["orbital_compute_revenue_usd"],
                          [(a["label"], a.get("health", a.get("health_bucket")), a.get("power_ratio"), a.get("bus_temp_k")) for a in st])
-            # Orbital repair needs a fabricator or shipyard at the same node; compute-6 and compute-8f carry one.
-            robots = {a["node_id"] for a in p["assemblies"] if a["label"] in ("compute-6", "compute-8f") and (a.get("health") or 0) > 0.05}
+            # Orbital repair needs a fabricator or shipyard at the same node; their labels end in "f".
+            robots = {a["node_id"] for a in p["assemblies"] if REPAIRER(a["label"]) and (a.get("health") or 0) > 0.05}
             # Damage above about 25% also needs avionics, so repair early and in one batch per pass.
             due = []
             for a in sorted(st, key=lambda x: -(x.get("health") or 0)):   # nearest to the avionics limit, but still cheap, first
@@ -34,7 +35,7 @@ def main():
             if due:
                 batch, power, donors = [], {}, {}
                 for a in p["assemblies"]:
-                    if a["label"] in ("compute-6", "compute-8f"): power[a["node_id"]] = [a["label"], a.get("battery_kwh") or 0]
+                    if REPAIRER(a["label"]): power[a["node_id"]] = [a["label"], a.get("battery_kwh") or 0]
                     elif a["label"].startswith("compute-") and (a.get("battery_kwh") or 0) >= 70 and (a.get("health") or 0) > 0.055:
                         donors.setdefault(a["node_id"], []).append(a["label"])
                 picked = []
