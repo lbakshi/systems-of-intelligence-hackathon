@@ -196,3 +196,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 13:46 | 3950 | Repaired stations 84 times since tick 3890 | $0 | 0 refused. Worst health 80% | Debris wear |
 | 13:48 | 4010 | Repaired stations 13 times since tick 3950 | $0 | 0 refused. Worst health 91% | Debris wear |
 | 13:50 | 3785 | Beaming test: heavy-52 with 6 power-beaming stations | $1,178,285 | All 6 running at leo_return, about $2,150 per tick. Designs with 2+ transmitters refused by Earth | New income line; includes beam-kit-1 ($155,610) |
+| 13:50 | 3815 | heavy-53 and heavy-54: 12 more beaming stations | $2,326,896 | 18 running, beaming about $5,800 per tick | Best return per dollar we have measured |
