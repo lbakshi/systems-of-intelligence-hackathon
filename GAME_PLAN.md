@@ -34,6 +34,13 @@ Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier s
 
 **Update, tick 1930 (CFO):** the 20 stations at `leo_freeflyer` were lost to debris wear between ticks 1834 and 1893. We now have 6 stations at `leo_return` and `compute-4` at `sel1_sentinel`. Income is about $18.6k per tick, cash $19.55M, NEV $21.6M, rank 1. Figures below this note that say otherwise are older. Details and proposals: ken-cfo ledger row, tick 1930.
 
+What the loss taught us (facts from receipts, ticks 1601–1893):
+- Wear follows debris: about 0.2% health per tick per station in a clean orbit, 2.5–3% when collision risk is 100%.
+- A repair needs all four in the same orbit: structural parts (about 1.24 t per +25%), avionics once health is below about 65% (0.31 t per repair), battery charge, and a working fabricator station. One fabricator per orbit is a single point of failure.
+- Debris at tick 1924: `leo_freeflyer` 118 t, risk 100%, barely decays. `leo_return` 4.2 t, risk 29%, decays fast but is hit often. `leo_equatorial` 41 t, 100%. `meo_ring` 0.65 t, 1.1%. `sel1_sentinel` clean.
+
+Proposed by CFO (not yet agreed): no new stations at `leo_freeflyer` or `leo_equatorial`; a second fabricator, 5 t avionics and a two-flight parts buffer at `leo_return` before adding stations there; the bulk of any rebuild in a clean orbit, with no more than half the fleet in one orbit.
+
 | | |
 |---|---|
 | NEV | **$21.0M, rank 1.** Second place has $4.2M |
