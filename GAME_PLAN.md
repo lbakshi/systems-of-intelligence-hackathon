@@ -193,6 +193,8 @@ That sends two fuel rockets to `leo_return`, then a carrier with one probe, one 
 
 **Ryugu departure confirmed · tick 3995.** Carrier asm-41147 left Return for Ryugu with 37.1 t payload. The server reported a 4.552 km/s transfer and 119.05 t cruise propellant, with **7.2 t reserved for the armed autonomous descent**. Arrival and descent are scheduled for **tick 5217**. A successful departure proves the outbound transfer. Verify descent, kit deployment, extraction and freight return with their own receipts as they occur.
 
+**Mars arrival and onboard control · ticks 4056–4058.** Carrier asm-39907 arrived in low Mars orbit at tick 4056. The next tick deployed `deep-40` as asm-41499. At tick 4058 the server confirmed `ken_probe_v1` bound with local control active and acknowledged its policy update. Keep this receipt chain with the safe-return receipt for judging. It proves the outcome and onboard operation. Use the operation trace to identify which mission decisions were made by the swarm.
+
 ## Competitive watch · ticks 1888–1896
 
 **Protect the cash lead and keep the surviving compute fleet earning.** At tick 1888 Banjo led by **$16.79M NEV** ($20.95M vs. $4.16M). At tick 1896 cash was **$19.04M** and the latest 20-tick compute average was **$18.17k/tick**. The runner-up was flat over the preceding ~200 ticks. The fastest observed rival, Starbound, gained ~$0.81k/tick from a much smaller base.
