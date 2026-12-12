@@ -108,3 +108,23 @@ def test_ceo_can_reprice_within_bounds_only(agent):
         assert ceo.reprice(701, {"terminal_query_usd": 90}, "same") == {}                    # no change, no noise
     finally:
         settings.PRICE_PER_QUERY_USD, settings.MESSENGER_PRICE_USD = before["terminal_query_usd"], before["messenger_usd"]
+
+
+def test_feature_request_dispatches_engineer(agent, monkeypatch):
+    import httpx
+    ceo, _, priv = agent
+    sent = {}
+
+    def fake_post(url, headers, json, timeout):
+        sent.update(url=url, auth=headers["Authorization"], body=json)
+        return httpx.Response(204, request=httpx.Request("POST", url))
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.delenv("CEO_GITHUB_TOKEN", raising=False)
+    assert ceo.request_feature(1, 700, {"title": "x"})["status"].startswith("requested")      # no token: stored only
+    monkeypatch.setenv("CEO_GITHUB_TOKEN", "t0ken")
+    monkeypatch.setenv("CEO_GITHUB_REPO", "o/r")
+    out = ceo.request_feature(1, 700, {"title": "Per-hub price volatility view", "problem": "p" * 9000,
+                                       "proposal": "add a view", "acceptance": "test passes"})
+    assert out["status"] == "engineer_started" and sent["url"].endswith("/repos/o/r/dispatches")
+    assert sent["body"]["event_type"] == "ceo-feature-request" and len(sent["body"]["client_payload"]["problem"]) == 3000
+    assert priv.one("SELECT count(*) FROM feature_requests") == 2

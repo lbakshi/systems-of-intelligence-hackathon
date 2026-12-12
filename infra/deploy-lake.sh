@@ -28,7 +28,7 @@ docker push "$SERVER/$TAG"
 echo "== pass 2: container app"
 URL=$(az deployment group create -g "$RG" -n lake-app -f infra/lake.bicep \
   -p deployApp=true image="$TAG" \
-     spaceraceApiToken="$SPACERACE_API_TOKEN" adminToken="$LAKE_ADMIN_TOKEN" anthropicApiKey="${ANTHROPIC_API_KEY:-}" internalKey="${LAKE_INTERNAL_KEY:-}" alertWebhook="${LAKE_ALERT_WEBHOOK:-}" \
+     spaceraceApiToken="$SPACERACE_API_TOKEN" adminToken="$LAKE_ADMIN_TOKEN" anthropicApiKey="${ANTHROPIC_API_KEY:-}" ceoGithubToken="${CEO_GITHUB_TOKEN:-}" internalKey="${LAKE_INTERNAL_KEY:-}" alertWebhook="${LAKE_ALERT_WEBHOOK:-}" \
   --query properties.outputs.lakeUrl.value -o tsv)
 
 echo "Banjo Data Lake: $URL"

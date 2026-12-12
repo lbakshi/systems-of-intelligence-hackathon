@@ -50,6 +50,10 @@ param pollPeriodSeconds string = 'auto'
 @secure()
 @description('Optional Discord/Slack incoming-webhook URL that receives sale alerts.')
 param alertWebhook string = ''
+@secure()
+@description('GitHub token that may send repository_dispatch, so the CEO agent can start engineer workflows. Optional.')
+param ceoGithubToken string = ''
+param ceoGithubRepo string = 'lbakshi/systems-of-intelligence-hackathon'
 
 var suffix = uniqueString(resourceGroup().id)
 var acrName = '${prefix}acr${suffix}'
@@ -145,6 +149,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
         { name: 'lake-admin-token', value: adminToken }
         { name: 'lake-internal-key', value: empty(internalKey) ? 'unset-${uniqueString(resourceGroup().id)}' : internalKey }
         { name: 'alert-webhook', value: empty(alertWebhook) ? 'unset' : alertWebhook }
+        { name: 'ceo-github-token', value: empty(ceoGithubToken) ? 'unset' : ceoGithubToken }
         { name: 'anthropic-api-key', value: empty(anthropicApiKey) ? 'unset' : anthropicApiKey }
       ]
     }
@@ -162,6 +167,8 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
             { name: 'BANJOBERG_AGENT', value: empty(anthropicApiKey) ? '0' : '1' }
             { name: 'CEO_AGENT', value: empty(anthropicApiKey) ? '0' : ceoAgent }
             { name: 'CEO_EVERY_TICKS', value: ceoEveryTicks }
+            { name: 'CEO_GITHUB_TOKEN', secretRef: 'ceo-github-token' }
+            { name: 'CEO_GITHUB_REPO', value: ceoGithubRepo }
             { name: 'LAKE_INTERNAL_KEY', secretRef: 'lake-internal-key' }
             { name: 'LAKE_COMPANY_ID', value: companyId }
             { name: 'LAKE_PRICE_PER_QUERY_USD', value: pricePerQueryUsd }

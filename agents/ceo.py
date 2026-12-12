@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS ceo_steps (
 CREATE SEQUENCE IF NOT EXISTS feature_request_seq;
 CREATE TABLE IF NOT EXISTS feature_requests (
   id BIGINT PRIMARY KEY DEFAULT nextval('feature_request_seq'), run_id BIGINT, tick BIGINT, title VARCHAR,
-  request JSON, status VARCHAR DEFAULT 'requested',     -- requested | issue_opened | failed
+  request JSON, status VARCHAR DEFAULT 'requested',     -- requested | engineer_started | failed
   issue_url VARCHAR, created_at TIMESTAMP DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS ceo_briefs (
@@ -119,7 +119,7 @@ price only with a reason from the data (sales, signups, rival prices, what buyer
 the last change is too recent to have been tested.
 
 You may also ask for improvements to the terminal itself with `feature_requests` in `publish_brief` (at most two per \
-brief, and only when a data gap or missing tool actually limited this round's analysis). Each becomes an issue for an \
+brief, and only when a data gap or missing tool actually limited this round's analysis). Each starts an \
 engineer agent, which opens a pull request that a human reviews and merges. Write them for a public audience: describe \
 the capability, never our strategy, cash, rivals' names, or anything from the private store.
 
@@ -301,21 +301,24 @@ class CEO:
         title = " ".join(str(fr.get("title") or "untitled").split())[:120]
         rid = self.priv.write("INSERT INTO feature_requests(run_id, tick, title, request) VALUES (?,?,?,?) RETURNING id",
                               [run_id, tick, title, json.dumps(fr)]).fetchone()[0]
-        token, repo = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPO")
+        token, repo = os.environ.get("CEO_GITHUB_TOKEN"), os.environ.get("CEO_GITHUB_REPO")
+        if token == "unset":
+            token = None
         if not (token and repo):
-            return {"id": rid, "status": "requested (no GITHUB_TOKEN/GITHUB_REPO set, so no issue was opened)"}
+            return {"id": rid, "status": "requested (CEO_GITHUB_TOKEN/CEO_GITHUB_REPO not set, so no engineer was started)"}
         import httpx
-        body = (f"**Problem**\n{fr.get('problem', '')}\n\n**Proposal**\n{fr.get('proposal', '')}\n\n"
-                f"**Acceptance**\n{fr.get('acceptance', '')}\n\n---\nRequested by the CEO agent (run {run_id}, tick {tick}). "
-                "An engineer agent may open a pull request for this; a human reviews and merges it.")
-        try:
-            r = httpx.post(f"https://api.github.com/repos/{repo}/issues", timeout=20,
+        clip = lambda k, n: str(fr.get(k) or "")[:n]                                  # noqa: E731
+        try:                                       # starts .github/workflows/ceo-engineer.yml, which opens a draft PR
+            r = httpx.post(f"https://api.github.com/repos/{repo}/dispatches", timeout=20,
                            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
-                           json={"title": f"[CEO request] {title}", "body": body[:6000], "labels": ["ceo-request"]})
+                           json={"event_type": "ceo-feature-request", "client_payload": {
+                               "request_id": rid, "run_id": run_id, "tick": tick, "title": title,
+                               "problem": clip("problem", 3000), "proposal": clip("proposal", 4000),
+                               "acceptance": clip("acceptance", 2000)}})
             r.raise_for_status()
-            url = r.json().get("html_url")
-            self.priv.write("UPDATE feature_requests SET status='issue_opened', issue_url=? WHERE id=?", [url, rid])
-            return {"id": rid, "status": "issue_opened", "issue_url": url}
+            self.priv.write("UPDATE feature_requests SET status='engineer_started', issue_url=? WHERE id=?",
+                            [f"https://github.com/{repo}/actions/workflows/ceo-engineer.yml", rid])
+            return {"id": rid, "status": "engineer_started"}
         except Exception as e:
             self.priv.write("UPDATE feature_requests SET status='failed' WHERE id=?", [rid])
             return {"id": rid, "status": f"failed: {type(e).__name__}"}
