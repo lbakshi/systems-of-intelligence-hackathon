@@ -167,3 +167,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 12:29 | 2153 | Repaired stations 1 times since tick 0 | $0 | 0 refused. Worst health 91% | Debris wear |
 | 12:30 | 2164 | Repaired stations 4 times since tick 0 | $0 | 0 refused. Worst health 87% | Debris wear |
 | 12:30 | 2164 | Fixed the launch code (ken_ascent_heavy_v2), passed two official stand runs at 52 t and 15 t, uploaded it. Started the eml4_shipyard mission again as heavy-30, 31 and 32 | $4,000 | Burn planned for tick 2206, backup 2242. heavy-27 was LOST at tick 2013 (about $543k plus fuel cargo) | The server went back to v18.3.0 and no longer sends body_mu_m3_s2. The CFO agent found the same cause. Use v2 for every launch |
+| 12:32 | 2224 | Repaired stations 3 times since tick 2164 | $0 | 0 refused. Worst health 91% | Debris wear |
