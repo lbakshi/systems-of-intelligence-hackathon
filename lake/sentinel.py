@@ -7,11 +7,11 @@ for that class of problem in general, all the time:
 
   * failures    - any kind of refused order, grouped by its message with numbers stripped, against its own baseline
   * runway      - any stock a refusal says we are short of ("requires X t <thing> (have Y t)"): rate of shortfall
-  * assets      - assemblies disappearing (finance.assemblies falls)
+  * assets      - assemblies disappearing (finance.assemblies falls) beyond what scrap and repack receipts explain
   * nev         - NEV falling faster than its usual swings (robust z-score over 20-tick changes)
   * revenue     - beamed or compute revenue per tick falling against the trailing 100 ticks
   * wear        - maintenance and fault warnings per tick against their baseline
-  * cash        - ticks of cash left at the current net burn, if that is before the match ends
+  * cash        - ticks to the cash floor on operating cash flow (capex shown separately), if before the match ends
 
 Every finding is an `anomalies` row (open until it clears for CLEAR_TICKS), with a forecast of ticks until it becomes
 a crisis where one exists. A new high or critical anomaly raises an alert and a ledger row, and is queued to wake the
@@ -34,6 +34,7 @@ log = logging.getLogger("sentinel")
 EVERY_TICKS = int(os.environ.get("SENTINEL_EVERY_TICKS", "5"))
 CLEAR_TICKS = int(os.environ.get("SENTINEL_CLEAR_TICKS", "20"))
 MATCH_END_TICK = int(os.environ.get("MATCH_END_TICK", "10080"))
+CASH_FLOOR_USD = float(os.environ.get("SENTINEL_CASH_FLOOR_USD", "10000000"))   # the gateway keeps cash above this
 SEVERE = ("high", "critical")
 
 SCHEMA = """
@@ -192,17 +193,35 @@ class Sentinel:
         return out
 
     def cash(self, tick: int) -> list:
+        """Runway on operating cash flow: cash change plus what builds, buys and kit packing cost (capex) in the window.
+
+        Planned purchases are not a burn (tick 5485 woke the CEO for builds while income was ~$35k/tick). High only if
+        operating cash flow is negative or cash is within 20% of the floor; a capex-driven fall is at most a warning."""
         rows = self.q(self.priv, "SELECT tick, cash FROM finance WHERE tick > ? AND tick <= ? AND cash IS NOT NULL ORDER BY tick", [tick - 100, tick])
         if len(rows) < 10:
             return []
-        burn = (rows[0][1] - rows[-1][1]) / max(1, rows[-1][0] - rows[0][0])
-        if burn <= 0:
-            return []
-        left = rows[-1][1] / burn
-        if left > MATCH_END_TICK - tick:
-            return []
-        return [("cash", "cash", "critical" if left < 300 else "high", rows[-1][1], burn, left,
-                 f"cash ${rows[-1][1]:,.0f} falls ${burn:,.0f}/tick: out of cash in ~{left:,.0f} ticks, before the match ends")]
+        (t0, c0), (t1, c1) = rows[0], rows[-1]
+        dt = max(1, t1 - t0)
+        spent = self.q(self.priv, "SELECT sum(cost_usd) FROM receipts WHERE ok AND tick > ? AND tick <= ? AND cost_usd > 0 AND "
+                                  "(summary ILIKE 'built %' OR summary ILIKE 'bought %' OR summary ILIKE 'packed payload kit%')", [t0, t1])
+        capex = float(spent[0][0] or 0) if spent else 0.0
+        op = (c1 - c0 + capex) / dt                              # operating cash flow per tick
+        burn = (c0 - c1) / dt                                    # total fall per tick, capex included
+        near_floor = c1 < 1.2 * CASH_FLOOR_USD
+        detail = f"operating cash flow ${op:+,.0f}/tick, capex ${capex:,.0f} over {dt} ticks"
+        if op < 0:
+            left = max(0.0, c1 - CASH_FLOOR_USD) / -op
+            if left <= MATCH_END_TICK - tick or near_floor:
+                return [("cash", "cash", "critical" if left < 300 else "high", c1, op, left,
+                         f"cash ${c1:,.0f}: {detail}; reaches the ${CASH_FLOOR_USD:,.0f} floor in ~{left:,.0f} ticks")]
+        if near_floor:
+            return [("cash", "cash", "high", c1, op, None, f"cash ${c1:,.0f} is within 20% of the ${CASH_FLOOR_USD:,.0f} floor; {detail}")]
+        if burn > 0 and (c1 - CASH_FLOOR_USD) / burn <= MATCH_END_TICK - tick:
+            left = max(0.0, c1 - CASH_FLOOR_USD) / burn
+            return [("cash", "cash", "warning", c1, op, left,
+                     f"cash ${c1:,.0f} falls ${burn:,.0f}/tick from spending, not operations: {detail}; at this spend rate "
+                     f"the ${CASH_FLOOR_USD:,.0f} floor is ~{left:,.0f} ticks away")]
+        return []
 
     CHECKS = ("failures", "runway", "assets", "nev", "revenue", "wear", "cash")
 

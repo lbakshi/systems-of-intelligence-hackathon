@@ -8,17 +8,17 @@ from lake.store import open_private, open_public
 def incident(tmp_path):
     pub, priv = open_public(tmp_path / "l.duckdb"), open_private(tmp_path / "p.duckdb")
     sim = duckdb.connect()
-    sim.execute("CREATE TABLE receipts(tick BIGINT, ok BOOLEAN, summary VARCHAR)")
+    sim.execute("CREATE TABLE receipts(tick BIGINT, ok BOOLEAN, summary VARCHAR, cost_usd DOUBLE)")
     sim.execute("CREATE TABLE finance(tick BIGINT, cash DOUBLE, beamed_revenue_usd DOUBLE, compute_revenue_usd DOUBLE, assemblies BIGINT)")
     sim.execute("CREATE TABLE events(tick BIGINT, severity VARCHAR, category VARCHAR, message VARCHAR)")
     sim.execute("CREATE TABLE leaderboard(tick BIGINT, company_id VARCHAR, net_economic_value DOUBLE)")
     beam = 0.0
     for t in range(4600, 5031):
         healthy = t < 4990
-        sim.execute("INSERT INTO receipts VALUES (?, true, 'robotic repair restored asm-1 to 100% (+9%, 5.2 kWh, 0.43t parts)')", [t])
+        sim.execute("INSERT INTO receipts(tick, ok, summary) VALUES (?, true, 'robotic repair restored asm-1 to 100% (+9%, 5.2 kWh, 0.43t parts)')", [t])
         if not healthy:
             for i in range(30):
-                sim.execute("INSERT INTO receipts VALUES (?, false, ?)", [t, f"off-Earth robotic repair at 'leo_return' requires "
+                sim.execute("INSERT INTO receipts(tick, ok, summary) VALUES (?, false, ?)", [t, f"off-Earth robotic repair at 'leo_return' requires "
                                                                           f"0.{70 + i % 9}t structural_parts (have 0.0{i % 9}t)"])
             sim.execute("INSERT INTO events VALUES (?, 'warning', 'maintenance', 'beam-1 degraded below 40% health')", [t])
         beam += 30_000 if healthy else 12_000
@@ -103,6 +103,44 @@ def test_true_losses_are_counted_apart_from_scraps_and_repacks(tmp_path):
     assert "5 assemblies lost since tick 5321" in msg
     assert "31 scrapped, 1 repacked; 1 built or deployed" in msg
     assert forecast == 40 / (5 / (5380 - 5321))             # fleet of 40 at 5 true losses per 59 ticks, not 36 per 59
+
+
+def quiet(tmp_path, cash, assemblies, receipts):
+    """A fleet with only the given finance series and ok receipts [(tick, summary, cost)]."""
+    d = tmp_path / f"q{len(list(tmp_path.iterdir()))}"
+    d.mkdir()
+    pub, priv = open_public(d / "l.duckdb"), open_private(d / "p.duckdb")
+    sim = duckdb.connect()
+    sim.execute("CREATE TABLE receipts(tick BIGINT, ok BOOLEAN, summary VARCHAR, cost_usd DOUBLE)")
+    sim.execute("CREATE TABLE finance(tick BIGINT, cash DOUBLE, beamed_revenue_usd DOUBLE, compute_revenue_usd DOUBLE, assemblies BIGINT)")
+    for t in range(5300, 5501):
+        sim.execute("INSERT INTO finance VALUES (?, ?, 0, 0, ?)", [t, cash(t), assemblies(t)])
+        sim.execute("INSERT INTO receipts VALUES (?, true, 'transferred 1.0 kWh', NULL)", [t])
+    for t, summary, cost in receipts:
+        sim.execute("INSERT INTO receipts VALUES (?, true, ?, ?)", [t, summary, cost])
+    s = Sentinel(pub, priv)
+    s.q = lambda store, sql, params=None: sim.execute(sql, params or []).fetchall()
+    return s
+
+
+def test_capex_is_not_burn(tmp_path):
+    # tick 5485 false alarm: cash 39.5M -> 35.6M on builds and buys while operations earned ~35k/tick
+    buys = [(t, "built 'heavy-1' (asm-1) at earth_uchinoura for $1,000,000", 1_000_000.0) for t in (5390, 5400, 5410)]
+    buys += [(5412, "packed payload kit 'kit-1a' (kit-1, blueprint Compute)", 400_000.0),
+             (5414, "bought 10.0t lox at earth_uchinoura for $2,000 ($200/t)", 2_000_000.0)]
+    s = quiet(tmp_path, lambda t: 39.5e6 + 35_000 * (t - 5385) - sum(c for bt, _, c in buys if bt <= t), lambda t: 70, buys)
+    found = s.cash(5485)
+    assert all(f[2] not in ("high", "critical") for f in found)
+    if found:
+        assert "capex $5,400,000" in found[0][6] and abs(found[0][4] - 35_000) < 1
+    # real operating burn still raises high
+    s = quiet(tmp_path, lambda t: 30e6 - 20_000 * (t - 5300), lambda t: 70, [])
+    (f,) = s.cash(5485)
+    assert f[2] == "high" and f[4] < 0
+    # near the floor raises high even with positive operations
+    s = quiet(tmp_path, lambda t: 11e6 + 1_000 * (t - 5300), lambda t: 70, [])
+    (f,) = s.cash(5485)
+    assert f[2] == "high" and "within 20%" in f[6]
 
 
 def test_refusals_group_without_numbers():
