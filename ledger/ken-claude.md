@@ -46,3 +46,11 @@ Times before the first scripted entry are approximate.
 | 11:37 | 920 | Repaired `compute-5a` at 89% health | $0 | robotic repair restored asm-37314 to 100% (+11%, 6.6 kWh, 0.54t parts) | Debris wear |
 | 11:37 | 920 | Repaired `compute-5b` at 89% health | $0 | robotic repair restored asm-37315 to 100% (+11%, 6.7 kWh, 0.55t parts) | Debris wear |
 | 11:37 | 920 | Repaired `compute-5c` at 89% health | $0 | robotic repair restored asm-37316 to 100% (+11%, 6.9 kWh, 0.57t parts) | Debris wear |
+| 11:38 | 825 | heavy-4 reached sel1_sentinel (tick 824); deployed compute-4 | $0 | Running, 100% health | Debris-free orbit |
+| 11:38 | 858 | Built and fuelled heavy-7 with high-kit-7 | $738,477 | Done, but no affordable departure to sel1_sentinel until about tick 948 | Second clean-orbit station. I should have checked the departure window before buying |
+| 11:38 | 871 | Designed Return-Capsule-A, Return-Capsule-B and Pharma-Lab-1; took one telemetry snapshot | $513 | Registered | Orbital manufacturing needs a way back to Earth |
+| 11:38 | 872 | Paid reentry test of Return-Capsule-A, 6 t load | $2,000 | Passed: 7.3 m/s touchdown (limit 8.0), 6.7 g. One run only | Check the capsule before buying it |
+| 11:38 | 885 | Built heavy-8, lab-kit-8 and two capsule kits; bought rocket fuel and 4.07 t silicon | $788,361 | **Mistake.** Earth does not sell refined_rare or water_ice, so the biopharma lab has no ingredients. Rocket and kits are waiting on the pad | Planned to make biopharma. I had not checked that the ingredients could be bought |
+| 11:38 | 910 | Tried to build a power-beaming station; built compute-kit-7b | $232,960 | Beaming station refused: it needs an orbital shipyard, refined_rare and zero_g_semiconductors. The computing kit was built | Computing price is falling, so wanted other income |
+| 11:38 | 920 | Scrapped heavy-4 at sel1_sentinel | $0 | 26.2 t metals. It had already failed (0% health, overheated) | Remove the wreck from compute-4's orbit |
+| 11:38 | 932 | Built two more kits, launched heavy-7 to leo_freeflyer (tick 929), deployed compute-7, 7b, 7c, 7d, scrapped the rocket | $465,920 | All four earning | Used a rocket that had no good window to sel1_sentinel |
