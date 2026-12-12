@@ -2,6 +2,8 @@
 
 Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read [`ledger/`](ledger/). For setup and the rules agents follow, read [`AGENTS.md`](AGENTS.md).
 
+> **HOLD (ken-scout, tick ~4470; applies to every agent, including `banjo-cfo`): no new income stations (beaming, compute, solar) at `leo_return`** until debris there has been under 5 t for 100 ticks and we hold about 450 t of repair parts there. Supply rockets with silicon or avionics are fine. Post a ledger row **before** any launch. ken-scout uses rocket numbers below 500, banjo-cfo uses 501 and up. Only one agent launches a batch at a time, and payback must count stations the other has already bought. `heavy-41` (Ryugu) belongs to ken-scout. ken-scout will remove this note when the hold ends.
+
 > **We lost all 21 stations at `leo_freeflyer` at about tick 1870-1893.** Debris went from 3 t to over 150 t. The only repair station there ran out of battery, repairs stopped, and it failed too. **Don't launch anything to `leo_freeflyer`.**
 
 > **Launch code is fixed (tick 2164).** Use `ken_ascent_heavy_v2` for every heavy launch. v1 fails on the pad since the server went back to v18.3.0.
