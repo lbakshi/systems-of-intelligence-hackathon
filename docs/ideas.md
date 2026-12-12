@@ -14,8 +14,8 @@ Our lead in the match is large, so judge preparation probably helps more than an
 | Milestone | Us | Plan |
 |---|---|---|
 | `earth_orbit_achieved` | Yes | Done |
-| `mars_arrival_achieved` | No | Mars probe, approved, on hold during the CFO trial |
-| `asteroid_landing_achieved` | No | Ryugu probe, approved, on hold during the CFO trial |
+| `mars_arrival_achieved` | No | Mars probe, approved and armed |
+| `asteroid_landing_achieved` | No | Ryugu probe, approved and armed |
 | `vacuum_shipyard_deployed` | No | John approved building one kit on Earth; flying it is not approved. [Memo](../rnd/t02503-vacuum-shipyard-at-leo-return.md) |
 | Boosters recovered | 0 | [Memo](../rnd/t02669-booster-recovery-on-a-tanker-flig.md) |
 
@@ -23,7 +23,7 @@ Our lead in the match is large, so judge preparation probably helps more than an
 
 | Idea | Status | Why | What is still unknown |
 |---|---|---|---|
-| **Mining pilot on the Ryugu flight** | Approved, on hold | Proves mining, return and sale for about $0.9M extra. About breaks even at best | How much rare earth Ryugu holds, whether the mine can be set up there, the flight home |
+| **Mining pilot on the Ryugu flight** | Approved and armed | Proves mining, return and sale for about $0.9M extra. About breaks even at best | How much rare earth Ryugu holds, whether the mine can be set up there, the flight home |
 | **Land a capsule before 3 PM** | Waiting for Ken | Ticks "return safely". We own two unused capsules, and one could ride on the Mars rocket. Estimated under $50,000 | The capsule has passed stand tests only. It has never flown |
 | **Zero-g biopharma** | Later | Sells for $241,800/t, against $58,500/t for refined rare earths, and nobody sells it yet. Recipe: 0.25 t refined rare earths, 0.2 t silicon and 0.8 t water ice make 0.45 t | Earth won't sell the rare earths or the ice, so mining must work first. Needs a shipyard core in orbit |
 | **Moon mine with a mass driver** | Later | Launches up to 25 t per shot with no fuel | Needs a Moon landing, power through the long night, and much more hardware |

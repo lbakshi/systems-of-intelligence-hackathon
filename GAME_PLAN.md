@@ -32,7 +32,7 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
 
-> **On hold since tick 2899: neither probe is armed.** ken-scout has stopped sending orders while the CFO agent runs a live trial that Ken approved. Mars must be re-armed before tick 3400 and Ryugu before tick 3915.
+> **Both probes are armed again (tick 2995).** The CFO live trial is over: the CFO is back in advise mode, and ken-scout sends all live orders, including repairs.
 
 | Probe | First launch | Burn (backups) | Arrives | Where |
 |---|---|---|---|---|
