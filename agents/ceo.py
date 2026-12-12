@@ -53,6 +53,12 @@ CREATE TABLE IF NOT EXISTS ceo_steps (
   run_id BIGINT NOT NULL, step VARCHAR NOT NULL, status VARCHAR NOT NULL, output JSON, error VARCHAR,
   attempts INTEGER DEFAULT 1, updated_at TIMESTAMP DEFAULT now(), PRIMARY KEY (run_id, step)
 );
+CREATE SEQUENCE IF NOT EXISTS feature_request_seq;
+CREATE TABLE IF NOT EXISTS feature_requests (
+  id BIGINT PRIMARY KEY DEFAULT nextval('feature_request_seq'), run_id BIGINT, tick BIGINT, title VARCHAR,
+  request JSON, status VARCHAR DEFAULT 'requested',     -- requested | issue_opened | failed
+  issue_url VARCHAR, created_at TIMESTAMP DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS ceo_briefs (
   run_id BIGINT PRIMARY KEY, tick BIGINT, headline VARCHAR, brief JSON, decision_id BIGINT, created_at TIMESTAMP DEFAULT now()
 );
@@ -112,6 +118,11 @@ ${settings.PRICE_BOUNDS["messenger_usd"][0]:,.0f} to ${settings.PRICE_BOUNDS["me
 price only with a reason from the data (sales, signups, rival prices, what buyers can afford), and leave it alone if \
 the last change is too recent to have been tested.
 
+You may also ask for improvements to the terminal itself with `feature_requests` in `publish_brief` (at most two per \
+brief, and only when a data gap or missing tool actually limited this round's analysis). Each becomes an issue for an \
+engineer agent, which opens a pull request that a human reviews and merges. Write them for a public audience: describe \
+the capability, never our strategy, cash, rivals' names, or anything from the private store.
+
 You work in two steps. First, when given a scan of the game, call `launch_experiments` once with the 3 to \
 {MAX_EXPERIMENTS} questions most worth an analyst's time; each analyst can query the terminal and run forecasting and \
 regression experiments, and reports back with numbers. Make each question self-contained and answerable from the \
@@ -157,6 +168,13 @@ CEO_TOOLS = [
          "price_changes": {"type": "object", "description": "Optional. New prices for our own products; applied immediately.",
                            "properties": {"terminal_query_usd": {"type": "number"}, "messenger_usd": {"type": "number"},
                                           "why": {"type": "string"}}, "required": ["why"]},
+         "feature_requests": {"type": "array", "maxItems": 2, "description": "Optional. Changes to the Banjoberg Terminal "
+                              "(new tables, views, collectors, analyst tools, API endpoints) that would have let you answer "
+                              "something you could not this round. Engineers implement these as pull requests for a human to review.",
+                              "items": {"type": "object", "properties": {
+                                  "title": {"type": "string"}, "problem": {"type": "string", "description": "what you could not answer or do, and why"},
+                                  "proposal": {"type": "string"}, "acceptance": {"type": "string", "description": "how a reviewer can tell it works"}},
+                                  "required": ["title", "problem", "proposal", "acceptance"]}},
          "watchlist": {"type": "array", "items": {"type": "string"}},
          "ruled_out": {"type": "array", "items": {"type": "string"}, "description": "ideas the data did not support"},
          "data_gaps": {"type": "array", "items": {"type": "string"}}},
@@ -278,6 +296,30 @@ class CEO:
             billing.alert(self.priv, "reprice", None, f"PRICE CHANGE by CEO: {text} ({why[:200]})", tick=tick)
         return changed
 
+    # ---- feature requests: the CEO asks, engineer agents open pull requests, humans merge -------------------
+    def request_feature(self, run_id: int, tick: int, fr: dict) -> dict:
+        title = " ".join(str(fr.get("title") or "untitled").split())[:120]
+        rid = self.priv.write("INSERT INTO feature_requests(run_id, tick, title, request) VALUES (?,?,?,?) RETURNING id",
+                              [run_id, tick, title, json.dumps(fr)]).fetchone()[0]
+        token, repo = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPO")
+        if not (token and repo):
+            return {"id": rid, "status": "requested (no GITHUB_TOKEN/GITHUB_REPO set, so no issue was opened)"}
+        import httpx
+        body = (f"**Problem**\n{fr.get('problem', '')}\n\n**Proposal**\n{fr.get('proposal', '')}\n\n"
+                f"**Acceptance**\n{fr.get('acceptance', '')}\n\n---\nRequested by the CEO agent (run {run_id}, tick {tick}). "
+                "An engineer agent may open a pull request for this; a human reviews and merges it.")
+        try:
+            r = httpx.post(f"https://api.github.com/repos/{repo}/issues", timeout=20,
+                           headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+                           json={"title": f"[CEO request] {title}", "body": body[:6000], "labels": ["ceo-request"]})
+            r.raise_for_status()
+            url = r.json().get("html_url")
+            self.priv.write("UPDATE feature_requests SET status='issue_opened', issue_url=? WHERE id=?", [url, rid])
+            return {"id": rid, "status": "issue_opened", "issue_url": url}
+        except Exception as e:
+            self.priv.write("UPDATE feature_requests SET status='failed' WHERE id=?", [rid])
+            return {"id": rid, "status": f"failed: {type(e).__name__}"}
+
     # ---- model loops -------------------------------------------------------------------------------------
     def ask(self, run_id: int, model: str, system: str, tools: list, messages: list, final_tool: str, turns: int,
             effort: str = "medium") -> dict:
@@ -363,9 +405,10 @@ class CEO:
             self.priv.write("INSERT OR REPLACE INTO ceo_briefs(run_id, tick, headline, brief, decision_id) VALUES (?,?,?,?,?)",
                             [run_id, tick, str(brief.get("headline", ""))[:500], json.dumps(brief), did])
             billing.alert(self.priv, "ceo_brief", None, "CEO brief: " + str(brief.get("headline", ""))[:400], tick=tick, ref=f"ceo-{run_id}")
+            issues = [self.request_feature(run_id, tick, fr) for fr in (brief.get("feature_requests") or [])[:2] if isinstance(fr, dict)]
             pc = brief.get("price_changes") if isinstance(brief.get("price_changes"), dict) else None
             changed = self.reprice(tick, pc, str(pc.get("why") or brief.get("headline") or "")) if pc else {}
-            return {"decision_id": did, "price_changes": changed}
+            return {"decision_id": did, "price_changes": changed, "feature_requests": issues}
         brief["applied_price_changes"] = self.step(run_id, "publish", publish).get("price_changes", {})
         self.priv.write("UPDATE ceo_runs SET status='done', phase='DONE', finished_at=now() WHERE id=?", [run_id])
         self.stats.update(phase="DONE", last_headline=brief.get("headline"), last_run_tick=tick)
