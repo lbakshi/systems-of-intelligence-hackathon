@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-cer
 RUN npm install -g @anthropic-ai/claude-code && claude --version
 COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /bin/uv
 RUN useradd -m -u 1000 ceo && mkdir -p /work && chown ceo /work
-COPY scripts/ceo-loop.sh /usr/local/bin/ceo-loop.sh
+COPY scripts/ceo-loop.sh scripts/agent-job.sh /usr/local/bin/
 USER ceo
 ENV PYTHONUNBUFFERED=1 DISABLE_AUTOUPDATER=1 UV_CACHE_DIR=/work/.uv-cache UV_LINK_MODE=copy
 CMD ["/usr/local/bin/ceo-loop.sh"]

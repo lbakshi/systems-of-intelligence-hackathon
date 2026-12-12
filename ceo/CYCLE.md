@@ -1,4 +1,17 @@
-New cycle. `git pull` in /work/repo, read `/data/ceo/journal.md` (create it if missing), the newest ledger rows, and the
-live state from the terminal (standing, our finance and fleet, receipts since your last cycle, prices, RFPs, listings,
-your own orders in `ledger/ceo-operator.md`). Decide what matters most now, spawn throwaway agents for the work (check `agents.spawn --status` for ones still running from last cycle and read their results), act
-through the gateway only when the numbers justify it, and finish by appending to the journal.
+New cycle. Start by catching up on what everyone has done:
+1. `git pull` in /work/repo and read `/data/ceo/journal.md` (create it if missing).
+2. Read the newest rows of every `ledger/*.md` since your last cycle: teammates (`ken-scout` flies the fleet),
+   `ceo-operator` (orders you or your agents placed through the gateway), `ceo-engineer` (code your agents shipped).
+   Do not redo, undo or collide with work someone else has logged.
+3. Read the live state from the terminal: standing, our finance and fleet, receipts since your last cycle, prices,
+   RFPs, listings. Check `agents.spawn --status` and read the results of agents that finished since last cycle.
+
+Then decide what matters most now, spawn throwaway agents for the work, and act through the gateway only when the
+numbers justify it.
+
+Finish by writing back what was done, so the team sees it without asking:
+- one ledger row per real decision, hold, proposal or finished agent task this cycle:
+  `uv run python scripts/ledger.py --agent ceo --tick <tick> --action "..." --cost <usd> --result "..." --why "..."`
+  (gateway orders and shipped code already write their own rows; don't duplicate those, reference them);
+- if the work changed how the team should operate, make sure `AGENTS.md` says so (spawn a code agent to edit it);
+- then append to the journal.

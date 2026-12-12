@@ -20,6 +20,8 @@ jq -n --arg url "${SPACERACE_API_URL}/mcp" --arg auth "Bearer ${SPACERACE_API_TO
 chmod 600 "$CEO_MCP_CONFIG"
 MCP_FREE="mcp__spacerace__get_event_info,mcp__spacerace__get_catalog,mcp__spacerace__get_flight_computer_spec,mcp__spacerace__get_company_whoami,mcp__spacerace__poll_company_stream,mcp__spacerace__get_orderbook,mcp__spacerace__get_rfps,mcp__spacerace__get_p2p_market,mcp__spacerace__get_leaderboard,mcp__spacerace__get_submission"
 first=1
+# A redeploy briefly runs the old and new revision side by side; let the old one stop before starting a cycle.
+sleep "${CEO_BOOT_DELAY:-60}"
 while true; do
   git -C "$REPO" fetch -q origin && git -C "$REPO" checkout -q -B "$BRANCH" "origin/$BRANCH" && git -C "$REPO" reset -q --hard "origin/$BRANCH"
   log="/data/ceo/logs/$(date -u +%Y%m%d-%H%M%S).jsonl"

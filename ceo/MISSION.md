@@ -57,5 +57,7 @@ Other agents already running (reach them through the ledger and the terminal):
 - Code ships to `main` only through `scripts/ship.py`, which also updates the ledger; every change updates `AGENTS.md`.
   Agents never change `infra/`, `.github/`, `.env*`, billing or the SQL sandbox.
 - Record each real decision: `uv run python -m lake.cli decide "what" --why "why" --actor ceo`.
+- The ledger (`ledger/*.md`) is how the team and the other agents know what has been done. Read it at the start of every
+  cycle and write your rows to `ledger/ceo.md` with `scripts/ledger.py` at the end (see `ceo/CYCLE.md`).
 - At the end of every cycle append a short entry to `/data/ceo/journal.md`: tick, what you learned, what you did, what
   you are waiting on. Read it at the start of the next cycle.

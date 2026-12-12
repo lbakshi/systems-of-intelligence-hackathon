@@ -23,6 +23,7 @@ import os
 import secrets
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -82,13 +83,53 @@ def alive(pid: int | None) -> bool:
         return False
 
 
+HOST = socket.gethostname()
+JOB = os.environ.get("CEO_AGENT_JOB")        # Azure Container Apps Job that runs agents in their own containers
+
+
+def live(m: dict) -> bool:
+    """A running task is alive if its process is (same container) or, in a job container, it is within its timeout."""
+    if m.get("status") not in ("running", "queued"):
+        return False
+    if m.get("host", HOST) == HOST and m.get("status") == "running":
+        return alive(m.get("pid"))
+    return time.time() - m.get("started", m.get("created", 0)) < m.get("timeout", 1800) + 600
+
+
 def running() -> list[str]:
-    out = []
-    for d in sorted(TASKS.glob("t-*")) if TASKS.exists() else []:
-        m = meta(d.name)
-        if m.get("status") == "running" and alive(m.get("pid")):
-            out.append(d.name)
-    return out
+    return [d.name for d in sorted(TASKS.glob("t-*")) if TASKS.exists() and live(meta(d.name))]
+
+
+def arm_token() -> str:
+    """Managed identity token for Azure Resource Manager (Container Apps identity endpoint)."""
+    import httpx
+    r = httpx.get(os.environ["IDENTITY_ENDPOINT"], params={"resource": "https://management.azure.com/", "api-version": "2019-08-01"},
+                  headers={"X-IDENTITY-HEADER": os.environ["IDENTITY_HEADER"]}, timeout=15)
+    r.raise_for_status()
+    return r.json()["access_token"]
+
+
+def start_job() -> str:
+    """Start one execution of the agent job. Each execution claims the oldest queued task."""
+    import httpx
+    url = (f"https://management.azure.com/subscriptions/{os.environ['AZURE_SUBSCRIPTION_ID']}/resourceGroups/"
+           f"{os.environ.get('AZURE_RESOURCE_GROUP', 'hack-rg')}/providers/Microsoft.App/jobs/{JOB}/start?api-version=2024-03-01")
+    r = httpx.post(url, headers={"Authorization": f"Bearer {arm_token()}"}, json={}, timeout=30)
+    r.raise_for_status()
+    return (r.json() or {}).get("name", "")
+
+
+def claim() -> str | None:
+    """Atomically claim the oldest queued task (rename of its marker file; only one claimant wins)."""
+    for d in sorted(TASKS.glob("t-*")):
+        q = d / "queued"
+        if q.exists():
+            try:
+                q.rename(d / f"claimed.{HOST}")
+                return d.name
+            except OSError:
+                continue
+    return None
 
 
 def compose(use: list[str]) -> str:
@@ -124,7 +165,7 @@ def run(tid: str) -> dict:
         subprocess.run(["git", "-C", str(repo), "fetch", "-q", "origin"], check=False)
         subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", str(cwd), "-b", f"ceo/{tid}", "origin/main"], check=True)
         subprocess.run(["uv", "sync", "-q", "--group", "dev"], cwd=cwd, check=False)
-    m.update(status="running", pid=os.getpid(), started=time.time(), cwd=str(cwd))
+    m.update(status="running", pid=os.getpid(), host=HOST, started=time.time(), cwd=str(cwd))
     save(tid, m)
     record(f"agent:{tid}", f"spawned: {m['task'][:400]}", f"toolkits: {', '.join(['rules'] + m['use'])}; model {m['model']}; code={m['code']}")
     cmd = ["claude", "-p", m["task"], "--model", m["model"], "--append-system-prompt-file", str(d / "prompt.md"),
@@ -170,15 +211,22 @@ def main(argv: list[str]) -> None:
     ap.add_argument("--result")
     ap.add_argument("--kill")
     ap.add_argument("--run", help=argparse.SUPPRESS)
+    ap.add_argument("--run-next", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     TASKS.mkdir(parents=True, exist_ok=True)
     if a.run:
         run(a.run)
         return
+    if a.run_next:                                   # inside a job container
+        tid = claim()
+        print(f"claimed {tid}" if tid else "no queued task")
+        if tid:
+            run(tid)
+        return
     if a.status:
         for d in sorted(TASKS.glob("t-*"))[-20:]:
             m = meta(d.name)
-            st = m.get("status") if m.get("status") != "running" or alive(m.get("pid")) else "died"
+            st = m.get("status") if m.get("status") not in ("running", "queued") or live(m) else "died"
             took = f"{(m.get('finished', time.time()) - m.get('started', time.time())):.0f}s" if m.get("started") else ""
             print(f"{d.name}  {st:<22} {took:>6}  ${m.get('cost_usd') or 0:<6.2f} {m.get('task', '')[:90]}")
         return
@@ -188,13 +236,26 @@ def main(argv: list[str]) -> None:
         return
     if a.kill:
         pid = meta(a.kill).get("pid")
-        if alive(pid):
+        if meta(a.kill).get("host", HOST) == HOST and alive(pid):
             os.killpg(os.getpgid(pid), signal.SIGTERM)
         print(f"killed {a.kill}")
         return
     if not a.task:
         ap.error("give a task, or --status / --result <id>")
     tid = create(a.task, [u.strip() for u in a.use.split(",") if u.strip()], a.model, a.code, a.max_turns, a.timeout)
+    if JOB:                                          # run in its own container; survives CEO restarts
+        (TASKS / tid / "queued").touch()
+        m = meta(tid)
+        m.update(status="queued", execution=start_job())
+        save(tid, m)
+        record(f"agent:{tid}", f"queued as job {m['execution']}: {a.task[:380]}", f"toolkits: {a.use}")
+        if a.background:
+            print(tid)
+            return
+        while meta(tid).get("status") in ("queued", "running") and live(meta(tid)):
+            time.sleep(15)
+        print(f"[{tid} {meta(tid).get('status')}]\n" + ((TASKS / tid / "result.md").read_text() if (TASKS / tid / "result.md").exists() else ""))
+        return
     if a.background:
         subprocess.Popen([sys.executable, "-m", "agents.spawn", "--run", tid], cwd=ROOT, start_new_session=True,
                          stdout=open(TASKS / tid / "runner.log", "w"), stderr=subprocess.STDOUT)

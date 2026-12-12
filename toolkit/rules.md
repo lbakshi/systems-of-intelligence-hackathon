@@ -10,3 +10,4 @@
 - Never print, commit or post a secret (`$ANTHROPIC_API_KEY`, `$GH_TOKEN`, `$LAKE_INTERNAL_KEY`).
 - Never use local database files for decisions; they are stale. Live data is the terminal.
 - Finish with a short report: what you found or did, the numbers, what you could not do, and any links (PR, receipts).
+- Before acting, read the newest rows of `ledger/*.md` that touch your task, so you do not repeat or undo logged work.
