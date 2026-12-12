@@ -5,3 +5,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | Time (PT) | Tick | Action | Cost | Result | Why |
 |---|---|---|---|---|---|
 | 15:15 | 6082 | TOOK OVER repairs: no repair receipts from anyone for 141 ticks | $0 | 0 station(s) under 85%:  | The team's repair watcher looks down |
+| 15:18 | 6157 | STOOD DOWN: another repairer is sending orders again | $0 | Sent 0 repair order(s) while it was quiet | Only one repairer may run |
