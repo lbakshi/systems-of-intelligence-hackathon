@@ -42,6 +42,8 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 **Capsule return:** `cap-kit-8a` rides up on the Mars rocket. After the Mars burn it comes home from `leo_return` with 1 t of metal (`ops/tools/capsule.py`), about 1:27 PM. It covers "return safely" and tests the last step for the Ryugu metal.
 
+**Handoff for a new agent:** [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
 **Cash hurdle (Ken):** run `ops/tools/hurdle.py PLANNED_SPEND` before a second mine or another launch campaign. Don't commit if it says FAIL. At tick 3212, New Atlantis gained $14,800 per tick over the last 100 ticks ($9,000 over 400), so we need $10,600 per tick after paying for group four. We make $17,700.
 
 **Ideas not yet approved, server milestones and corrections:** see [`docs/ideas.md`](docs/ideas.md).
