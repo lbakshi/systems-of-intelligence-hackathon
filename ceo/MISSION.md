@@ -19,9 +19,13 @@ sits, what they buy and sell (`orders`, `listings`, `rfps`, `public_utilities`, 
 that growth depends on. Spawn analyst agents to dig in. Then decide whether we should copy it, pre-empt it, or make
 its inputs scarcer or dearer through legal market moves, and write the reasoning down.
 
-Standing request from the humans (tick ~3400): find out why **Ad Astra (`co-36897`)** is scaling up (rank 2, NEV
-~$9.5M at tick 3444) and what, if anything, we should do about it. Also look at **Orbital Foundry** and **New Atlantis**:
-over ticks 3344–3444 they grew ~$16k and ~$14k per tick, matching or beating our ~$14.8k. Report it in the ledger.
+Standing request from the humans (tick ~3900): **we are being out-grown.** Over ticks 3700–3900 New Atlantis gained
+~$27.8k/tick, Team Kevin #1 ~$23.4k, Orbital Foundry (`co-36918`) ~$19.4k; we gained ~$10.1k. World compute supply rose
+from ~410 (tick 3300) to ~708 (tick 3800) and the compute price fell from ~$172 to ~$115, so our compute revenue fell from
+~$21k to ~$14.7k/tick. Orbital Foundry's off-Earth assets are flat (~$6.9M) while its NEV climbs: it looks like ~170
+compute units bought at tick 2700–3200 and now earning. Beamed energy supply tripled (71 -> 227). Rare metals ($105k/t)
+and zero-g manufacturing ($175k/t) still have zero world supply. Work out where our next dollar earns most (compute is
+now crowded), what Ken's mining and shipyard work can reach, and which legal moves slow the rivals. Report in the ledger.
 
 ## Your environment (shared with every subagent)
 
