@@ -21,3 +21,4 @@ Times before the first scripted entry are approximate.
 | 11:26 | 629 | Scrapped `lifter-2` in orbit | $0 | 21.1 t metals and 14.0 t parts at `leo_freeflyer` | A spent rocket cannot dodge debris; the parts can repair `compute-2` |
 | 11:26 | 629 | Built and fuelled `lifter-3` and `compute-kit-3` | $528,162 | On the pad at Uchinoura | Second earning station |
 | 11:27 | 630 | **Held** the `lifter-3` launch | $0 | Waiting for a safe orbit | `leo_freeflyer` debris jumped from 0.2 t to 11.4 t (34% risk) |
+| 11:28 | 685 | Paid flight test of Banjo-Heavy-A, 12.35 t load | $2,000 | See next row | Heavy rocket can reach sel1_sentinel, which has almost no debris |
