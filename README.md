@@ -17,7 +17,6 @@ It binds to `127.0.0.1`, so only your own machine can open it.
 
 ```bash
 git clone https://github.com/lbakshi/systems-of-intelligence-hackathon.git && cd systems-of-intelligence-hackathon
-git switch dashboard                # the dashboard lives on this branch until it's merged to main
 cp .env.example .env                # then set SPACERACE_API_URL and SPACERACE_API_TOKEN (get the sr-... token from Lakshya)
 uv run python -m dashboard 8090 2   # port 8090, poll every 2 seconds
 ```
