@@ -55,7 +55,8 @@ if not ALERT_WEBHOOK.startswith("http"):
 MESSENGER_PROGRAM = "banjoberg_messenger_pass"      # no-op program whose licence is the subscription
 MESSENGER_PRICE_USD = float(os.environ.get("LAKE_MESSENGER_PRICE_USD", "100000"))
 # Rivals we no longer sell new data or Messenger access to (humans, tick ~4000): the companies out-growing us.
-# Orbital Foundry, New Atlantis, Team Kevin #1 (a copycat data seller). Credits already paid for still work.
+# Orbital Foundry, New Atlantis, Team Kevin #1 (a copycat data seller). Credits already paid for still work. Exception:
+# a refused company that shares real decision lineage (graded 50% discount) may buy again: their playbook is worth more.
 REFUSE_SALES_TO = {c for c in os.environ.get("BANJOBERG_REFUSE", "co-36918,co-37003,co-36916").split(",") if c}
 MESSAGE_MAX_CHARS = 600
 MESSAGES_PER_100_TICKS = 30                         # per sender
