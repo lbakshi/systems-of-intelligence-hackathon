@@ -247,3 +247,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:37 | 5166 | Held the next compute group for eml4_shipyard | $0 | No orders sent | earnings too low ($2,003 per tick) |
 | 14:39 | 5206 | Repaired stations 103 times since tick 5146 | $0 | 648 refused. Worst health 6% | Debris wear |
 | 14:41 | 5266 | Repaired stations 139 times since tick 5206 | $0 | 255 refused. Worst health 47% | Debris wear |
+| 14:44 | 5326 | Repaired stations 60 times since tick 5266 | $0 | 884 refused. Worst health 18% | Debris wear |
