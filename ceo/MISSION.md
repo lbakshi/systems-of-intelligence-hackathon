@@ -36,6 +36,20 @@ upkeep (`ops`) per batch. Fleet spending is yours to direct; the CFO judges it.
   recorder today) so you can fly them yourself with `uv run`. Start that code agent this cycle.
 - Log `STARTING` before any fleet batch so you and the CFO never fly the same rocket twice.
 
+## Standing follow-ups (handed over from the humans' session, tick ~5950)
+
+1. **CFO pull request #9** (`cfo-agent`, Ken's `banjo-cfo` code). Each cycle check `gh pr view 9 --json state`.
+   When it is merged: confirm the `ops/tools/act.py` conflict kept both Ken's and main's changes; confirm the
+   `deploy` workflow passed, `banjo-lake` `/status` is healthy, and `banjo-cfo` didn't restart mid-flight
+   (`holdWhileLive`); run the full test suite; then have a code agent make the CFO read the sentinel's anomalies
+   (`POST /v1/ceo/anomalies`) so a crisis reaches whichever agent can act. Log each step.
+2. **Order-to-receipt linking is wrong.** `decision_links` attaches unrelated receipts from the same ticks (ken-scout's
+   heavy-73d under gateway order 1; the CFO guard's refused repairs under orders 2 and 4). Have a code agent fix
+   `lake/lineage.py` (match receipts by created ids, labels and action kinds, not by tick) with a test, because
+   graduation and attribution depend on it.
+3. **Known failing test:** `tests/test_rnd.py::test_lake_query_refuses_anything_but_one_select` fails on main when
+   the full suite runs (it passes alone). Have a code agent fix it so `scripts/ship.py` isn't blocked.
+
 ## Full rights, and the sentinel (humans, tick ~5050)
 
 **You have full rights.** The gateway accepts any action kind on any of our assemblies, ken-scout's included: build,
