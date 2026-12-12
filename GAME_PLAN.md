@@ -26,6 +26,16 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 **Server restart at about tick 2702:** the match rolled back to about tick 2651. `heavy-42` and its three kits were undone and refunded, so group three is being flown again as `heavy-45`.
 
+**Goals from Ken (tick 3010):** preserve cash, get mining going, keep the compute business, watch competitors, expand the swarm.
+
+| Goal | What ken-scout is doing |
+|---|---|
+| Preserve cash | No new compute, no Moon mine until Ryugu proves the mine works. Keep at least $10M |
+| Mining | Catapult mine on the Ryugu flight, landing about tick 5215 |
+| Compute | Repairs running. Price $176 at tick 3009, world supply 394 |
+| Competitors | Ad Astra went from $3.6M to $7.2M between ticks 2606 and 3100. Alarm set for any rival above $12,000 per tick |
+| Expand the swarm | Four more self-running craft on the two approved flights: Mars probe, Ryugu probe, mine, capsule |
+
 **Ideas not yet approved, server milestones and corrections:** see [`docs/ideas.md`](docs/ideas.md).
 
 ## How Banjo closes out · tick 3133
@@ -48,8 +58,8 @@ The event page says "the swarm that gets the furthest wins", and no rival is vis
 | `deep-40` | tick 3400, about 1:21 PM | tick 3480 (3500, 3520) | about tick 4036, 1:48 PM | Low Mars orbit |
 | `deep-41` + mining pilot | tick 3915, about 1:45 PM | tick 3995 (4005, 4015, 4025) | about tick 5215, 2:39 PM | Landing on asteroid Ryugu |
 
-- **Mining pilot (approved by Ken, limit $2M extra):** the Ryugu rocket also carries `Ryugu-Mine-1` (digger, refinery, solar) and two `Return-Capsule-K`. The pilot adds about $0.9M. If the loaded rocket can't make the burn, it drops the mining gear and still lands the probe.
-- **Trip home:** about tick 6850 to 7150, reaching Earth about tick 8050 (4:37 PM). Two capsules carry at most about 14 t of refined rare earths, worth roughly $0.8M at $58,500/t. $105,000/t is the platinum-group price and needs a metallic asteroid we can't reach.
+- **Mining pilot (approved by Ken, limit $2M extra):** the Ryugu rocket also carries `Ryugu-Mine-2` (two diggers, refinery, solar, catapult; kit already built for $213,850) and one `Return-Capsule-K`. If the loaded rocket can't make the burn, it drops the capsule, then the mine, and still lands the probe.
+- **Getting metal home:** first try the catapult straight to an Earth orbit, which needs no fuel. If the server refuses, the capsule brings back about 7 t. The cheap trip home is tick 6850 to 7150. Buyers: Earth at $58,500/t, and Ad Astra (`co-36897`) offering $120,000/t for 8 t at `leo_freeflyer` (tick 3141; the offer can change).
 - **Still unproven:** how much rare earth Ryugu holds, whether the mine can be set up there, and the capsule's flight from Ryugu to Earth. Tests passed for the landing with this load and for reentry at 12.1 km/s.
 - The server records `mars_arrival_achieved`, `asteroid_landing_achieved` and `vacuum_shipyard_deployed` for each company, and counts recovered boosters. All are still false or zero for us.
 - Budget: up to $4M for both. They earn almost nothing; this is for the judges.

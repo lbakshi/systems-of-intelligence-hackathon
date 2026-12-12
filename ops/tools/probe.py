@@ -2,7 +2,7 @@
 Usage: python ops/tools/probe.py fly N dest START_TICK DEPART:TOF_H[,DEPART:TOF_H...] [descent_program]
 Waits for START_TICK, flies the fuel rocket and the carrier, then tries each window in order. A refused burn prints the
 server's reason (including how much fuel it wanted) and the next window is tried. The carrier is kept as a craft at the target.
-Set PILOT=1 to add a small mine, two return capsules and their kerosene, which needs a second fuel rocket."""
+Set PILOT=1 to add a mine with a catapult, one return capsule and its kerosene, which needs a second fuel rocket."""
 import os, sqlite3, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
@@ -27,8 +27,13 @@ def there(label, node, secs):
 def extras(n):
     """Mining pilot: (kit label, station label, blueprint, station code, policy)."""
     if os.environ.get("PILOT") != "1": return [], {}
-    return ([(f"mine-kit-{n}", f"mine-{n}", "Ryugu-Mine-1", "ken_mine_v1", {"extract_target": "rare_earths", "recipe": "refine_rare_earths"})] +
-            [(f"cap-kit-{n}{c}", f"capsule-{n}{c}", "Return-Capsule-K", "ken_probe_v1", {}) for c in "ab"]), {"rp1": 1.8}
+    return ([(f"mine-kit-{n}", f"mine-{n}", "Ryugu-Mine-2", "ken_mine_v2", {"extract_target": "rare_earths", "recipe": "refine_rare_earths"})] +
+            [(f"cap-kit-{n}{c}", f"capsule-{n}{c}", "Return-Capsule-K", "ken_probe_v1", {}) for c in "a"]), {"rp1": .9}
+
+def built(label):
+    """True if this payload kit was already packed on Earth ahead of time (last receipt wins)."""
+    with sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True) as d:
+        return d.execute("select count(*) from packets where kind='action_receipt' and json_extract(data,'$.ok')=1 and json_extract(data,'$.summary') like ?", (f"packed payload kit '{label}'%",)).fetchone()[0] > 0
 
 def aboard(i, kit, more, cargo):
     """Lighten the ship if early burns are refused: full load for two tries, then no capsules, then only the probe."""
@@ -44,8 +49,9 @@ def fly(n, dest, start, wins, descent=None):
     supply(tank, LOX, LH2)
     if more: supply(tank + "2", LOX, LH2)
     loads = 2 if more else 1
+    todo = [(k, b) for k, b in [(kit, "Scout-Probe-1")] + [(x[0], x[2]) for x in more] if not built(k)]
     ok(act(f"deep-{n}-kit", [{"kind": "build_assembly", "blueprint_id": b, "node_id": "earth_uchinoura", "packed": True, "label": k}
-        for k, b in [(kit, "Scout-Probe-1")] + [(x[0], x[2]) for x in more]], 30), 1 + len(more), "kits")
+        for k, b in todo], 30), len(todo), "kits")
     if cargo: ok(act(f"deep-{n}-cargo", [{"kind": "spot_trade", "node_id": "earth", "commodity": c, "delta_tonnes": q + .02} for c, q in cargo.items()], 15), len(cargo), "cargo")
     kits = [kit] + [x[0] for x in more]
     up(n, kits, cargo)
