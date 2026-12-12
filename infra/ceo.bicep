@@ -1,0 +1,71 @@
+// Banjo CEO: Claude Code (Fable 5.2) as a long-lived agent that spawns throwaway agents (agents/spawn.py).
+// Reuses the registry, pull identity, Container Apps environment and file share created by infra/lake.bicep.
+// Deploy with infra/deploy-ceo.sh. No ingress; watch it through the terminal and `az containerapp logs`.
+param location string = resourceGroup().location
+param prefix string = 'banjo'
+param image string
+@secure()
+param anthropicApiKey string
+@secure()
+param githubToken string
+@secure()
+param internalKey string
+@secure()
+@description('Team token, used only for the spacerace MCP server (free tools are allowlisted).')
+param spaceraceApiToken string
+param lakeUrl string
+param githubRepo string = 'lbakshi/systems-of-intelligence-hackathon'
+param spaceraceApiUrl string = 'https://space-race.durableintel.com'
+@description('Seconds between CEO cycles.')
+param cycleSeconds string = '600'
+
+var suffix = uniqueString(resourceGroup().id)
+
+resource acr 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = { name: '${prefix}acr${suffix}' }
+resource pullIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = { name: '${prefix}-lake-pull' }
+resource env 'Microsoft.App/managedEnvironments@2024-03-01' existing = { name: '${prefix}-env' }
+
+resource ceo 'Microsoft.App/containerApps@2024-03-01' = {
+  name: '${prefix}-ceo'
+  location: location
+  identity: { type: 'UserAssigned', userAssignedIdentities: { '${pullIdentity.id}': {} } }
+  properties: {
+    managedEnvironmentId: env.id
+    configuration: {
+      activeRevisionsMode: 'Single'
+      registries: [ { server: acr.properties.loginServer, identity: pullIdentity.id } ]
+      secrets: [
+        { name: 'anthropic-api-key', value: anthropicApiKey }
+        { name: 'github-token', value: githubToken }
+        { name: 'lake-internal-key', value: internalKey }
+        { name: 'spacerace-api-token', value: spaceraceApiToken }
+      ]
+    }
+    template: {
+      containers: [
+        {
+          name: 'ceo'
+          image: '${acr.properties.loginServer}/${image}'
+          resources: { cpu: json('2.0'), memory: '4Gi' }
+          env: [
+            { name: 'ANTHROPIC_API_KEY', secretRef: 'anthropic-api-key' }
+            { name: 'GH_TOKEN', secretRef: 'github-token' }
+            { name: 'LAKE_INTERNAL_KEY', secretRef: 'lake-internal-key' }
+            { name: 'LAKE_PUBLIC_URL', value: lakeUrl }
+            { name: 'SPACERACE_API_URL', value: spaceraceApiUrl }
+            { name: 'SPACERACE_API_TOKEN', secretRef: 'spacerace-api-token' }
+            { name: 'CEO_GITHUB_REPO', value: githubRepo }
+            { name: 'CEO_REPO', value: '/work/repo' }
+            { name: 'CEO_DATA_DIR', value: '/data/ceo' }
+            { name: 'CEO_CYCLE_SECONDS', value: cycleSeconds }
+          ]
+          volumeMounts: [ { volumeName: 'data', mountPath: '/data' } ]
+        }
+      ]
+      volumes: [
+        { name: 'data', storageType: 'AzureFile', storageName: 'lakedata', mountOptions: 'nobrl,uid=1000,gid=1000,dir_mode=0777,file_mode=0777' }
+      ]
+      scale: { minReplicas: 1, maxReplicas: 1 }
+    }
+  }
+}

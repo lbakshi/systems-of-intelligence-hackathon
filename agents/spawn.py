@@ -1,0 +1,206 @@
+"""Spawn a throwaway Claude Code agent for one task, then tear it down.
+
+The CEO calls this instead of keeping standing subagents. Each agent gets the task, `toolkit/rules.md`, the other
+toolkit files the task needs, and (for code tasks) its own git worktree. It shares the CEO's environment: the same
+terminal key, GitHub token, Anthropic key and repo. When it finishes, its worktree is removed and its report is kept.
+
+Agents run with an explicit tool allowlist (no permission bypass): reading, the terminal CLI and other `uv run`
+commands, `curl`, `git`, `gh pr`, and file edits only for code tasks.
+
+    python -m agents.spawn "How fast is Bluehats growing?" --use terminal,forecasting            # wait for the report
+    python -m agents.spawn "Add a volatility view" --use terminal,github --code --background   # returns a task id
+    python -m agents.spawn --status            # running and recent tasks
+    python -m agents.spawn --result <task id>  # a finished task's report
+
+Every task is recorded in the terminal's `decisions` (actor `agent:<id>`) with its report, so it can be watched with
+`lake.cli --private "SELECT * FROM decisions WHERE actor LIKE 'agent:%' ORDER BY id DESC"`.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import secrets
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLKIT = ROOT / "toolkit"
+HOME = Path(os.environ.get("CEO_DATA_DIR", "/data/ceo"))
+TASKS = HOME / "tasks"
+WORKTREES = Path(os.environ.get("CEO_WORKTREE_DIR", "/work/wt"))
+MAX_AGENTS = int(os.environ.get("CEO_MAX_AGENTS", "4"))
+DEFAULT_MODEL = os.environ.get("CEO_AGENT_MODEL", "claude-opus-5-5")
+
+READ_TOOLS = ["Read", "Glob", "Grep", "Bash(uv run:*)", "Bash(curl:*)", "Bash(git status:*)", "Bash(git log:*)",
+              "Bash(git diff:*)", "Bash(git pull:*)", "Bash(git -C:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(jq:*)"]
+# The same `spacerace` MCP server we use locally (the game server Durable runs). Free tools only: orders go through
+# the capped gateway, and telemetry snapshots and qualification runs cost money.
+MCP_FREE = ["get_event_info", "get_catalog", "get_flight_computer_spec", "get_company_whoami", "poll_company_stream",
+            "get_orderbook", "get_rfps", "get_p2p_market", "get_leaderboard", "get_submission"]
+MCP_TOOLS = [f"mcp__spacerace__{t}" for t in MCP_FREE]
+MCP_CONFIG = os.environ.get("CEO_MCP_CONFIG")          # written at container start by scripts/ceo-loop.sh
+READ_TOOLS += MCP_TOOLS
+CODE_TOOLS = READ_TOOLS + ["Edit", "Write", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git push:*)",
+                           "Bash(git checkout:*)", "Bash(gh pr create:*)", "Bash(gh pr view:*)", "Bash(mkdir:*)"]
+
+
+def record(actor: str, decision: str, rationale: str) -> None:
+    """Best effort: the terminal is where humans watch."""
+    url, key = os.environ.get("LAKE_PUBLIC_URL"), os.environ.get("LAKE_INTERNAL_KEY")
+    if not (url and key):
+        return
+    try:
+        import httpx
+        httpx.post(url.rstrip("/") + "/v1/decisions", headers={"X-API-Key": key}, timeout=10,
+                   json={"actor": actor[:80], "decision": decision[:480], "rationale": rationale[:3900]})
+    except Exception:
+        pass
+
+
+def meta(tid: str) -> dict:
+    p = TASKS / tid / "meta.json"
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def save(tid: str, m: dict) -> None:
+    (TASKS / tid / "meta.json").write_text(json.dumps(m, indent=2))
+
+
+def alive(pid: int | None) -> bool:
+    if not pid:
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def running() -> list[str]:
+    out = []
+    for d in sorted(TASKS.glob("t-*")) if TASKS.exists() else []:
+        m = meta(d.name)
+        if m.get("status") == "running" and alive(m.get("pid")):
+            out.append(d.name)
+    return out
+
+
+def compose(use: list[str]) -> str:
+    names = ["rules"] + [u for u in use if u != "rules"]
+    parts = []
+    for n in names:
+        f = TOOLKIT / f"{n}.md"
+        if not f.exists():
+            raise SystemExit(f"no toolkit file {f.name}; have: {', '.join(sorted(p.stem for p in TOOLKIT.glob('*.md')))}")
+        parts.append(f"<!-- toolkit/{f.name} -->\n{f.read_text()}")
+    return "\n\n".join(parts)
+
+
+def create(task: str, use: list[str], model: str, code: bool, max_turns: int, timeout: int) -> str:
+    if len(running()) >= MAX_AGENTS:
+        raise SystemExit(f"{MAX_AGENTS} agents already running ({', '.join(running())}); wait for one to finish")
+    tid = "t-" + time.strftime("%m%d-%H%M%S", time.gmtime()) + "-" + secrets.token_hex(2)
+    d = TASKS / tid
+    d.mkdir(parents=True)
+    (d / "task.md").write_text(task)
+    (d / "prompt.md").write_text(compose(use) + f"\n\nYour agent id is `agent:{tid}`.\n")
+    save(tid, {"id": tid, "task": task, "use": use, "model": model, "code": code, "max_turns": max_turns,
+               "timeout": timeout, "status": "created", "created": time.time()})
+    return tid
+
+
+def run(tid: str) -> dict:
+    m, d = meta(tid), TASKS / tid
+    repo = Path(os.environ.get("CEO_REPO", ROOT))
+    cwd = repo
+    if m["code"]:
+        cwd = WORKTREES / tid
+        subprocess.run(["git", "-C", str(repo), "fetch", "-q", "origin"], check=False)
+        subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", str(cwd), "-b", f"ceo/{tid}", "origin/main"], check=True)
+        subprocess.run(["uv", "sync", "-q", "--group", "dev"], cwd=cwd, check=False)
+    m.update(status="running", pid=os.getpid(), started=time.time(), cwd=str(cwd))
+    save(tid, m)
+    record(f"agent:{tid}", f"spawned: {m['task'][:400]}", f"toolkits: {', '.join(['rules'] + m['use'])}; model {m['model']}; code={m['code']}")
+    cmd = ["claude", "-p", m["task"], "--model", m["model"], "--append-system-prompt-file", str(d / "prompt.md"),
+           "--allowedTools", ",".join(CODE_TOOLS if m["code"] else READ_TOOLS),
+           "--max-turns", str(m["max_turns"]), "--output-format", "json"]
+    if MCP_CONFIG and Path(MCP_CONFIG).exists():
+        cmd += ["--mcp-config", MCP_CONFIG, "--strict-mcp-config"]
+    env = dict(os.environ, BANJO_AGENT_ID=f"agent:{tid}")
+    try:
+        p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=m["timeout"])
+        (d / "output.json").write_text(p.stdout)
+        (d / "stderr.log").write_text(p.stderr[-20000:])
+        try:
+            out = json.loads(p.stdout)
+            report = out.get("result") or ""
+            m.update(cost_usd=out.get("total_cost_usd"), turns=out.get("num_turns"), is_error=out.get("is_error"))
+        except json.JSONDecodeError:
+            report = p.stdout[-4000:] or p.stderr[-2000:]
+        m["status"] = "done" if p.returncode == 0 else f"failed (exit {p.returncode})"
+    except subprocess.TimeoutExpired:
+        report, m["status"] = "", f"timed out after {m['timeout']} s"
+    (d / "result.md").write_text(report)
+    m["finished"] = time.time()
+    if m["code"]:                                    # tear down: the branch survives on GitHub if the agent pushed it
+        subprocess.run(["git", "-C", str(repo), "worktree", "remove", "--force", str(cwd)], check=False)
+        shutil.rmtree(cwd, ignore_errors=True)
+    save(tid, m)
+    record(f"agent:{tid}", f"{m['status']}: {m['task'][:300]}", report[:3800] or "(no report)")
+    return m
+
+
+def main(argv: list[str]) -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("task", nargs="?")
+    ap.add_argument("--use", default="terminal", help="comma-separated toolkit files (rules is always included)")
+    ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--code", action="store_true", help="give the agent its own git worktree and edit tools")
+    ap.add_argument("--max-turns", type=int, default=60)
+    ap.add_argument("--timeout", type=int, default=1800, help="seconds")
+    ap.add_argument("--background", action="store_true", help="return the task id at once")
+    ap.add_argument("--status", action="store_true")
+    ap.add_argument("--result")
+    ap.add_argument("--kill")
+    ap.add_argument("--run", help=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    TASKS.mkdir(parents=True, exist_ok=True)
+    if a.run:
+        run(a.run)
+        return
+    if a.status:
+        for d in sorted(TASKS.glob("t-*"))[-20:]:
+            m = meta(d.name)
+            st = m.get("status") if m.get("status") != "running" or alive(m.get("pid")) else "died"
+            took = f"{(m.get('finished', time.time()) - m.get('started', time.time())):.0f}s" if m.get("started") else ""
+            print(f"{d.name}  {st:<22} {took:>6}  ${m.get('cost_usd') or 0:<6.2f} {m.get('task', '')[:90]}")
+        return
+    if a.result:
+        f = TASKS / a.result / "result.md"
+        print(f"[{meta(a.result).get('status', 'unknown task')}]\n" + (f.read_text() if f.exists() else "no report yet"))
+        return
+    if a.kill:
+        pid = meta(a.kill).get("pid")
+        if alive(pid):
+            os.killpg(os.getpgid(pid), signal.SIGTERM)
+        print(f"killed {a.kill}")
+        return
+    if not a.task:
+        ap.error("give a task, or --status / --result <id>")
+    tid = create(a.task, [u.strip() for u in a.use.split(",") if u.strip()], a.model, a.code, a.max_turns, a.timeout)
+    if a.background:
+        subprocess.Popen([sys.executable, "-m", "agents.spawn", "--run", tid], cwd=ROOT, start_new_session=True,
+                         stdout=open(TASKS / tid / "runner.log", "w"), stderr=subprocess.STDOUT)
+        print(tid)
+        return
+    m = run(tid)
+    print(f"[{tid} {m['status']}]\n" + (TASKS / tid / "result.md").read_text())
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

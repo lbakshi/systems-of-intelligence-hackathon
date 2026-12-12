@@ -333,7 +333,7 @@ class Operator:
             try:
                 tick = self.pub.one("SELECT max(tick) FROM ticks")
                 self.stats["live"] = self.live()
-                if tick is None or not self.stats["live"]:
+                if tick is None or not self.stats["live"] or os.environ.get("CEO_PULSE", "1") != "1":
                     continue
                 last = int(self.priv.one("SELECT v FROM kv WHERE k='operator_last_tick'") or -10**6)
                 if tick - last < PULSE_TICKS:

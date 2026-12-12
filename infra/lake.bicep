@@ -38,11 +38,13 @@ param internalKey string = ''
 param spaceraceApiUrl string = 'https://space-race.durableintel.com'
 param companyId string = 'co-36927'
 @description('1 runs the CEO strategy agent (advisory only; needs the Anthropic key).')
-param ceoAgent string = '1'
+param ceoAgent string = '0'
 @description('Game ticks between CEO runs. Each run is several model calls.')
 param ceoEveryTicks string = '300'
 @description('1 lets the CEO operator send its allowed orders from boot. Toggle at runtime with POST /v1/ceo.')
 param ceoLive string = '1'
+@description('1 lets the operator decide and order on its own pulses; 0 makes it only the order gateway for the Claude Code CEO.')
+param ceoPulse string = '0'
 param pricePerQueryUsd string = '150'
 param freeTrialQueries string = '0'
 
@@ -174,6 +176,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
             { name: 'CEO_OPERATOR', value: empty(anthropicApiKey) ? '0' : '1' }
             { name: 'CEO_LIVE', value: ceoLive }
             { name: 'CEO_PULSE_TICKS', value: '40' }
+            { name: 'CEO_PULSE', value: ceoPulse }
             { name: 'LAKE_INTERNAL_KEY', secretRef: 'lake-internal-key' }
             { name: 'LAKE_COMPANY_ID', value: companyId }
             { name: 'LAKE_PRICE_PER_QUERY_USD', value: pricePerQueryUsd }
