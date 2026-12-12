@@ -87,7 +87,7 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Repair backlog cleared · tick 3908.** Successful receipts cover all 18 beam stations, 37 solar stations, and the shipyard at ticks 3891–3896. Banjoberg shows 97% average and 96% minimum health across these assets. Keep the fleet in the regular repair watch so the backlog does not recur. Compute plus beaming earned ~$20k/tick at this check.
 
-**Rival grants and settlements watch · tick 3958.** Team Kevin #1 rose from **$7.40M to $16.29M NEV** in 66 ticks. Its completed contract count rose from one to four. The three score jumps coincided with drops of **$4.00M at Salmon Never Lies**, **$4.00M at Ojama**, and **$0.98M at Duyi Orbital**. This is consistent with inter-company settlements. The contract terms are private. Track the actual lead and the size and count of further jumps, and use intervals between those jumps to estimate recurring growth. Keep this separate from Orbital Foundry's more continuous rise.
+**Rival settlement watch · tick 3958.** Team Kevin #1 rose from **$7.40M to $16.29M NEV** in 66 ticks. Its completed contract count rose from one to four. The three score jumps coincided with drops of **$4.00M at Salmon Never Lies**, **$4.00M at Ojama**, and **$0.98M at Duyi Orbital**. This is consistent with inter-company settlements. The contract terms are private. Track the actual lead and the size and count of further jumps, and use intervals between those jumps to estimate recurring growth. Keep this separate from Orbital Foundry's more continuous rise.
 
 ## Deep-space probes (approved by Ken)
 
@@ -147,6 +147,8 @@ That sends two fuel rockets to `leo_return`, then a carrier with one probe, one 
 **Mars departure and capsule loss · ticks 3500–3518.** Mars carrier asm-39907 departed Return at tick 3500 with the probe and an ETA of tick 4056. The separate capsule-8a deployment and reentry code bind succeeded, but the refuel receipt needed **0.21 t methane and found 0.09 t** in the same orbit. During the hold it reported a Loop A leak at tick 3504, then an avionics meltdown at tick 3518. Before the next return attempt, verify the full compatible propellant mix in the right node before deploying. Validate the capsule's coast and loss-of-contact thermal behavior as well as the entry profile. Hold the capsule packed until its departure prerequisites are met, if the mission permits.
 
 **Safe Earth return · tick 3545.** Capsule-8b flew `flt-40215` from Return to Uchinoura. The receipt shows a **5.7 m/s** touchdown at **7.2 t**, **6.9 g peak**, and **1.0 t cargo recovered**. After deployment at 3543, refueling and both the coast-autonomy and reentry binds succeeded at 3544. The reentry flew the following tick. Save this decision-to-receipt chain for judging and reuse the pre-deploy fuel check and short orbit hold on the next capsule.
+
+**Ryugu departure confirmed · tick 3995.** Carrier asm-41147 left Return for Ryugu with 37.1 t payload. The server reported a 4.552 km/s transfer and 119.05 t cruise propellant, with **7.2 t reserved for the armed autonomous descent**. Arrival and descent are scheduled for **tick 5217**. A successful departure proves the outbound transfer. Verify descent, kit deployment, extraction and freight return with their own receipts as they occur.
 
 ## Competitive watch · ticks 1888–1896
 
