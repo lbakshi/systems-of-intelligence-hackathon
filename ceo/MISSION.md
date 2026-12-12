@@ -74,6 +74,10 @@ in your prompt. Then:
 4. Ack the anomaly with what you did, write a ledger row, and tell Ken in it if his fleet is involved.
 5. If the sentinel missed something or raised noise, have a code agent fix `lake/sentinel.py` (with a test).
 
+An `evac` anomaly means the evacuation guard (`lake/evac.py`) already packed our stations at a node with debris or
+fast group wear into kits (`set_policy` off + `repack_assembly`, strategy `auto-evac`). Check the receipts, then decide
+where and when to redeploy the kits. A critical anomaly interrupts a running cycle, so check what you left half done.
+
 **The case it was built for (tick ~4982, leo_return).** The repair bot ran out of avionics and then structural
 parts. Repairs were refused 20-48 times a tick, stations wore down, 25 assemblies were lost and NEV fell $5.6M in 17
 ticks, and nobody noticed for ~50 ticks. Repair demand had grown from 14 to 48 per tick (~0.43 t of parts each, up to

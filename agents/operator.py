@@ -18,6 +18,7 @@ Every batch is logged to lineage (decisions), alerts, and ledger/ceo-operator.md
 from __future__ import annotations
 
 import base64
+import itertools
 import json
 import logging
 import os
@@ -41,6 +42,7 @@ CAP_PER_PULSE = float(os.environ.get("CEO_CAP_PER_PULSE_USD", "200000"))
 CAP_WINDOW = float(os.environ.get("CEO_CAP_WINDOW_USD", "600000"))
 WINDOW_TICKS = int(os.environ.get("CEO_CAP_WINDOW_TICKS", "400"))
 MAX_ACTIONS = 8
+_KEYS = itertools.count()
 # Investment budgets (humans, tick ~3900): the CEO may commit up to BUDGET_FRACTION of present NEV to new experiments
 # and the same again to scaling what already works, counted from the budget start tick. One batch is at most
 # BATCH_FRACTION of NEV so a single mistake stays small.
@@ -459,7 +461,9 @@ class Operator:
 
     # ---- actions -------------------------------------------------------------------------------------------
     def send(self, tick: int, orders: list, why: str, expected: str | None, protected: set, bucket: str | None = None,
-             declared: float = 0.0, strategy: str | None = None) -> str:
+             declared: float = 0.0, strategy: str | None = None, log: bool = True) -> str:
+        """`log=False` skips the per-batch GitHub ledger row (the evacuation guard sends several batches back to back
+        and writes one summary row after the last; lineage, alerts and operator_actions are still written per batch)."""
         strategy = str(strategy).strip()[:60] if strategy else None
         ok, cost, problems = self.check(orders, tick, protected, bucket, declared, strategy)
         if not ok:
@@ -467,7 +471,7 @@ class Operator:
         if bucket == "experiment" and strategy and self.priv.one("SELECT count(*) FROM strategies WHERE name=?", [strategy]) == 0:
             self.priv.write("INSERT INTO strategies(name, status, hypothesis, opened_tick) VALUES (?,?,?,?)",
                             [strategy, "experiment", (expected or why)[:1000], tick])
-        key = f"ceo-op-{tick}-{int(time.time())}"
+        key = f"ceo-op-{tick}-{int(time.time())}-{next(_KEYS)}"   # two batches in one second must not share a key
         did = lineage.record(self.priv, tick, "ceo-operator", "orders: " + ", ".join(a["kind"] for a in ok), why,
                              action_kinds=[a["kind"] for a in ok], inputs={"orders": ok}, expected=expected)
         try:
@@ -479,7 +483,8 @@ class Operator:
                         "VALUES (?,?,?,?,?,?,?,?,?,?)", [tick, key, json.dumps(ok), cost, why[:2000], status, detail, did, bucket, strategy])
         summary = ", ".join(f"{a['kind']}({', '.join(f'{k}={v}' for k, v in a.items() if k != 'kind')})" for a in ok)[:350]
         billing.alert(self.priv, "operator", None, f"CEO ORDERS ({status}, est ${cost:,.0f}): {summary}", tick=tick, usd=cost, ref=key)
-        self.ledger(tick, f"ORDERS{f' [{bucket}: {strategy}]' if bucket else ''}: {summary}", cost, f"{status}: {detail}. Check receipts next pulse", why)
+        if log:
+            self.ledger(tick, f"ORDERS{f' [{bucket}: {strategy}]' if bucket else ''}: {summary}", cost, f"{status}: {detail}. Check receipts next pulse", why)
         if status == "sent":
             self.stats["orders_sent"] += len(ok)
         return f"{status}: {detail}; est ${cost:,.0f}" + (f". Skipped: {'; '.join(problems)}" if problems else "")

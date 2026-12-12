@@ -12,11 +12,15 @@ for that class of problem in general, all the time:
   * revenue     - beamed or compute revenue per tick falling against the trailing 100 ticks
   * wear        - maintenance and fault warnings per tick against their baseline
   * cash        - ticks to the cash floor on operating cash flow (capex shown separately), if before the match ends
+  * debris      - orbital debris at nodes where we have assemblies (free catalog), and stations wearing fast together;
+                  a critical finding triggers the automatic evacuation guard in lake/evac.py (EVAC_GUARD=0 turns it off)
 
 Every finding is an `anomalies` row (open until it clears for CLEAR_TICKS), with a forecast of ticks until it becomes
 a crisis where one exists. A new high or critical anomaly raises an alert and a ledger row, and is queued to wake the
-Claude Code CEO at once (`POST /v1/ceo/wake`, polled by scripts/ceo-loop.sh). This is detection, not action: the CEO
-decides what to do.
+Claude Code CEO at once (`POST /v1/ceo/wake`, polled by scripts/ceo-loop.sh). An anomaly that escalates to critical
+reopens even if the CEO had acked it, and a critical one interrupts a running CEO cycle (ceo-loop.sh polls with
+min_severity=critical during cycles). This is detection, not action, with one exception: the evacuation guard
+(lake/evac.py), because a debris storm can wreck a node faster than any CEO cycle.
 """
 from __future__ import annotations
 
@@ -27,7 +31,7 @@ import statistics
 import threading
 from typing import Callable
 
-from lake import billing
+from lake import billing, evac
 from lake.store import Store
 
 log = logging.getLogger("sentinel")
@@ -60,12 +64,15 @@ def rank(sev: str) -> int:
 
 
 class Sentinel:
-    def __init__(self, pub: Store, priv: Store, ledger: Callable[[int, str, str, str], None] | None = None):
+    def __init__(self, pub: Store, priv: Store, ledger: Callable[[int, str, str, str], None] | None = None,
+                 gateway=None, fetch: Callable[[], dict] | None = None):
         self.pub, self.priv = pub, priv
         self.priv.cursor().execute(SCHEMA)
         self.stop = threading.Event()
-        self.stats = {"runs": 0, "open": 0, "errors": 0, "last_tick": None}
+        self.stats = {"runs": 0, "open": 0, "errors": 0, "last_tick": None, "debris_runs": 0}
         self.ledger = ledger                         # (tick, action, result, why) -> row in ledger/sentinel.md
+        # Debris watch: `fetch` returns the free catalog (None = off, e.g. in tests). `gateway` is the CEO operator.
+        self.watch = evac.DebrisWatch(priv, fetch, evac.Evac(priv, gateway, ledger)) if fetch else None
 
     # ---- queries ---------------------------------------------------------------------------------------------
     def q(self, store: Store, sql: str, params=None) -> list:
@@ -223,7 +230,11 @@ class Sentinel:
                      f"the ${CASH_FLOOR_USD:,.0f} floor is ~{left:,.0f} ticks away")]
         return []
 
-    CHECKS = ("failures", "runway", "assets", "nev", "revenue", "wear", "cash")
+    def debris(self, tick: int) -> list:
+        """Debris and fast group wear per node; a critical one runs the evacuation guard (lake/evac.py)."""
+        return self.watch.check(tick) if self.watch else []
+
+    CHECKS = ("failures", "runway", "assets", "nev", "revenue", "wear", "cash", "debris")
 
     # ---- bookkeeping -----------------------------------------------------------------------------------------
     def scan(self, tick: int) -> list:
@@ -234,16 +245,41 @@ class Sentinel:
             except Exception as e:
                 self.stats["errors"] += 1
                 log.warning("check %s failed: %r", name, e)
-        seen = set()
+        self.record(tick, found)
+        seen = {(f[0], f[1]) for f in found}
+        for aid, signal, key, last in self.q(self.priv, "SELECT id, signal, key, last_tick FROM anomalies "
+                                                        "WHERE status IN ('open','acked')"):
+            if (signal, key) not in seen and tick - last >= CLEAR_TICKS:
+                self.priv.write("UPDATE anomalies SET status='resolved', updated_at=now() WHERE id=?", [aid])
+        self.stats.update(runs=self.stats["runs"] + 1, last_tick=tick,
+                          open=self.priv.one("SELECT count(*) FROM anomalies WHERE status IN ('open','acked')"))
+        return found
+
+    def fast(self, tick: int) -> list:
+        """The debris check alone, between full scans (a debris storm wrecks a node in ~14 ticks)."""
+        try:
+            found = self.debris(tick)
+        except Exception as e:
+            self.stats["errors"] += 1
+            log.warning("debris check failed: %r", e)
+            return []
+        self.record(tick, found)
+        self.stats["debris_runs"] += 1
+        return found
+
+    def record(self, tick: int, found: list) -> None:
+        """One anomaly row per (signal, key). Escalation to high or critical wakes the CEO again, and escalation to
+        critical reopens a row the CEO had acked: it is a new crisis, not the one being handled."""
         for signal, key, sev, value, base, fc, msg in found:
-            seen.add((signal, key))
             row = self.priv.cursor().execute("SELECT id, severity FROM anomalies WHERE signal=? AND key=? "
                                              "AND status IN ('open','acked')", [signal, key]).fetchone()
             if row:
                 worse = rank(sev) > rank(row[1])
                 self.priv.write("UPDATE anomalies SET severity=?, value=?, baseline=?, forecast_ticks=?, message=?, last_tick=?, "
-                                "woke_ceo = CASE WHEN ? THEN false ELSE woke_ceo END, updated_at=now() WHERE id=?",
-                                [sev if worse else row[1], value, base, fc, msg[:1000], tick, worse and sev in SEVERE, row[0]])
+                                "woke_ceo = CASE WHEN ? THEN false ELSE woke_ceo END, "
+                                "status = CASE WHEN ? THEN 'open' ELSE status END, updated_at=now() WHERE id=?",
+                                [sev if worse else row[1], value, base, fc, msg[:1000], tick, worse and sev in SEVERE,
+                                 worse and sev == "critical", row[0]])
                 if worse and sev in SEVERE:
                     self.announce(tick, signal, key, sev, msg)
                 continue
@@ -252,13 +288,6 @@ class Sentinel:
                             [signal, key, sev, value, base, fc, msg[:1000], tick, tick])
             if sev in SEVERE:
                 self.announce(tick, signal, key, sev, msg)
-        for aid, signal, key, last in self.q(self.priv, "SELECT id, signal, key, last_tick FROM anomalies "
-                                                        "WHERE status IN ('open','acked')"):
-            if (signal, key) not in seen and tick - last >= CLEAR_TICKS:
-                self.priv.write("UPDATE anomalies SET status='resolved', updated_at=now() WHERE id=?", [aid])
-        self.stats.update(runs=self.stats["runs"] + 1, last_tick=tick,
-                          open=self.priv.one("SELECT count(*) FROM anomalies WHERE status IN ('open','acked')"))
-        return found
 
     def announce(self, tick: int, signal: str, key: str, sev: str, msg: str) -> None:
         billing.alert(self.priv, "anomaly", None, f"{sev.upper()} {signal}/{key}: {msg}", tick=tick, ref=f"{signal}:{key}:{sev}:{tick // 50}")
@@ -269,10 +298,13 @@ class Sentinel:
                 log.warning("sentinel ledger row failed: %r", e)
 
     # ---- the CEO's wake-up -----------------------------------------------------------------------------------
-    def wake(self) -> list[dict]:
-        """Severe open anomalies the CEO has not been woken for; marks them as sent."""
+    def wake(self, min_severity: str = "high") -> list[dict]:
+        """Severe open anomalies the CEO has not been woken for; marks them as sent. scripts/ceo-loop.sh polls with
+        min_severity='critical' while a cycle runs (a new critical one interrupts it) and 'high' between cycles."""
+        sevs = ("critical",) if min_severity == "critical" else SEVERE
         rows = self.q(self.priv, "SELECT id, signal, key, severity, message, forecast_ticks, first_tick FROM anomalies "
-                                 "WHERE status='open' AND NOT woke_ceo AND severity IN ('high','critical') ORDER BY id")
+                                 f"WHERE status='open' AND NOT woke_ceo AND severity IN ({','.join('?' * len(sevs))}) ORDER BY id",
+                      list(sevs))
         if rows:
             self.priv.write(f"UPDATE anomalies SET woke_ceo=true WHERE id IN ({','.join('?' * len(rows))})", [r[0] for r in rows])
         return [{"id": r[0], "signal": r[1], "key": r[2], "severity": r[3], "message": r[4], "forecast_ticks": r[5],
@@ -298,7 +330,11 @@ class Sentinel:
         while not self.stop.wait(period_s):
             try:
                 tick = self.pub.one("SELECT max(tick) FROM ticks")
-                if tick is None or (last is not None and tick - last < EVERY_TICKS):
+                if tick is None:
+                    continue
+                if last is not None and tick - last < EVERY_TICKS:
+                    if self.watch:                   # debris between full scans; its catalog cache paces the fetches
+                        self.fast(int(tick))
                     continue
                 last = tick
                 self.scan(int(tick))

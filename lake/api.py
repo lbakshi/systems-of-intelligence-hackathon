@@ -327,7 +327,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
                     if sentinel is None:
                         return self.send(409, {"error": "sentinel not running"})
                     if path == "/v1/ceo/wake":           # polled by scripts/ceo-loop.sh: new severe anomalies, once each
-                        return self.send(200, {"wake": sentinel.wake()})
+                        return self.send(200, {"wake": sentinel.wake(str(d.get("min_severity") or "high"))})
                     if d.get("ack") is not None:
                         ok = sentinel.ack(int(d["ack"]), str(d.get("actor") or "ceo"), str(d.get("note") or ""))
                         return self.send(200 if ok else 404, {"ok": ok})

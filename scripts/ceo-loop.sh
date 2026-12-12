@@ -30,7 +30,8 @@ while true; do
   if [ -n "$wake" ]; then   # woken early by the sentinel: the anomaly comes first
     prompt="ANOMALY WAKE-UP. The sentinel (lake/sentinel.py) flagged these just now; handle them before the usual cycle: $wake
 
-Follow 'When the sentinel wakes you' in ceo/MISSION.md, then the cycle below.
+Follow 'When the sentinel wakes you' in ceo/MISSION.md, then the cycle below. A critical anomaly interrupts a running
+cycle, so your last cycle may have stopped mid-task: check what it left half done.
 
 $prompt"
   fi
@@ -41,10 +42,26 @@ $prompt"
   # Continue the same conversation each cycle (long horizon); start fresh only if there is none yet.
   if [ $first -eq 0 ] || ls "$HOME/.claude/projects" >/dev/null 2>&1; then args+=(--continue); fi
   echo "$(date -u +%FT%TZ) cycle start -> $log"
-  ( cd "$REPO" && timeout "${CEO_CYCLE_TIMEOUT:-3000}" claude "${args[@]}" ) > "$log" 2>&1
-  echo "$(date -u +%FT%TZ) cycle end rc=$? $(tail -c 400 "$log" | tr '\n' ' ')"
-  first=0
   wake=""
+  ( cd "$REPO" && exec timeout "${CEO_CYCLE_TIMEOUT:-3000}" claude "${args[@]}" ) > "$log" 2>&1 &
+  pid=$!
+  started=$(date +%s)
+  # A NEW critical anomaly (e.g. the evacuation guard fired) interrupts the running cycle, even one that is handling
+  # another anomaly: the conversation continues at once with the anomaly first. High ones wait for the cycle to end.
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 10
+    [ $(( $(date +%s) - started )) -lt "${CEO_PREEMPT_MIN_S:-60}" ] && continue
+    w=$(curl -s -m 20 -X POST "${LAKE_PUBLIC_URL}/v1/ceo/wake" -H "X-API-Key: ${LAKE_INTERNAL_KEY}" \
+        -d '{"min_severity": "critical"}' 2>/dev/null | jq -c '.wake // [] | select(length > 0)' 2>/dev/null)
+    if [ -n "$w" ]; then          # marked as delivered by the server: never drop it, even if the cycle just ended
+      wake="$w"; echo "$(date -u +%FT%TZ) cycle interrupted by a critical anomaly: $(echo "$w" | cut -c1-300)"
+      kill -TERM "$pid" 2>/dev/null; break
+    fi
+  done
+  wait "$pid"; rc=$?
+  echo "$(date -u +%FT%TZ) cycle end rc=$rc $(tail -c 400 "$log" | tr '\n' ' ')"
+  first=0
+  [ -n "$wake" ] && continue      # interrupted: start the wake-up cycle now
   # Sleep until the next cycle, but check every 30 s whether the sentinel wants the CEO now.
   waited=0
   while [ "$waited" -lt "$CYCLE" ]; do

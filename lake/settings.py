@@ -62,6 +62,25 @@ REFUSE_SALES_TO = {c for c in os.environ.get("BANJOBERG_REFUSE", "co-36918,co-37
 # NEV is at most SELL_MAX_NEV_USD and it grew less than SELL_MAX_GROWTH_PER_TICK over the last 300 ticks.
 SELL_MAX_NEV_USD = float(os.environ.get("BANJOBERG_SELL_MAX_NEV", "5000000"))
 SELL_MAX_GROWTH_PER_TICK = float(os.environ.get("BANJOBERG_SELL_MAX_GROWTH", "1500"))
+# Debris watch and automatic evacuation (lake/evac.py, called by the sentinel). Lesson from geo_ring, ticks 6447-6485:
+# debris went from <1 t to 136 t, all 35 stations lost 3% health per tick, repairs were refused and by tick 6467 none
+# was above the 50% repack minimum. A 14-tick window is too short for a person or a CEO cycle, so this acts alone.
+DEBRIS_WARN_T = float(os.environ.get("DEBRIS_WARN_T", "10"))           # warning above this many tonnes at a node
+DEBRIS_HIGH_T = float(os.environ.get("DEBRIS_HIGH_T", "20"))
+DEBRIS_CRITICAL_T = float(os.environ.get("DEBRIS_CRITICAL_T", "40"))   # critical: the evacuation guard fires
+DEBRIS_DOUBLING_TICKS = int(os.environ.get("DEBRIS_DOUBLING_TICKS", "50"))   # warning if debris doubles this fast...
+DEBRIS_DOUBLING_MIN_T = float(os.environ.get("DEBRIS_DOUBLING_MIN_T", "1"))  # ...and is at least this big
+DEBRIS_FETCH_MIN_S = float(os.environ.get("DEBRIS_FETCH_MIN_S", "10"))       # catalog cache: one free fetch per scan
+WEAR_DROP_PER_TICK = float(os.environ.get("EVAC_WEAR_DROP", "0.015"))  # health lost per tick by one station...
+WEAR_STATIONS = int(os.environ.get("EVAC_WEAR_STATIONS", "3"))         # ...at this many stations at one node...
+WEAR_PULSES = int(os.environ.get("EVAC_WEAR_PULSES", "3"))             # ...for this many pulses in a row = critical
+EVAC_GUARD = os.environ.get("EVAC_GUARD", "1") != "0"                  # EVAC_GUARD=0 turns the automatic repack off
+EVAC_MIN_HEALTH = float(os.environ.get("EVAC_MIN_HEALTH", "0.52"))     # repack needs >= 50%; margin for the lag
+EVAC_BATCH_ACTIONS = 8                                                 # gateway limit per batch
+EVAC_STRATEGY = "auto-evac"
+# Labels of vehicles (not stations) the guard never packs: rockets, capsules, deep-space craft.
+EVAC_SKIP_LABELS = os.environ.get("EVAC_SKIP_LABELS", r"^(heavy|lifter|starter|capsule|deep|rocket|booster|tug|lander|ferry)")
+
 MESSAGE_MAX_CHARS = 600
 MESSAGES_PER_100_TICKS = 30                         # per sender
 STOP_TOPIC = "banjoberg-stop"                       # a company DMs us this topic to stop receiving relayed messages

@@ -55,8 +55,9 @@ def main() -> None:
         operator = Operator(pub, priv)
         threading.Thread(target=operator.run, name="operator", daemon=True).start()
     from lake.sentinel import Sentinel             # passive crisis watch: always on, no model calls
+    from lake.evac import http_catalog              # debris watch + evacuation guard (EVAC_GUARD=0 turns the guard off)
     sentinel = Sentinel(pub, priv, ledger=(lambda t, a, r, w: operator.ledger(t, a, 0, r, w, "ledger/sentinel.md"))
-                        if operator is not None else None)
+                        if operator is not None else None, gateway=operator, fetch=http_catalog)
     threading.Thread(target=sentinel.run, name="sentinel", daemon=True).start()
     srv = serve(pub, priv, col, agent=agent, ceo=ceo, operator=operator, sentinel=sentinel)
 
