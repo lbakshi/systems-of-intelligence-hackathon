@@ -211,3 +211,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 13:56 | 4186 | heavy-58 to heavy-61: 24 more beaming stations | $4,898,707 | 54 running. Beaming $10,540 to $17,840 per tick; total income $30,350 per tick at tick 4198 | Best measured return per dollar; Ken asked to keep scaling |
 | 13:59 | 4242 | heavy-62 to heavy-65: 24 more beaming stations | $4,953,402 | 78 running. Beaming $17,840 to $23,700 per tick; total income about $35,500 per tick at tick 4267 | Ken: keep scaling dollars per tick |
 | 13:59 | 4255 | Blocked Ad Astra (co-36897) from buying terminal data | $0 | Deployed, /status healthy. They had never bought | Ken's decision; they are a top-five rival |
+| 14:03 | 4359 | Repaired stations 15 times since tick 4130 | $0 | 0 refused. Worst health 91% | Debris wear |
