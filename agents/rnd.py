@@ -61,7 +61,7 @@ STATE = ROOT / ".cache" / "rnd_state.json"
 WATCHED = ("GAME_PLAN.md", "HANDOFF.md")
 SIGNAL = re.compile(r"FINDING|DECISION|LOSS|HANDOFF|CORRECTION|HELD|PROPOSAL|ALERT", re.I)
 # Server 18.3.0 serves one reference (physics, actions, flight computer, protocol); the old /docs/* pages are gone.
-SERVER_DOCS = {"reference": "/SKILL.md"}
+SERVER_DOCS = {"reference": "/SKILL.md", "schema": "/v1/schema"}   # schema: every action and its exact fields
 LOCAL_DOCS = {"game_plan": "GAME_PLAN.md", "handoff": "HANDOFF.md", "ops_readme": "ops/README.md"}
 CATALOG_SECTIONS = ("nodes", "modules", "recipes", "processes", "space_catalog", "spot_prices_earth",
                     "spot_prices_by_hub", "earth_spaceports", "active_shocks", "economy")
