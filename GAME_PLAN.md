@@ -9,7 +9,7 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 > **How to win:** turn cash above the $10M floor into stations at `geo_ring` and `eml4_shipyard`, one batch after another, as early as possible. Each needs to earn back its cost well before tick 9,000.
 > 1. **In flight now:** `heavy-210` (3 compute stations to EML4, including a repair station, first burn tick 5424 or later) and `heavy-141` (4 beaming stations and repair station `compute-92f` to GEO, burn at tick 5497). Check that both arrived and are running before buying the same thing again. If the Mac went to sleep mid-flight, finish them from `leo_return`.
 > 2. **Next GEO burns from `leo_return`:** 5497, 5518, 5565 and 5616, each under 5.3 km/s.
-> 3. **Ryugu:** `mine-41`, `deep-41` and `capsule-41a` landed at tick 5217 and are running. Nothing has been mined or sold yet. Confirm ore first, then use or sell the `refined_rare`.
+> 3. **Ryugu:** `mine-41`, `deep-41` and `capsule-41a` landed at tick 5217 and are running. The mine works: by about tick 5338 it held 31 t of `refined_rare` and 48 t of `rare_earths`. Nothing has been sold yet. Price getting it home, and check whether contract `wave_rfp_4800` (about $790k for 10 t of `refined_rare` by tick 8400) is still open.
 >
 > **What destroyed `leo_return`, so it isn't repeated:**
 > - **Never park stations there.** Debris is about 147 t and wears craft 1 to 2% per tick. Use it only to refuel and pass through.
