@@ -77,6 +77,8 @@ SQL is DuckDB. One `SELECT` per call, at most 5,000 rows and 10 seconds. JSON co
 | `flights` | one row per flight: `outcome`, `apoapsis_km`, `periapsis_km`, `delta_v_ms`, `propellant_used_t`, `peak_q_pa` |
 | `finance` | per tick: `cash`, `compute_revenue_usd`, `cash_delta`, `compute_revenue_delta`, `assemblies` |
 | `events` | faults, anomalies, arrivals, conjunctions |
+| `assembly_health` | one row per owned assembly per telemetry pulse (same samples as `finance`): `tick, assembly_id, label, kind, node, health_pct, bus_temp_k, status`. `kind` is read from the label (`launch_vehicle`, `compute`, `tug`, `probe`, `capsule`, `relay`, `mining`, `shipyard`, `other`); `health_pct` is NULL on low-rate/blackout links |
+| `assembly_lifetimes` | one row per assembly ever seen: `first_seen_tick, last_seen_tick, lifetime_ticks, samples, last_health_pct, min_health_pct, max_bus_temp_k, end_cause` (`active`, `scrapped`, `destroyed`, or `gone` when it vanished with no evidence) |
 | `own_score` | our leaderboard row over time, including `dsn_downlink_cost` |
 | `decisions`, `decision_outcomes`, `decision_trace` | lineage (below) |
 | `alerts` | sales, contract proposals, signups, intel received |
@@ -113,6 +115,10 @@ SELECT tick, round(compute_revenue_delta) per_tick FROM finance WHERE tick IN ((
 
 -- (private) What we are paying in metered telemetry pulls
 SELECT tick, dsn_downlink_cost FROM own_score ORDER BY tick DESC LIMIT 5;
+
+-- (private) Lifetime and degradation by assembly type, for risk-adjusted payback
+SELECT kind, end_cause, count(*) n, avg(lifetime_ticks) avg_life, avg((100 - min_health_pct) / nullif(lifetime_ticks, 0)) health_loss_per_tick
+FROM assembly_lifetimes GROUP BY ALL ORDER BY kind, end_cause;
 ```
 
 **Use the terminal instead of `/v1/company/telemetry`.** That endpoint is metered ($150 to $25,000 per excess pull) and has already cost us tens of thousands. Current state is in the latest `telemetry_pulse` in `company_packets`; history is in the views above. Reading the terminal costs nothing in-game.

@@ -92,6 +92,8 @@ PRIVATE (db="private", our company only):
   receipts(tick, ok, summary, created_id, cost_usd), flights(tick, label, outcome, apoapsis_km, periapsis_km, ...),
   finance(tick, cash, compute_revenue_usd, cash_delta, compute_revenue_delta, assemblies), events, own_score,
   decisions / decision_outcomes (what we decided and what came of it), company_packets(kind, tick, data JSON)
+  assembly_health(tick, assembly_id, label, kind, node, health_pct, bus_temp_k, status) per pulse,
+  assembly_lifetimes(assembly_id, kind, first_seen_tick, last_seen_tick, lifetime_ticks, min_health_pct, end_cause)
 Use information_schema.columns or `SELECT * FROM t LIMIT 3` if unsure of a column."""
 
 CEO_SYSTEM = f"""You are the CEO agent of Banjo Aeronautics (company {settings.OUR_COMPANY_ID}) in Space Race, a \

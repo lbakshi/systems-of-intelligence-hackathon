@@ -8,7 +8,8 @@ Three layers, all in the private store and all queryable with SQL:
                      so a kit can be followed to the assembly it became, the rocket that flew it,
                      the orbit that flight reached and the money each step cost.
 
-Views and macros (see LINEAGE_SCHEMA): receipts, flights, finance, events, entity_mentions,
+Views and macros (see LINEAGE_SCHEMA): receipts, flights, finance, events, assembly_health,
+assembly_lifetimes, entity_mentions,
 entity_edges, lineage_of(id), trace(id), decision_trace, decision_outcomes, decision_lineage(id).
 """
 from __future__ import annotations
@@ -86,6 +87,68 @@ CREATE OR REPLACE VIEW events AS
   SELECT stream_epoch, seq, tick, data->>'severity' AS severity, data->>'category' AS category,
          data->>'message' AS message
   FROM company_packets WHERE kind = 'event';
+
+-- One row per owned assembly per telemetry pulse (same samples as `finance`). The pulse has no
+-- assembly type, so `kind` is an explicit field if the server ever sends one, else read from the
+-- label/blueprint (our naming: heavy-N, compute-N, tug-N, probe-N, Return-Capsule-A, ...).
+-- health_pct is NULL on low-rate or blackout links, which only report a bucket or status.
+CREATE OR REPLACE VIEW assembly_health AS
+  WITH pulses AS (
+    SELECT tick, data FROM company_packets WHERE kind = 'telemetry_pulse'
+    QUALIFY row_number() OVER (PARTITION BY tick ORDER BY stream_epoch DESC, seq DESC) = 1
+  ), a AS (
+    SELECT tick, unnest(CAST(COALESCE(data->'assemblies', '[]') AS JSON[])) AS j FROM pulses
+  ), t AS (
+    SELECT tick, j, j->>'assembly_id' AS assembly_id, j->>'label' AS label,
+           lower(concat_ws(' ', j->>'label', j->>'blueprint_id')) AS name FROM a
+  )
+  SELECT tick, assembly_id, label,
+         COALESCE(j->>'kind', j->>'assembly_kind',
+           CASE WHEN regexp_matches(name, 'compute|cluster|processor') THEN 'compute'
+                WHEN regexp_matches(name, 'heavy|lifter|launcher|booster|rocket') THEN 'launch_vehicle'
+                WHEN regexp_matches(name, 'capsule|reentry') THEN 'capsule'
+                WHEN regexp_matches(name, 'tug') THEN 'tug'
+                WHEN regexp_matches(name, 'probe|scout') THEN 'probe'
+                WHEN regexp_matches(name, 'relay') THEN 'relay'
+                WHEN regexp_matches(name, 'mine|miner|rig|drill') THEN 'mining'
+                WHEN regexp_matches(name, 'shipyard') THEN 'shipyard'
+                ELSE 'other' END) AS kind,
+         j->>'node_id' AS node,
+         round(TRY_CAST(j->>'health' AS DOUBLE) * 100, 2) AS health_pct,
+         TRY_CAST(j->>'bus_temp_k' AS DOUBLE) AS bus_temp_k,
+         CASE WHEN j->>'status' IS NOT NULL THEN j->>'status'
+              WHEN TRY_CAST(j->>'alive' AS BOOLEAN) = false THEN 'dead'
+              WHEN TRY_CAST(j->>'in_transit' AS BOOLEAN) THEN 'in_transit'
+              WHEN TRY_CAST(j->>'has_fault' AS BOOLEAN) OR TRY_CAST(j->>'fault_flag' AS BOOLEAN) THEN 'fault'
+              ELSE COALESCE(j->>'health_bucket', 'nominal') END AS status
+  FROM t WHERE assembly_id IS NOT NULL;
+
+-- One row per assembly ever seen: first/last sampled tick and how it ended.
+-- end_cause: active (in the latest pulse), scrapped (a successful scrap receipt names it),
+-- destroyed (last health <= 5%, a RUD/destroyed event or flight names it), else gone (vanished
+-- with no evidence, e.g. docked into another assembly or a stream gap).
+CREATE OR REPLACE VIEW assembly_lifetimes AS
+  WITH s AS (
+    SELECT assembly_id, arg_max(label, tick) AS label, arg_max(kind, tick) AS kind,
+           min(tick) AS first_seen_tick, max(tick) AS last_seen_tick, count(*) AS samples,
+           arg_max(node, tick) AS last_node, arg_max(health_pct, tick) AS last_health_pct,
+           min(health_pct) AS min_health_pct, max(bus_temp_k) AS max_bus_temp_k
+    FROM assembly_health GROUP BY assembly_id
+  ), latest AS (SELECT max(tick) AS t FROM company_packets WHERE kind = 'telemetry_pulse')
+  SELECT s.*, s.last_seen_tick - s.first_seen_tick AS lifetime_ticks,
+    CASE WHEN s.last_seen_tick >= latest.t THEN 'active'
+         WHEN EXISTS (SELECT 1 FROM receipts r WHERE r.ok AND regexp_matches(lower(r.summary), '^scrapped')
+                      AND r.tick >= s.first_seen_tick
+                      AND (contains(r.summary, s.assembly_id)
+                           OR (s.label IS NOT NULL AND contains(r.summary, '''' || s.label || '''')))) THEN 'scrapped'
+         WHEN s.last_health_pct <= 5
+           OR EXISTS (SELECT 1 FROM events e WHERE e.tick >= s.first_seen_tick AND contains(e.message, s.assembly_id)
+                      AND (lower(e.category) IN ('rud', 'destroyed')
+                           OR regexp_matches(lower(e.message), 'rud\b|destroyed|disintegrat|breakup|crashed')))
+           OR EXISTS (SELECT 1 FROM flights f WHERE f.assembly_id = s.assembly_id
+                      AND regexp_matches(lower(f.outcome), 'rud|destroy|crash|lost')) THEN 'destroyed'
+         ELSE 'gone' END AS end_cause
+  FROM s, latest;
 
 -- Every game id mentioned by a receipt, flight or event.
 CREATE OR REPLACE VIEW entity_mentions AS
