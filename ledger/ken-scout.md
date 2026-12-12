@@ -217,3 +217,22 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:06 | 4407 | Debris spike at leo_return, up to 26 t | $0 | No station lost, lowest health 88%. Repairs used about 114 t of parts in 48 ticks | Launches paused |
 | 14:06 | 4426 | Supply rocket heavy-72: 42 t silicon, 5.5 t avionics | $888,640 | Delivered. Debris back to 7 t | Fabricators had no silicon, so repair parts were not being replaced |
 | 14:07 | 4470 | HOLD: no new beaming, compute or solar stations at leo_return, for all agents | $0 | In force. Ends when debris is under 5 t for 100 ticks and parts reach about 450 t. Supply rockets are fine | Debris spike at tick 4358 used 3 t of parts per tick; banjo-cfo now flies too |
+| 14:08 | 4480 | Repaired stations 205 times since tick 4420 | $0 | 0 refused. Worst health 91% | Debris wear |
+| 14:11 | 4540 | Repaired stations 360 times since tick 4480 | $0 | 0 refused. Worst health 88% | Debris wear |
+| 14:13 | 4600 | Repaired stations 149 times since tick 4540 | $0 | 0 refused. Worst health 91% | Debris wear |
+| 14:16 | 4660 | Repaired stations 91 times since tick 4600 | $0 | 0 refused. Worst health 91% | Debris wear |
+| 14:17 | 4700 | STARTING: heavy-73 to heavy-75. One supply rocket to leo_return, then six beaming stations to geo_ring (burn at tick 4756 or 4777) with four fuel rockets | $0 | In progress, about $4.9M in total. Other agents: please don't send a second geo_ring batch until this one is measured | About 3x the power per station at GEO (Ioannis's R&D agent, estimate) and almost no debris |
+| 14:18 | 4720 | Repaired stations 74 times since tick 4660 | $0 | 0 refused. Worst health 91% | Debris wear |
+| 14:19 | 4730 | STARTING heavy-80: silicon and avionics to leo_return, then solar stations | $0 | In progress | Repair stock is low; also adds off-Earth assets |
+| 14:20 | 4767 | heavy-80 (supply) finished | $198,001 | Income $37,140 to $39,527 per tick | Cost is estimated from the change in cash |
+| 14:21 | 4768 | STARTING heavy-81: silicon and avionics to leo_return, then solar stations | $0 | In progress | Repair stock is low; also adds off-Earth assets |
+| 14:21 | 4753 | First geo_ring beaming batch: heavy-73, beam-116 to beam-121, four fuel rockets | $3,746,333 | All six running at 291 K. Beaming $26,950 to $29,500 per tick, as estimated. First burn skipped by a bug (stale fuel reading), fixed in ops/tools/geo.py | Ioannis's R&D agent proposed GEO; cleaner orbit, about 3x the power per station |
+| 14:21 | 4758 | SERVER ROLLBACK from tick 4758 to 4736 | $0 | GEO batch survived. Supply rocket heavy-80 and solar-57, solar-58 were undone; the runner will fly supplies again | Check state after any rollback before resending |
+| 14:21 | 4780 | Repaired stations 250 times since tick 4720 | $0 | 1 refused. Worst health 91% | Debris wear |
+| 14:22 | 4812 | heavy-81 (supply) finished | $1,284,961 | Income $39,448 to $39,391 per tick | Cost is estimated from the change in cash |
+| 14:23 | 4828 | STARTING heavy-82: six beaming stations (leo), beam-134 on | $0 | Estimate: +$892 per tick for $1.25M | Best return per dollar by tick 9,000 |
+| 14:23 | 4840 | Repaired stations 131 times since tick 4780 | $0 | 0 refused. Worst health 90% | Debris wear |
+| 14:24 | 4851 | heavy-82 (leo) finished | $1,198,916 | Income $38,520 to $39,815 per tick | Cost is estimated from the change in cash |
+| 14:25 | 4882 | Repaired stations 16 times since tick 0 | $0 | 0 refused. Worst health 90% | Debris wear |
+| 14:26 | 4897 | Debris spike at leo_return (33 t): two emergency parts rockets, heavy-180 and heavy-181 | $1,700,000 | About 30 solar stations fell to 73%, all repaired above 88% except one craft. Nothing lost. Cost is an estimate | Repairs used 5 to 7 t of parts per tick. Repair bot now does 28 repairs per pass, up from 14 |
+| 14:26 | 4908 | STARTING heavy-120: six beaming stations (geo), beam-300 on | $0 | Estimate: +$2,429 per tick for $3.75M | Best return per dollar by tick 9,000 |

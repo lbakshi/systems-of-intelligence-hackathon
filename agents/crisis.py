@@ -54,6 +54,10 @@ DEBRIS_T = float(E("CRISIS_DEBRIS_T", "8"))              # and doubled inside th
 DEBRIS_SEVERE_T = float(E("CRISIS_DEBRIS_SEVERE_T", "40"))
 ROUTINE_ORDER = re.compile(E("CRISIS_ROUTINE_ORDER", r"robotic repair"), re.I)   # every other order is reported
 RIVAL_SHARE = float(E("CRISIS_RIVAL_SHARE", "0.7"))      # second place at 70% of our NEV
+TAKEOVER_WINDOW_TICKS = int(E("CRISIS_TAKEOVER_WINDOW_TICKS", "100"))   # growth rates are measured over this
+TAKEOVER_SOON_TICKS = int(E("CRISIS_TAKEOVER_SOON_TICKS", "600"))       # critical when a rival passes us this soon
+JUMP_USD = float(E("CRISIS_JUMP_USD", "3000000"))        # a rival gaining this much between two checks
+MATCH_END_TICK = 10080
 ENDGAME_TICK = int(E("CRISIS_ENDGAME_TICK", "9500"))
 LLM_MAX_CALLS = int(E("CRISIS_LLM_MAX_CALLS", "25"))
 LLM_MIN_GAP_TICKS = int(E("CRISIS_LLM_MIN_GAP_TICKS", "60"))
@@ -155,6 +159,7 @@ def evaluate(hist: list[dict]) -> list[tuple[str, str, str]]:
                 "last check. Repairs there use parts and avionics fast; check both stocks.")
     if now["shocks"] and (not prev or now["shocks"] != prev["shocks"]):
         add(WARN, "shock", f"Active shock: {'; '.join(now['shocks'])[:240]}")
+    out.extend(takeover(hist))
     if now["rank"] and now["rank"] > 1 and (not prev or prev["rank"] == 1):
         add(CRIT, "lead_lost", f"We dropped to rank {now['rank']}.")
     elif now["rival_nev"] >= RIVAL_SHARE * now["nev"] > 0:
@@ -164,6 +169,39 @@ def evaluate(hist: list[dict]) -> list[tuple[str, str, str]]:
     if now["tick"] >= ENDGAME_TICK:
         add(WARN, "endgame", f"{10080 - now['tick']} ticks left. Buy nothing that cannot pay back"
             + (f", and repay ${now['debt']:,.0f} debt." if now["debt"] > 0 else "."))
+    return out
+
+
+def takeover(hist: list[dict]) -> list[tuple[str, str, str]]:
+    """Who is on course to pass us, and who just jumped. Rates come from our own samples of the leaderboard."""
+    now, out = hist[-1], []
+    board = now.get("board") or {}
+    if len(hist) > 1:
+        before = hist[-2].get("board") or {}
+        for cid, (name, nev) in board.items():
+            if cid in before and nev - before[cid][1] >= JUMP_USD:
+                out.append((WARN, f"jump_{cid}", f"{name} gained ${nev - before[cid][1]:,.0f} in {now['tick'] - hist[-2]['tick']} ticks, "
+                            f"to ${nev:,.0f}. A jump that size is a payout, not income; check whether a new company was drained."))
+    old = [h for h in hist if now["tick"] - h["tick"] >= TAKEOVER_WINDOW_TICKS and h.get("board")]
+    if not old:
+        return out
+    ref = old[-1]
+    dt = now["tick"] - ref["tick"]
+    our_rate = (now["nev"] - ref["nev"]) / dt
+    soonest = None
+    for cid, (name, nev) in board.items():
+        if cid not in ref["board"] or nev >= now["nev"]:
+            continue
+        rate = (nev - ref["board"][cid][1]) / dt
+        if rate > our_rate:
+            at = now["tick"] + (now["nev"] - nev) / (rate - our_rate)
+            if at < MATCH_END_TICK and (soonest is None or at < soonest[0]):
+                soonest = (at, name, rate, nev)
+    if soonest:
+        at, name, rate, nev = soonest
+        sev = CRIT if at - now["tick"] <= TAKEOVER_SOON_TICKS else WARN
+        out.append((sev, "takeover", f"{name} (${nev:,.0f}) is gaining ${rate:,.0f} per tick against our ${our_rate:,.0f} and "
+                    f"passes us near tick {at:,.0f}, {at - now['tick']:,.0f} ticks from now, if both rates hold."))
     return out
 
 
@@ -228,6 +266,8 @@ class Watch:
             "shocks": [str(x.get("name") or x.get("kind") or x.get("id") or x)[:80] if isinstance(x, dict) else str(x)[:80]
                        for x in cat.get("active_shocks", [])],
             "rank": rank, "rival": rival.get("name", "?"), "rival_nev": rival.get("net_economic_value", 0.0),
+            "board": {r["score"]["company_id"]: (r["score"].get("name", "?"), r["score"].get("net_economic_value", 0.0))
+                      for r in rows[:15] if r["score"].get("company_id") != COMPANY},
         }
 
 

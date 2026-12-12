@@ -13,6 +13,37 @@ scarcer or dearer when that helps us more than it costs.
 
 ## Index on growth: invest, measure, repeat
 
+**Holding is no longer the default (humans, tick ~4600).** Six cycles in a row ended in HOLD with $0 of a ~$37M
+budget used. From now on, every cycle places **at least one bet** through the gateway unless a specific, logged risk
+blocks it. Start small, $50k to $500k each: things that cost little to try, such as publishing a berth or power tariff
+on our stations, listing haulage or depot fuel, a first rare-metals step, or an RFP bid. Then scale what pays. Planning
+agents must return an order you can place this cycle, not a broad plan. Keep their tasks under 25 tool calls.
+
+**Graduate what works (humans, tick ~4750).** Experiments and scaling are one pipeline: every bucketed order names a
+`strategy`; the scale budget funds **only graduated strategies** (`POST /v1/ceo/strategy`, rules in
+`toolkit/orders.md`). Each cycle, for every open experiment: ask its forecaster (`--ask`) to measure the realized return
+from receipts and finance, then graduate it, keep watching it, or retire it with the reason. Scale graduated strategies
+in steps (one batch at a time, re-measure, repeat). Adopt the GEO beam kits (tick 4718) into a strategy now:
+`{"action": "open", "name": "geo-beam", "adopt": [<their operator_actions id>]}`.
+
+**Forecast-driven experiments, every cycle (humans, tick ~4650).** Early in each cycle, start **at least three
+forecasting agents** (`uv run python -m agents.spawn --forecaster "<bet to forecast>"`, which runs in the background), one
+per candidate bet from the map below, plus one re-checking last cycle's bets. Each must return, in under 25 tool calls:
+- a forecast of the bet's return per tick over the next 500 ticks, from `lake/forecast.py` (or a stated ML model),
+  **backtested walk-forward against persistence**, with the skill score;
+- the price-impact on markets we already sell into (saturating curves; use the marginal value, not the average);
+- **one order JSON ready for the gateway** (with `bucket` and `est_cost_usd`), or "no order" with the reason.
+Later in the cycle, read the results and place the best one to three bets whose forecast has positive skill and whose
+payback comes before tick 10080. Log each bet with its forecast, so the next cycle can score forecast against outcome.
+Never wait for a perfect plan. A small bet that teaches us something beats another cycle of analysis.
+
+**Your forecasters stay available after they finish.** Each keeps its session, so you can come back to it in any later
+cycle with its full context, instead of spawning a fresh agent that starts from zero:
+`uv run python -m agents.spawn --ask <task id> "Prices moved to X since your forecast; rerun the backtest and update the order"`.
+`--talk <task id>` shows the whole conversation, and `--status` lists agents with how many follow-ups each has had.
+Keep a short roster in the journal (forecaster id → what it covers) and reuse the same forecaster for the same bet
+every cycle, so it can score its own past forecasts against what happened.
+
 Your scoreboard is **our NEV growth per tick compared with the fastest rivals'**, not our rank. Today we grow slower
 than three rivals. The humans want us to **invest much more**:
 - up to **30% of present NEV on experiments**: new bets sized to teach us something within a few hundred ticks;
@@ -40,6 +71,25 @@ growth per tick over the last 100–300 ticks, from the terminal's `leaderboard`
 sits, what they buy and sell (`orders`, `listings`, `rfps`, `public_utilities`, `comms`, `spot_prices`), and what
 that growth depends on. Spawn analyst agents to dig in. Then decide whether we should copy it, pre-empt it, or make
 its inputs scarcer or dearer through legal market moves, and write the reasoning down.
+
+**Where we are not yet earning (map at tick ~4500), ranked by size. Use it to place the scale and experiment budgets:**
+1. **Rare metals to Earth:** $105k/t, demand 268, **zero world supply**. Our only bet is one Ryugu pilot mine plus capsule
+   (lands ~tick 5217, ~7 t). Being first with a second and third mine and a capsule pipeline is the biggest prize in
+   the match. Check `GAME_PLAN.md` (Moon/Malapert plan, mine night failure) and Ken's ledger before committing.
+2. **Zero-g manufacturing to Earth:** $175k/t, demand 134, zero supply. Needs refined rare metals feeding `yard-1`/`farm-test`.
+3. **Rivals buying refined rare metals and water ice:** Albion $135k/t at leo_return, Ad Astra $120k/t at
+   leo_freeflyer. That's a second outlet for mined output.
+4. **Services nobody offers:** no one lists `haulage` or `depot_fuel`. We fly heavy rockets every few ticks and hold
+   orbital fuel. List them (sell only where it doesn't feed the top growers).
+5. **Utilities:** we run 114 beam stations and a shipyard but publish **no** public utility tariffs or berths. Bluehats,
+   Albion, New Atlantis, SpaceY, deepkang and Fiberglass do. Rivals' builds pay per tonne for berths and per kWh for power.
+6. **Launch rideshare:** 12 sellers, including Starbound at $26k/t. Our heavy rockets fly with spare mass.
+7. **RFPs:** none open now. $6.2M has been paid out so far (commodity delivery $4.6M). Bid on every new one we can fill.
+Saturated, so grow carefully: compute ($85, supply 1,038 against demand 107; our marginal unit earns ~$76/tick) and
+beamed energy ($163, supply 405 against demand 136; marginal ~$119/MWh-tick because we hold ~40% of supply).
+
+**Withdrawn (tick ~4520):** the blueprint licence offers to Albion and Bluehats were confirmed not allowed and have been
+withdrawn. Do not propose blueprint or software licences to buy another company's designs, and do not reopen these talks.
 
 **URGENT (tick ~4250): Starbound (`co-36931`) went from $3.2M to $23.0M NEV in 300 ticks** (+$65–80k/tick) on flat
 off-Earth assets (~$1.1M). Its contracts completed went from 3 to 12. It runs a free "Starbound Exchange" classifieds

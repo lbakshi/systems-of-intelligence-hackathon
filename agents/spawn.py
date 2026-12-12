@@ -11,6 +11,9 @@ commands, `curl`, `git`, `gh pr`, and file edits only for code tasks.
     python -m agents.spawn "Add a volatility view" --use terminal,github --code --background   # returns a task id
     python -m agents.spawn --status            # running and recent tasks
     python -m agents.spawn --result <task id>  # a finished task's report
+    python -m agents.spawn --forecaster "Forecast X; return a backtested forecast and one order"   # forecasting agent
+    python -m agents.spawn --ask <task id> "What if the compute price falls to $60?"   # talk to it again later
+    python -m agents.spawn --talk <task id>    # the whole conversation with that agent
 
 Every task is recorded in the terminal's `decisions` (actor `agent:<id>`) with its report, so it can be watched with
 `lake.cli --private "SELECT * FROM decisions WHERE actor LIKE 'agent:%' ORDER BY id DESC"`.
@@ -33,6 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TOOLKIT = ROOT / "toolkit"
 HOME = Path(os.environ.get("CEO_DATA_DIR", "/data/ceo"))
 TASKS = HOME / "tasks"
+SESSIONS = HOME / "agent-sessions"       # Claude Code config dir for spawned agents: their sessions persist here
 WORKTREES = Path(os.environ.get("CEO_WORKTREE_DIR", "/work/wt"))
 MAX_AGENTS = int(os.environ.get("CEO_MAX_AGENTS", "4"))
 DEFAULT_MODEL = os.environ.get("CEO_AGENT_MODEL", "claude-opus-5-5")
@@ -66,6 +70,8 @@ def record(actor: str, decision: str, rationale: str) -> None:
 
 def ledger(action: str, result: str, why: str, cost: float = 0.0) -> None:
     """Every agent task goes in ledger/ceo-agents.md (start and finish), so the whole team sees what's running."""
+    if os.environ.get("SPAWN_NO_LEDGER"):            # local tests only
+        return
     repo = Path(os.environ.get("CEO_REPO", ROOT))
     tick = 0
     try:
@@ -133,7 +139,7 @@ def start_job() -> str:
     return (r.json() or {}).get("name", "")
 
 
-def claim() -> str | None:
+def claim() -> str | None:  # noqa: D401  (an ask.md next to the marker means: resume and ask)
     """Atomically claim the oldest queued task (rename of its marker file; only one claimant wins)."""
     for d in sorted(TASKS.glob("t-*")):
         q = d / "queued"
@@ -157,7 +163,7 @@ def compose(use: list[str]) -> str:
     return "\n\n".join(parts)
 
 
-def create(task: str, use: list[str], model: str, code: bool, max_turns: int, timeout: int) -> str:
+def create(task: str, use: list[str], model: str, code: bool, max_turns: int, timeout: int, role: str | None = None) -> str:
     if len(running()) >= MAX_AGENTS:
         raise SystemExit(f"{MAX_AGENTS} agents already running ({', '.join(running())}); wait for one to finish")
     tid = "t-" + time.strftime("%m%d-%H%M%S", time.gmtime()) + "-" + secrets.token_hex(2)
@@ -166,30 +172,45 @@ def create(task: str, use: list[str], model: str, code: bool, max_turns: int, ti
     (d / "task.md").write_text(task)
     (d / "prompt.md").write_text(compose(use) + f"\n\nYour agent id is `agent:{tid}`.\n")
     save(tid, {"id": tid, "task": task, "use": use, "model": model, "code": code, "max_turns": max_turns,
-               "timeout": timeout, "status": "created", "created": time.time()})
+               "timeout": timeout, "status": "created", "created": time.time(), "role": role})
     return tid
 
 
-def run(tid: str) -> dict:
+def run(tid: str, question: str | None = None) -> dict:
+    """Run a task, or (with `question`) resume the agent's own session and ask it a follow-up."""
     m, d = meta(tid), TASKS / tid
     repo = Path(os.environ.get("CEO_REPO", ROOT))
     cwd = repo
-    if m["code"]:
+    if m["code"]:                                    # same path every time, so the session resumes in place
         cwd = WORKTREES / tid
         subprocess.run(["git", "-C", str(repo), "fetch", "-q", "origin"], check=False)
-        subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", str(cwd), "-b", f"ceo/{tid}", "origin/main"], check=True)
-        subprocess.run(["uv", "sync", "-q", "--group", "dev"], cwd=cwd, check=False)
+        if not cwd.exists():
+            base = ["-b", f"ceo/{tid}", "origin/main"] if not question else ["--detach", "origin/main"]
+            subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", str(cwd), *base], check=True)
+            subprocess.run(["uv", "sync", "-q", "--group", "dev"], cwd=cwd, check=False)
+    turn = len(m.get("turns", [])) + 1
     m.update(status="running", pid=os.getpid(), host=HOST, started=time.time(), cwd=str(cwd))
     save(tid, m)
-    record(f"agent:{tid}", f"spawned: {m['task'][:400]}", f"toolkits: {', '.join(['rules'] + m['use'])}; model {m['model']}; code={m['code']}")
-    ledger(f"agent {tid} started: {m['task'][:240]}", "running", f"spawned by the CEO; toolkits {', '.join(m['use'])}")
-    cmd = ["claude", "-p", m["task"], "--model", m["model"], "--append-system-prompt-file", str(d / "prompt.md"),
+    if question:
+        record(f"agent:{tid}", f"asked (turn {turn}): {question[:400]}", "follow-up on the agent's own session")
+        ledger(f"agent {tid} asked follow-up {turn}: {question[:220]}", "running", "CEO follow-up to a live agent")
+    else:
+        record(f"agent:{tid}", f"spawned: {m['task'][:400]}", f"toolkits: {', '.join(['rules'] + m['use'])}; model {m['model']}; code={m['code']}")
+        role = f" ({m['role']})" if m.get("role") else ""
+        ledger(f"agent {tid} started{role}: {m['task'][:240]}", "running",
+               f"spawned by the CEO; toolkits {', '.join(m['use'])}")
+    cmd = ["claude", "-p", question or m["task"], "--model", m["model"], "--append-system-prompt-file", str(d / "prompt.md"),
            "--allowedTools", ",".join(CODE_TOOLS if m["code"] else READ_TOOLS),
            "--max-turns", str(m["max_turns"]), "--output-format", "json"]
+    if question:
+        if not m.get("session_id"):
+            raise SystemExit(f"{tid} has no saved session to resume")
+        cmd += ["--resume", m["session_id"]]
     cmd += ["--add-dir", str(HOME)]                    # task files and the CEO's journal are readable
     if MCP_CONFIG and Path(MCP_CONFIG).exists():
         cmd += ["--mcp-config", MCP_CONFIG, "--strict-mcp-config"]
-    env = dict(os.environ, BANJO_AGENT_ID=f"agent:{tid}")
+    # Sessions live on the shared drive, so any later container can resume this agent with its full context.
+    env = dict(os.environ, BANJO_AGENT_ID=f"agent:{tid}", CLAUDE_CONFIG_DIR=str(SESSIONS))
     try:
         p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=m["timeout"])
         (d / "output.json").write_text(p.stdout)
@@ -197,21 +218,29 @@ def run(tid: str) -> dict:
         try:
             out = json.loads(p.stdout)
             report = out.get("result") or ""
-            m.update(cost_usd=out.get("total_cost_usd"), turns=out.get("num_turns"), is_error=out.get("is_error"))
+            cost = float(out.get("total_cost_usd") or 0)
+            m.update(session_id=out.get("session_id") or m.get("session_id"), is_error=out.get("is_error"),
+                     cost_usd=float(m.get("cost_usd") or 0) + cost, num_turns=out.get("num_turns"))
         except json.JSONDecodeError:
             report = p.stdout[-4000:] or p.stderr[-2000:]
         m["status"] = "done" if p.returncode == 0 else f"failed (exit {p.returncode})"
     except subprocess.TimeoutExpired:
         report, m["status"] = "", f"timed out after {m['timeout']} s"
     (d / "result.md").write_text(report)
+    with open(d / "conversation.md", "a") as f:
+        f.write(f"\n## {'Q' + str(turn) if question else 'Task'} ({time.strftime('%H:%M:%S', time.gmtime())} UTC)\n\n"
+                f"{question or m['task']}\n\n## {'A' + str(turn) if question else 'Report'}\n\n{report or '(no report)'}\n")
+    if question:
+        m.setdefault("turns", []).append({"q": question[:500], "status": m["status"], "at": time.time()})
     m["finished"] = time.time()
     if m["code"]:                                    # tear down: the branch survives on GitHub if the agent pushed it
         subprocess.run(["git", "-C", str(repo), "worktree", "remove", "--force", str(cwd)], check=False)
         shutil.rmtree(cwd, ignore_errors=True)
     save(tid, m)
-    record(f"agent:{tid}", f"{m['status']}: {m['task'][:300]}", report[:3800] or "(no report)")
-    ledger(f"agent {tid} {m['status']}: {m['task'][:200]}", (report or "(no report)").replace("\n", " ")[:380],
-           f"CEO task (model cost ${float(m.get('cost_usd') or 0):.2f}, no match cash); report: agents.spawn --result {tid}")
+    what = f"follow-up {turn}" if question else m["task"][:200]
+    record(f"agent:{tid}", f"{m['status']}: {what[:300]}", report[:3800] or "(no report)")
+    ledger(f"agent {tid} {m['status']}: {what}", (report or "(no report)").replace("\n", " ")[:380],
+           f"CEO task (model cost so far ${float(m.get('cost_usd') or 0):.2f}, no match cash); talk to it: agents.spawn --ask {tid} \"...\"")
     return m
 
 
@@ -227,6 +256,10 @@ def main(argv: list[str]) -> None:
     ap.add_argument("--status", action="store_true")
     ap.add_argument("--result")
     ap.add_argument("--kill")
+    ap.add_argument("--ask", metavar="TASK_ID", help="ask a finished agent a follow-up; the question is the positional text")
+    ap.add_argument("--forecaster", action="store_true",
+                    help="preset for a forecasting agent: terminal, forecasting, orders and game toolkits, 30 turns, background")
+    ap.add_argument("--talk", metavar="TASK_ID", help="print an agent's whole conversation so far")
     ap.add_argument("--run", help=argparse.SUPPRESS)
     ap.add_argument("--run-next", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
@@ -238,14 +271,51 @@ def main(argv: list[str]) -> None:
         tid = claim()
         print(f"claimed {tid}" if tid else "no queued task")
         if tid:
-            run(tid)
+            q = TASKS / tid / "ask.md"
+            question = q.read_text() if q.exists() else None
+            q.unlink(missing_ok=True)
+            run(tid, question)
         return
+    if a.talk:
+        f = TASKS / a.talk / "conversation.md"
+        print(f.read_text() if f.exists() else f"no conversation for {a.talk}")
+        return
+    if a.ask:
+        tid, m = a.ask, meta(a.ask)
+        if not m:
+            raise SystemExit(f"unknown agent {tid}")
+        if not a.task:
+            ap.error("--ask needs the question as text")
+        if live(m):
+            raise SystemExit(f"{tid} is still working; ask when it has finished (agents.spawn --status)")
+        if not m.get("session_id"):
+            raise SystemExit(f"{tid} has no saved session (it ran before sessions were kept); spawn a new agent")
+        if JOB:
+            (TASKS / tid / "ask.md").write_text(a.task)
+            (TASKS / tid / "queued").touch()
+            m.update(status="queued", created=time.time(), execution=start_job())
+            save(tid, m)
+            if a.background:
+                print(tid)
+                return
+            while meta(tid).get("status") in ("queued", "running") and live(meta(tid)):
+                time.sleep(15)
+            print(f"[{tid} {meta(tid).get('status')}]\n" + (TASKS / tid / "result.md").read_text())
+            return
+        m2 = run(tid, a.task)
+        print(f"[{tid} {m2['status']}]\n" + (TASKS / tid / "result.md").read_text())
+        return
+    if a.forecaster:
+        a.use = ",".join(dict.fromkeys(["terminal", "forecasting", "orders", "game"] + [u for u in a.use.split(",") if u]))
+        a.max_turns = min(a.max_turns, 30)
+        a.background = True
     if a.status:
         for d in sorted(TASKS.glob("t-*"))[-20:]:
             m = meta(d.name)
             st = m.get("status") if m.get("status") not in ("running", "queued") or live(m) else "died"
             took = f"{(m.get('finished', time.time()) - m.get('started', time.time())):.0f}s" if m.get("started") else ""
-            print(f"{d.name}  {st:<22} {took:>6}  ${m.get('cost_usd') or 0:<6.2f} {m.get('task', '')[:90]}")
+            talk = f"{len(m.get('turns', []))}q" if m.get("session_id") else "  "
+            print(f"{d.name}  {(m.get('role') or ''):<10} {st:<22} {took:>6}  ${m.get('cost_usd') or 0:<6.2f} {talk:>3}  {m.get('task', '')[:80]}")
         return
     if a.result:
         f = TASKS / a.result / "result.md"
@@ -259,7 +329,8 @@ def main(argv: list[str]) -> None:
         return
     if not a.task:
         ap.error("give a task, or --status / --result <id>")
-    tid = create(a.task, [u.strip() for u in a.use.split(",") if u.strip()], a.model, a.code, a.max_turns, a.timeout)
+    tid = create(a.task, [u.strip() for u in a.use.split(",") if u.strip()], a.model, a.code, a.max_turns, a.timeout,
+                 "forecaster" if a.forecaster else None)
     if JOB:                                          # run in its own container; survives CEO restarts
         (TASKS / tid / "queued").touch()
         m = meta(tid)

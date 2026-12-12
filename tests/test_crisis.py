@@ -71,3 +71,20 @@ def test_defence_rules():
                          debris={"leo_freeflyer": 70.0}, strikes={"leo_freeflyer": 3})])
     assert got == {"order_seen": c.WARN, "we_were_hit": c.CRIT, "debris_leo_freeflyer": c.WARN}
     assert c.ROUTINE_ORDER.search("robotic repair restored asm-1 to 100%") and not c.ROUTINE_ORDER.search("uploaded flight software")
+
+
+def test_takeover_watch_names_the_rival_and_the_tick():
+    a = s(4300, nev=55_000_000.0, board={"co-s": ("Starbound", 23_000_000.0), "co-o": ("Orbital Foundry", 22_000_000.0)})
+    b = s(4400, nev=57_000_000.0, board={"co-s": ("Starbound", 31_000_000.0), "co-o": ("Orbital Foundry", 23_500_000.0)})
+    got = {r: (sev, msg) for sev, r, msg in c.evaluate([a, b])}
+    sev, msg = got["takeover"]                      # 26M gap closing at 60k per tick: 433 ticks
+    assert sev == c.CRIT and "Starbound" in msg and "4,833" in msg
+    assert got["jump_co-s"][0] == c.WARN and "$8,000,000" in got["jump_co-s"][1]
+    assert "jump_co-o" not in got
+
+
+def test_takeover_watch_is_quiet_when_nobody_is_catching_us():
+    a = s(4300, nev=55_000_000.0, board={"co-o": ("Orbital Foundry", 22_000_000.0)})
+    b = s(4400, nev=57_000_000.0, board={"co-o": ("Orbital Foundry", 23_500_000.0)})
+    assert not any(r == "takeover" or r.startswith("jump_") for _, r, _ in c.evaluate([a, b]))
+    assert c.takeover([s(4400)]) == []              # no board in the sample: nothing to say

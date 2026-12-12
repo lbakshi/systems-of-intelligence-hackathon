@@ -213,7 +213,7 @@ class Intern(rnd.Office):
             obs.pop("where_we_trail", None)
         if self.brief == "invest":
             obs["ticks_to_planning_deadline"] = PLANNING_DEADLINE_TICK - tick
-            other = rnd.ROOT / ".cache" / BRIEFS["gaps"]["state"]
+            other = rnd.STATE.parent / BRIEFS["gaps"]["state"]
             if other.exists():      # fixes the first intern already priced, so they are compared, not redone
                 obs["fixes_already_priced"] = [{k: m[k] for k in ("path", "title", "recommendation")}
                                                for m in rnd.json.loads(other.read_text()).get("memos", [])]
@@ -228,7 +228,7 @@ def configure(brief: str = "gaps") -> None:
     rnd.EFFORT = E("INTERN_EFFORT", "low")          # the first wake at medium cost $1.44
     rnd.PRICE[MODEL] = (8.00, 40.00)
     rnd.AGENT = E("INTERN_LEDGER_AGENT", b["agent"])
-    rnd.STATE = rnd.ROOT / ".cache" / b["state"]
+    rnd.STATE = rnd.STATE.parent / b["state"]
     rnd.MAX_USD, rnd.MAX_WAKE_USD = MAX_USD, MAX_WAKE_USD
     rnd.MIN_GAP_TICKS = rnd.IDLE_WAKE_TICKS = EVERY_TICKS
 

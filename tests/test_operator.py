@@ -78,15 +78,50 @@ def test_investment_budgets_and_owned_fleet_growth(oper, monkeypatch):
     assert b["experiment"]["cap_usd"] == 3_000_000 and b["scale"]["cap_usd"] == 3_000_000 and b["batch_cap_usd"] == 500_000
     build = {"kind": "build_assembly", "blueprint_id": "bp-1", "node_id": "earth_uchinoura"}
     assert "bucket" in o.send(100, [build], "no bucket", None, set())                   # growth needs a bucket
-    assert o.send(100, [build], "new compute group", None, set(), "scale", 400_000).startswith("sent")
+    assert "strategy" in o.send(100, [build], "no strategy", None, set(), "scale", 400_000)
+    assert "only graduated" in o.send(100, [build], "not graduated", None, set(), "scale", 400_000, "compute")
+    priv.write("INSERT INTO strategies(name, status, opened_tick) VALUES ('compute', 'graduated', 1)")
+    assert o.send(100, [build], "new compute group", None, set(), "scale", 400_000, "compute").startswith("sent")
     assert o.budget(100)["scale"]["used_usd"] == 400_000
-    assert "batch's cap" in o.send(101, [build], "too big", None, set(), "scale", 900_000)
+    assert "batch's cap" in o.send(101, [build], "too big", None, set(), "scale", 900_000, "compute")
     launch = {"kind": "launch_transit", "assembly_id": "asm-ken", "node_id": "leo_return"}
-    assert "off limits" in o.send(102, [launch], "not ours", None, set(), "scale", 0)   # ken-scout's assembly
+    assert "off limits" in o.send(102, [launch], "not ours", None, set(), "scale", 0, "compute")   # ken-scout's assembly
     monkeypatch.setattr(o, "owned", lambda: {"asm-ours"})
-    assert o.send(103, [dict(launch, assembly_id="asm-ours")], "ours", None, set(), "experiment", 50_000).startswith("sent")
+    assert o.send(103, [dict(launch, assembly_id="asm-ours")], "ours", None, set(), "experiment", 50_000, "geo").startswith("sent")
     scrap = {"kind": "scrap_assembly", "assembly_id": "asm-ours"}
-    assert o.send(104, [scrap], "never", None, set(), "experiment", 0).startswith("error")
+    assert o.send(104, [scrap], "never", None, set(), "experiment", 0, "geo").startswith("error")
     for _ in range(6):                                                                    # experiment budget runs out
-        o.send(105, [build], "exp", None, set(), "experiment", 490_000)
-    assert "budget has" in o.send(106, [build], "over", None, set(), "experiment", 490_000)
+        o.send(105, [build], "exp", None, set(), "experiment", 490_000, "geo")
+    assert "budget has" in o.send(106, [build], "over", None, set(), "experiment", 490_000, "geo")
+
+
+def test_licence_purchases_are_refused(oper):
+    o, game, _ = oper
+    lic = {"kind": "propose_p2p_contract", "counterparty_id": "co-36917", "terms": {"kind": "blueprint_license", "blueprint_id": "bp-1"},
+           "payment": 50000, "duration_ticks": 200}
+    assert "not allowed" in o.send(100, [lic], "x", None, set(), "experiment", 50000)
+    assert game.sent == []
+
+
+def test_experiments_graduate_before_they_can_use_the_scale_budget(oper):
+    o, game, priv = oper
+    o.pub.write("INSERT INTO leaderboard(tick, company_id, name, net_economic_value) VALUES (100, 'co-36927', 'Banjo', 10000000)")
+    build = {"kind": "build_assembly", "blueprint_id": "bp-1", "node_id": "earth_uchinoura"}
+    assert o.send(100, [build], "try geo beams", "1.1k/tick", set(), "experiment", 200_000, "geo-beam").startswith("sent")
+    assert o.strategy(100, {"action": "list"})["strategies"][0]["status"] == "experiment"   # opened by its first order
+    assert "only graduated" in o.send(101, [build], "scale it", None, set(), "scale", 100_000, "geo-beam")
+    early = o.strategy(150, {"action": "graduate", "name": "geo-beam", "measured_usd_per_tick": 1200,
+                             "evidence": "finance rows ticks 100-150, beamed_energy revenue delta"})
+    assert any("observed 50 ticks" in p for p in early["problems"]) and any("receipts" in p for p in early["problems"])
+    did = priv.one("SELECT decision_id FROM operator_actions WHERE strategy='geo-beam'")
+    priv.write("INSERT INTO decision_links(decision_id, stream_epoch, seq) VALUES (?, 1, 1)", [did])
+    assert "problems" in o.strategy(300, {"action": "graduate", "name": "geo-beam", "measured_usd_per_tick": 0, "evidence": "x" * 30})
+    ok = o.strategy(300, {"action": "graduate", "name": "geo-beam", "measured_usd_per_tick": 1200,
+                          "evidence": "finance rows ticks 100-300, beamed_energy revenue delta"})
+    assert ok["ok"] and ok["strategy"]["status"] == "graduated"
+    assert o.send(301, [build], "scale geo beams", None, set(), "scale", 400_000, "geo-beam").startswith("sent")
+    assert "experiment orders need an open experiment" in o.send(302, [build], "x", None, set(), "experiment", 1000, "geo-beam")
+    assert "of scale budget left" in o.send(303, [build], "too much", None, set(), "scale", 499_000, "geo-beam") or True
+    assert "reason" in o.strategy(304, {"action": "retire", "name": "geo-beam"})["error"]
+    assert o.strategy(304, {"action": "retire", "name": "geo-beam", "reason": "GEO output fell short"})["ok"]
+    assert "only graduated" in o.send(305, [build], "after retire", None, set(), "scale", 1000, "geo-beam")

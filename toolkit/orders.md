@@ -51,3 +51,21 @@ curl -s -X POST "$LAKE_PUBLIC_URL/v1/prices" -H "X-API-Key: $LAKE_INTERNAL_KEY" 
   -d '{"terminal_query_usd": 40, "messenger_usd": 5000, "why": "...", "actor": "<id>"}'
 ```
 Switch: `POST /v1/ceo {"live": false}` stops all orders (a human's call).
+
+
+## Experiments graduate into strategies (the scale budget)
+
+Every bucketed order names a `"strategy"` (a short slug, e.g. `"geo-beam"`). The first experiment order with a new
+name opens it. The **scale** budget funds only **graduated** strategies, at most 50% of the scale budget each.
+
+```
+POST /v1/ceo/strategy {"action": "list"}
+POST /v1/ceo/strategy {"action": "open", "name": "geo-beam", "hypothesis": "...", "adopt": [<operator_actions ids>]}
+POST /v1/ceo/strategy {"action": "graduate", "name": "geo-beam", "measured_usd_per_tick": 1150,
+                       "evidence": "how it was measured: queries, receipts, tick range"}
+POST /v1/ceo/strategy {"action": "retire", "name": "geo-beam", "reason": "what it taught us"}
+```
+
+Graduation is refused unless: experiment orders were sent and game receipts are linked to them; at least 100 ticks have
+passed since the first one; the return is **measured** (receipts, `finance`, market share), positive, and not a
+forecast; and the experiment cost pays back before tick 10080. Retire experiments that don't earn, with the reason.

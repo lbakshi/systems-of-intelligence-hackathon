@@ -295,7 +295,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
                         return self.send(200, {"company_id": co, "api_key": secret,
                                                "credits": billing.balance(priv, co)})
                     return self.send(404, {"error": "not_found"})
-                if path not in ("/v1/query", "/v1/intel", "/v1/lineage", "/v1/decisions", "/v1/messages", "/v1/chats", "/v1/prices", "/v1/ceo", "/v1/ceo/orders", "/v1/ceo/propose", "/v1/ceo/budget"):
+                if path not in ("/v1/query", "/v1/intel", "/v1/lineage", "/v1/decisions", "/v1/messages", "/v1/chats", "/v1/prices", "/v1/ceo", "/v1/ceo/orders", "/v1/ceo/propose", "/v1/ceo/budget", "/v1/ceo/strategy"):
                     return self.send(404, {"error": "not_found"})
                 co = self.company()
                 if not co:
@@ -322,6 +322,9 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
                                            if status == "blocked" else "queued for in-game delivery"})
                 if path == "/v1/ceo/budget" and co == settings.INTERNAL_COMPANY and operator is not None:
                     return self.send(200, operator.budget(tick_now))
+                if path == "/v1/ceo/strategy" and co == settings.INTERNAL_COMPANY and operator is not None:
+                    out = operator.strategy(tick_now, d)
+                    return self.send(400 if "error" in out else 200, out)
                 if path in ("/v1/ceo/orders", "/v1/ceo/propose"):   # the swarm's only way to spend: capped and logged
                     if co != settings.INTERNAL_COMPANY:
                         return self.send(403, {"error": "internal only"})
@@ -342,7 +345,8 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
                         declared = float(d.get("est_cost_usd") or 0)
                     except (TypeError, ValueError):
                         declared = 0.0
-                    out = operator.send(tick_now, d["orders"], f"[{who}] {d['why']}", d.get("expected"), protected, bucket, declared)
+                    out = operator.send(tick_now, d["orders"], f"[{who}] {d['why']}", d.get("expected"), protected, bucket, declared,
+                                        d.get("strategy"))
                     return self.send(200 if not out.startswith("error") else 400, {"result": out, "tick": tick_now,
                                      "spent_in_window_usd": operator.spent(tick_now), "budget": operator.budget(tick_now)})
                 if path == "/v1/ceo":                 # internal only: turn the CEO operator's live orders on or off

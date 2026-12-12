@@ -42,6 +42,11 @@ MASTER, WORKER = "claude-opus-5-5", "claude-haiku-5-5"
 PRICE = {MASTER: (4.00, 20.00), WORKER: (0.10, 0.50)}      # USD per 1M input / output tokens
 E = os.environ.get
 AGENT = E("RND_LEDGER_AGENT", "ioannis-rnd")
+def LAKE_KEY() -> str | None:
+    """The Banjoberg key. In Azure it is the shared LAKE_INTERNAL_KEY secret."""
+    return E("BANJOBERG_API_KEY") or E("LAKE_INTERNAL_KEY")
+
+
 ROLE = "R&D agent"                                        # shown in memo headers
 PLANNING_DEADLINE_TICK = int(E("RND_PLANNING_DEADLINE_TICK", "9000"))   # the team's cut-off for spending to pay back
 EFFORT = E("RND_EFFORT", "medium")                        # planner effort; lower is cheaper
@@ -58,7 +63,7 @@ MAX_WAKE_USD = float(E("RND_MAX_WAKE_USD", "1"))
 MAX_TURNS = int(E("RND_MAX_TURNS", "10"))
 MAX_HAIKU = int(E("RND_MAX_HAIKU", "4"))
 PUBLISH = E("RND_PUBLISH", "1") == "1"                      # commit the memo and log the ledger row
-STATE = ROOT / ".cache" / "rnd_state.json"
+STATE = Path(E("RND_STATE_DIR") or ROOT / ".cache") / "rnd_state.json"   # /data/<app>/ in Azure, so spend survives a redeploy
 WATCHED = ("GAME_PLAN.md", "HANDOFF.md")
 SIGNAL = re.compile(r"FINDING|DECISION|LOSS|HANDOFF|CORRECTION|HELD|PROPOSAL|ALERT", re.I)
 # Server 18.3.0 serves one reference (physics, actions, flight computer, protocol); the old /docs/* pages are gone.
@@ -363,7 +368,7 @@ class Office:
             return json.dumps(best) if best else "no solution on that grid"
         if name == "lake_query":
             sql = str(a.get("sql", "")).strip()[:8000]
-            if not E("BANJOBERG_API_KEY"):
+            if not LAKE_KEY():
                 return "error: the data lake key is not set for this run"
             if not re.match(r"(?is)^(select|with)\b", sql) or ";" in sql.rstrip(";"):
                 return "error: one SELECT statement only"
@@ -393,11 +398,11 @@ class Office:
     # -- one wake ----------------------------------------------------------
     def lake(self, sql: str) -> tuple[int, dict]:
         """One read-only SELECT on Banjoberg. The only POST in this file."""
-        r = self.http.post(f"{LAKE}/v1/query", headers={"X-API-Key": E("BANJOBERG_API_KEY")}, json={"sql": sql}, timeout=30.0)
+        r = self.http.post(f"{LAKE}/v1/query", headers={"X-API-Key": LAKE_KEY()}, json={"sql": sql}, timeout=30.0)
         return r.status_code, r.json()
 
     def race_block(self) -> list[dict] | None:
-        if not E("BANJOBERG_API_KEY"):
+        if not LAKE_KEY():
             return None
         try:
             status, d = self.lake(RACE_SQL)
@@ -406,7 +411,7 @@ class Office:
             return None
 
     def lake_tables(self) -> dict | None:
-        if not E("BANJOBERG_API_KEY"):
+        if not LAKE_KEY():
             return None
         try:
             ds = self.http.get(f"{LAKE}/v1/datasets", timeout=20.0).json().get("datasets", {})
