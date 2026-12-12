@@ -36,3 +36,14 @@ def test_orders_blocked_without_live_switch(ops, monkeypatch):
     monkeypatch.setattr(act, "_act", lambda *a: pytest.fail("order was sent"))
     with pytest.raises(SystemExit, match="BANJO_LIVE"):
         act.act("test", [{"kind": "noop"}])
+
+
+def test_pipeline_only_builds_when_it_pays():
+    from tools.pipeline import decide, gain
+    g = gain(22_000, 279, 188, 100)
+    assert 1_500 < g < 5_000 and g < gain(22_000, 279, 188, 100, rivals_x=1.0)
+    assert decide(g, 7_000, 25e6, .95, 5) is None
+    assert "earnings" in decide(g, 1_500, 25e6, .95, 5)
+    assert "cash" in decide(g, 7_000, 11e6, .95, 5)
+    assert "station" in decide(g, 7_000, 25e6, .5, 5)
+    assert "debris" in decide(g, 7_000, 25e6, .95, 40)

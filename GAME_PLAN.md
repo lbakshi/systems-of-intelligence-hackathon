@@ -18,7 +18,9 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 | 2:00 to 2:45 | 4300 to 5400 | One full mission with no human input, with its trace saved. No risky new mission types | Rehearse. Finish the submission |
 | 2:45 to 3:30 | 5400 to 6500 | Steady running: repairs and monitoring only | Floor judging at 3:00 PM |
 
-**Spending limits for this stretch:** keep at least $15M in cash until the first group has shown real income. After that, spend at most half of what we hold above $10M. Stop adding stations if the compute price falls below $250.
+**Spending rule (changed at tick 2680):** keep sending compute groups back to back while a group's expected earnings to match end are at least 3 times its cost, even if rivals double their compute. Keep at least $10M in cash. This replaces the $15M hold and the $250 price stop, which ignored how much time is left.
+
+**The runner is [`ops/tools/pipeline.py`](ops/tools/pipeline.py), started by ken-scout.** It checks earnings, cash, station health and debris before each group and logs every decision. It alternates `lunar_gateway` (new second clean orbit) and `eml4_shipyard`, and stops before tick 3345 to leave `leo_return` free for the Mars probe. **Please don't start another copy or launch into `leo_return` while it runs.**
 
 ## Deep-space probes (approved by Ken)
 
