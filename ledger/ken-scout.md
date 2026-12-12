@@ -201,3 +201,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 13:50 | 3900 | Repair bot now covers solar, beaming, shipyard and mine stations | $0 | Below 92%: 57 stations down to 2 | It had skipped every new station type |
 | 13:50 | 3951 | 5 paid Moon landing tests at 25 t | $10,000 | v1: 1 pass, 1 crash (8.6 m/s). v2: 3 of 3 passed, 2.0 to 3.2 m/s | Check before a $3M flight |
 | 13:50 | 3984 | Lunar-night station test of the mine code | $750 | FAILED: lost power, froze, died. Moon mine held | A night lasts about 41 ticks |
+| 13:50 | 3995 | Ryugu departure: heavy-41 with mine and capsule | $2,642,050 | Departed on time, ETA tick 5217. Two fuel loads refused first, third accepted | First mined lot |
