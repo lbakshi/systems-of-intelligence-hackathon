@@ -337,7 +337,9 @@ class Operator:
                 sha, text = (r.json()["sha"], base64.b64decode(r.json()["content"]).decode()) if r.status_code == 200 else (
                     None, f"# {name}\n\nWritten by the terminal container ({name}).\n\n"
                           "| Time (UTC) | Tick | Action | Cost | Result | Why |\n|---|---|---|---|---|---|\n")
-                body = {"message": f"ledger({name}): tick {tick}", "content": base64.b64encode((text + row).encode()).decode()}
+                bot = {"name": f"banjo-{name}", "email": f"{name}@banjo.invalid"}   # not the token owner's name
+                body = {"message": f"ledger({name}): tick {tick}", "content": base64.b64encode((text + row).encode()).decode(),
+                        "author": bot, "committer": bot}
                 if sha:
                     body["sha"] = sha
                 if c.put(f"/contents/{path}", json=body).status_code in (200, 201):

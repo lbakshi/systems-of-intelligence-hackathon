@@ -47,7 +47,11 @@ upkeep (`ops`) per batch. Fleet spending is yours to direct; the CFO judges it.
    heavy-73d under gateway order 1; the CFO guard's refused repairs under orders 2 and 4). Have a code agent fix
    `lake/lineage.py` (match receipts by created ids, labels and action kinds, not by tick) with a test, because
    graduation and attribution depend on it.
-3. **Known failing test:** `tests/test_rnd.py::test_lake_query_refuses_anything_but_one_select` fails on main when
+3. **Commits under a human's name.** The CFO writes ledger rows through the GitHub contents API with
+   `CFO_GITHUB_TOKEN`, which belongs to Lakshya, so they appear as his commits. When PR #9 is merged, have a code agent
+   add `"author"` and `"committer"` (`{"name": "banjo-cfo", "email": "cfo@banjo.invalid"}`) to the PUT body in
+   `agents/team.py` `_edit`, as `agents/operator.py` `ledger` already does.
+4. **Known failing test:** `tests/test_rnd.py::test_lake_query_refuses_anything_but_one_select` fails on main when
    the full suite runs (it passes alone). Have a code agent fix it so `scripts/ship.py` isn't blocked.
 
 ## Full rights, and the sentinel (humans, tick ~5050)
