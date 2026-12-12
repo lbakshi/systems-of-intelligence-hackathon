@@ -55,9 +55,9 @@ if not ALERT_WEBHOOK.startswith("http"):
 MESSENGER_PROGRAM = "banjoberg_messenger_pass"      # no-op program whose licence is the subscription
 MESSENGER_PRICE_USD = float(os.environ.get("LAKE_MESSENGER_PRICE_USD", "100000"))
 # Rivals we no longer sell new data or Messenger access to (humans, tick ~4000): the companies out-growing us.
-# Orbital Foundry, New Atlantis, Team Kevin #1 (a copycat data seller). Credits already paid for still work. Exception:
+# Orbital Foundry, New Atlantis, Team Kevin #1 (a copycat data seller), Ad Astra (Ken, tick ~4230). Credits already paid for still work. Exception:
 # a refused company that shares real decision lineage (graded 50% discount) may buy again: their playbook is worth more.
-REFUSE_SALES_TO = {c for c in os.environ.get("BANJOBERG_REFUSE", "co-36918,co-37003,co-36916").split(",") if c}
+REFUSE_SALES_TO = {c for c in os.environ.get("BANJOBERG_REFUSE", "co-36918,co-37003,co-36916,co-36897").split(",") if c}
 # Humans (tick ~4100): sell only to companies that are losing, never to our opponents. A buyer qualifies only if its
 # NEV is at most SELL_MAX_NEV_USD and it grew less than SELL_MAX_GROWTH_PER_TICK over the last 300 ticks.
 SELL_MAX_NEV_USD = float(os.environ.get("BANJOBERG_SELL_MAX_NEV", "5000000"))
