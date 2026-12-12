@@ -30,3 +30,4 @@ Times before the first scripted entry are approximate.
 | 11:30 | 736 | Repaired `compute-3` at 87% health | $0 | off-Earth repair at 'leo_freeflyer' requires co-located robotic capability (Fabricator, ShipyardCore, or FrameMobile rover) | Debris wear |
 | 11:30 | 738 | Repaired `compute-2` at 72% health | $0 | off-Earth repair at 'leo_freeflyer' requires co-located robotic capability (Fabricator, ShipyardCore, or FrameMobile rover) | Debris wear |
 | 11:30 | 749 | Repaired `compute-3` at 84% health | $0 | off-Earth repair at 'leo_freeflyer' requires co-located robotic capability (Fabricator, ShipyardCore, or FrameMobile rover) | Debris wear |
+| 11:30 | 751 | Repaired `compute-2` at 70% health | $0 | off-Earth repair at 'leo_freeflyer' requires co-located robotic capability (Fabricator, ShipyardCore, or FrameMobile rover) | Debris wear |
