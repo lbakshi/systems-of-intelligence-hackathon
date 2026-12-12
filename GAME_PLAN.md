@@ -10,18 +10,21 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 ## Strategy update at tick 3974 (John): we must grow income now
 
-**The lead is no longer safe.** Banjoberg's leaderboard history shows three rivals gaining faster than us. A straight line is crude, but ours is the flattest.
+> **Correction at tick 4110 (John).** My first version of this section said Team Kevin #1 would pass us near tick 5,000. That was wrong. Its NEV jumped from $7.4M to $16.1M between ticks 3892 and 3990, when its completed contracts went from 1 to 4, and it has been flat to slightly down since ($14.9M at tick 4098). I drew a straight line through a one-off jump. The steady climber is Orbital Foundry.
 
-| Team | NEV | Gain per tick (last 300) | Off-Earth assets, change | Straight line passes us |
+**The lead is large but our own line is flat.** From Banjoberg's leaderboard history at tick 4098:
+
+| Team | NEV | Gain per tick, last 100 | Last 400 | What drives it |
 |---|---|---|---|---|
-| **Banjo** | $52.3M | $7,700 | +$4.5M | |
-| Team Kevin #1 | $16.2M | **$43,200** | +$0.9M | **about tick 5,000 to 5,500** |
-| New Atlantis | $12.9M | $22,700 | +$9.4M | about tick 6,650 |
-| Orbital Foundry | $17.9M | $18,800 | none | about tick 7,100 |
-| Ad Astra | $13.5M | $10,500 | +$2.0M | not before the end |
+| **Banjo** | $52.3M | about -$3,700 | $6,500 | We are spending about $30,000 per tick of cash on new stations |
+| Orbital Foundry | $19.6M | **$17,800** | $19,000 | Income: its off-Earth assets are flat at $6.9M |
+| New Atlantis | $14.4M | $16,700 | $20,500 | Mostly new equipment: off-Earth assets $16.4M, above its NEV |
+| Team Kevin #1 | $14.9M | -$11,500 | $29,200 | A one-off jump from three contracts; flat since |
 
-- Our income is about **$19,900 per tick**: compute $14,100 and falling, beamed energy $5,800 (measured over 32 ticks).
-- Team Kevin's gain is nearly all income, not equipment. Where it comes from is not known. Finding out is the first research question.
+- If our NEV stays flat and Orbital Foundry keeps about $18,000 per tick, it passes us near tick 5,900. If our spending turns into income and we net our current $22,900 per tick, it never does.
+
+- Our income is about **$22,900 per tick** at tick 4110: compute $13,700 and falling, beamed energy $9,200 and rising (30 beam stations, up from 18).
+- How Orbital Foundry earns $19,000 per tick on flat assets is the first research question. The CEO agent has asked it directly.
 - Our own recent NEV gain came mostly from booking new stations as assets. That counts, but only once, and only while they survive.
 
 **Where growth is, by the sim's price curve**

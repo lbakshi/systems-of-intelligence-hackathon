@@ -176,14 +176,20 @@ def screen(sectors: dict) -> list[dict]:
 
 
 def race(rows: list[list], company_name: str = "Banjo Aeronautics") -> list[dict]:
-    """rows: [name, tick, nev, gain_per_tick, off_earth_assets, off_earth_change]. Adds when a straight line passes us."""
+    """rows: [name, tick, nev, gain_per_tick over 300 ticks, off_earth_assets, off_earth_change, gain_per_tick over 100].
+
+    A contract payout shows up as one jump, so a long window alone can make a flat rival look fast. The passing
+    tick therefore uses the recent rate, and a rival whose long rate is far above its recent one is marked."""
     ours = next((r for r in rows if r[0] == company_name), None)
     out = []
-    for name, tick, nev, gain, off, off_change in rows:
-        row = {"name": name, "nev": round(nev), "gain_per_tick": round(gain), "off_earth_assets": round(off or 0),
-               "off_earth_change": round(off_change or 0), "straight_line_at_deadline": round(nev + gain * (PLANNING_DEADLINE_TICK - tick))}
-        if ours and name != company_name and gain > ours[3] and nev < ours[2]:
-            row["passes_us_at_tick"] = round(tick + (ours[2] - nev) / (gain - ours[3]))
+    for name, tick, nev, gain, off, off_change, recent in rows:
+        row = {"name": name, "nev": round(nev), "gain_per_tick_last_100": round(recent), "gain_per_tick_last_300": round(gain),
+               "off_earth_assets": round(off or 0), "off_earth_change_300": round(off_change or 0),
+               "straight_line_at_deadline": round(nev + recent * (PLANNING_DEADLINE_TICK - tick))}
+        if gain > 5000 and recent < 0.5 * gain:
+            row["note"] = "most of the 300-tick gain was a one-off jump, not a steady rate"
+        if ours and name != company_name and recent > ours[6] and nev < ours[2]:
+            row["passes_us_at_tick"] = round(tick + (ours[2] - nev) / (recent - ours[6]))
         out.append(row)
     return out
 
@@ -191,9 +197,11 @@ def race(rows: list[list], company_name: str = "Banjo Aeronautics") -> list[dict
 RACE_SQL = """WITH t AS (SELECT max(tick) t1 FROM leaderboard),
 a AS (SELECT company_id, name, net_economic_value nev, CAST(score->>'physical_off_earth_assets_value' AS DOUBLE) off, tick FROM leaderboard, t WHERE tick = t1),
 b AS (SELECT company_id, net_economic_value nev, CAST(score->>'physical_off_earth_assets_value' AS DOUBLE) off, tick FROM leaderboard
-      WHERE tick = (SELECT max(tick) FROM leaderboard, t WHERE tick <= t1 - 300))
-SELECT a.name, a.tick, a.nev, (a.nev - b.nev) / (a.tick - b.tick), a.off, a.off - b.off
-FROM a JOIN b USING (company_id) ORDER BY a.nev DESC LIMIT 7"""
+      WHERE tick = (SELECT max(tick) FROM leaderboard, t WHERE tick <= t1 - 300)),
+c AS (SELECT company_id, net_economic_value nev, tick FROM leaderboard
+      WHERE tick = (SELECT max(tick) FROM leaderboard, t WHERE tick <= t1 - 100))
+SELECT a.name, a.tick, a.nev, (a.nev - b.nev) / (a.tick - b.tick), a.off, a.off - b.off, (a.nev - c.nev) / (a.tick - c.tick)
+FROM a JOIN b USING (company_id) JOIN c USING (company_id) ORDER BY a.nev DESC LIMIT 7"""
 
 
 def usd(model: str, usage) -> float:
