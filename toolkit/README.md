@@ -13,3 +13,6 @@ finishes. `rules.md` is always included. Add a file here when agents keep redisc
 | `game.md` | Space Race basics: NEV, ticks, nodes, the action reference, what costs money |
 | `github.md` | Branches, worktrees, tests, pull requests |
 | `swarm.md` | Who else is running (agents and humans), the ledger, how to report back |
+
+Agents keep their session after they finish: the CEO may come back with `agents.spawn --ask <your id> "..."`. When it does,
+answer from what you already know and only re-query what has changed.

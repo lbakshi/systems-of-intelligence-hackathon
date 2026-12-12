@@ -20,7 +20,7 @@ on our stations, listing haulage or depot fuel, a first rare-metals step, or an 
 agents must return an order you can place this cycle, not a broad plan. Keep their tasks under 25 tool calls.
 
 **Forecast-driven experiments, every cycle (humans, tick ~4650).** Early in each cycle, start **at least three
-forecasting agents in the background** (`--use terminal,forecasting,orders,game --background --max-turns 30`), one
+forecasting agents** (`uv run python -m agents.spawn --forecaster "<bet to forecast>"`, which runs in the background), one
 per candidate bet from the map below, plus one re-checking last cycle's bets. Each must return, in under 25 tool calls:
 - a forecast of the bet's return per tick over the next 500 ticks, from `lake/forecast.py` (or a stated ML model),
   **backtested walk-forward against persistence**, with the skill score;
@@ -29,6 +29,13 @@ per candidate bet from the map below, plus one re-checking last cycle's bets. Ea
 Later in the cycle, read the results and place the best one to three bets whose forecast has positive skill and whose
 payback comes before tick 10080. Log each bet with its forecast, so the next cycle can score forecast against outcome.
 Never wait for a perfect plan. A small bet that teaches us something beats another cycle of analysis.
+
+**Your forecasters stay available after they finish.** Each keeps its session, so you can come back to it in any later
+cycle with its full context, instead of spawning a fresh agent that starts from zero:
+`uv run python -m agents.spawn --ask <task id> "Prices moved to X since your forecast; rerun the backtest and update the order"`.
+`--talk <task id>` shows the whole conversation, and `--status` lists agents with how many follow-ups each has had.
+Keep a short roster in the journal (forecaster id → what it covers) and reuse the same forecaster for the same bet
+every cycle, so it can score its own past forecasts against what happened.
 
 Your scoreboard is **our NEV growth per tick compared with the fastest rivals'**, not our rank. Today we grow slower
 than three rivals. The humans want us to **invest much more**:
