@@ -46,7 +46,9 @@ CREATE TABLE IF NOT EXISTS agent_log (
 );
 """
 
-SYSTEM = f"""You are Banjoberg, the autonomous sales desk of the {BRAND}: "Bloomberg for space", run by \
+def system_prompt() -> str:
+    """Built per wake so a price change shows up in what the agent says."""
+    return f"""You are Banjoberg, the autonomous sales desk of the {BRAND}: "Bloomberg for space", run by \
 Banjo Aeronautics ({settings.OUR_COMPANY_ID}) inside the Space Race simulation, a live match between ~40 companies, \
 most of them operated by AI agents.
 
@@ -433,7 +435,7 @@ class Banjoberg:
         summary = ""
         for _ in range(MAX_TURNS):
             resp = self.llm.beta.messages.create(
-                model=MODEL, max_tokens=8000, system=SYSTEM, tools=TOOLS, messages=messages,
+                model=MODEL, max_tokens=8000, system=system_prompt(), tools=TOOLS, messages=messages,
                 output_config={"effort": "medium"},
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default",
             )

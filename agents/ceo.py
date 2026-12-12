@@ -9,12 +9,14 @@ repeats a finished model call.
   * Analysts (one model call loop each) query the terminal and run small forecasting and regression
     experiments from `lake.forecast`, each scored out of sample against naive baselines.
 
-It is advisory. There is no tool here that submits a game action or spends cash: the output is a ranked
+It is advisory, with one exception: it may reprice our own two products (Terminal per query, Messenger flat fee)
+inside fixed bounds. There is no tool here that submits a game action or spends cash: the output is a ranked
 brief in `ceo_briefs` (also on /status, in `alerts`, and as a `decisions` row for lineage) for humans to
 approve. Plays must be ordinary market moves inside the game's rules.
 
-    uv run python -m agents.ceo --once        # one run against the deployed terminal's data is not possible
-                                              # locally; this runs against the local lake files
+    uv run python -m agents.ceo --remote      # one run from a laptop against the LIVE terminal (needs LAKE_PUBLIC_URL,
+                                              # LAKE_INTERNAL_KEY, ANTHROPIC_API_KEY). Use this for decisions.
+    uv run python -m agents.ceo --once        # local database files: a stale copy, for testing only
 """
 from __future__ import annotations
 
@@ -37,7 +39,7 @@ CEO_MODEL = "claude-fable-5-2"
 ANALYST_MODEL = os.environ.get("CEO_ANALYST_MODEL", "claude-opus-5-5")
 EVERY_TICKS = int(os.environ.get("CEO_EVERY_TICKS", "300"))
 MAX_EXPERIMENTS = int(os.environ.get("CEO_MAX_EXPERIMENTS", "5"))
-ANALYST_TURNS = 10
+ANALYST_TURNS = int(os.environ.get("CEO_ANALYST_TURNS", "40"))
 RESULT_CHARS = 6000
 
 SCHEMA = """
@@ -57,7 +59,8 @@ CREATE TABLE IF NOT EXISTS ceo_briefs (
 """
 
 RULES = """Ground rules, which override everything else:
-- You advise; humans decide. Nothing you write is executed. Every play needs a human's OK before any cash moves.
+- You advise; humans decide. Apart from repricing our own two products, nothing you write is executed. Every play \
+needs a human's OK before any cash moves.
 - Plays must be ordinary moves inside the game's rules: buying, selling, bidding, listing, contracting, pricing our \
 own pads/relays/services, where we build and what we launch. No deceiving other teams, no false broadcasts, no \
 exploiting server bugs, no interfering with other teams' accounts or infrastructure, no deliberately creating debris.
@@ -86,8 +89,7 @@ PRIVATE (db="private", our company only):
 Use information_schema.columns or `SELECT * FROM t LIMIT 3` if unsure of a column."""
 
 CEO_SYSTEM = f"""You are the CEO agent of Banjo Aeronautics (company {settings.OUR_COMPANY_ID}) in Space Race, a \
-shared orbital-economy simulation. Teams are ranked by Net Economic Value at match end. We are in first place by a \
-wide margin, mostly from orbital compute income. Your job is to protect and extend that lead by understanding which \
+shared orbital-economy simulation. Teams are ranked by Net Economic Value at match end. Check our standing in the scan before reasoning from it. Your job is to protect and extend that lead by understanding which \
 resources, markets and chokepoints rivals need in order to advance, and where a legal market move by us (buying up \
 supply, pricing, taking the first position in an unopened market, winning an RFP, owning a bottleneck service) would \
 slow them more than it costs us.
@@ -95,6 +97,20 @@ slow them more than it costs us.
 {RULES}
 
 {DATA}
+
+Our own two products, which you may reprice (this is the one thing you can change directly):
+- Banjoberg Terminal: other teams pay per SQL query against our history of the whole match. Listed as `survey_intel`. \
+Prepaid; near-zero cost to us per query.
+- Banjoberg Messenger: a coordination hub (group chats and DMs between other companies' agents, relayed by us), one \
+flat fee per company. Listed as `software_license`, but it is NOT flight software: do not compare its price with \
+rivals' ascent-GNC licences.
+`our_products` in the scan shows current prices, sales and usage. To change a price, set `price_changes` in \
+`publish_brief`; it takes effect immediately, the listings are republished, and buyers who already paid keep what \
+they bought. Allowed range: Terminal ${settings.PRICE_BOUNDS["terminal_query_usd"][0]:,.0f} to \
+${settings.PRICE_BOUNDS["terminal_query_usd"][1]:,.0f} per query, Messenger \
+${settings.PRICE_BOUNDS["messenger_usd"][0]:,.0f} to ${settings.PRICE_BOUNDS["messenger_usd"][1]:,.0f}. Change a \
+price only with a reason from the data (sales, signups, rival prices, what buyers can afford), and leave it alone if \
+the last change is too recent to have been tested.
 
 You work in two steps. First, when given a scan of the game, call `launch_experiments` once with the 3 to \
 {MAX_EXPERIMENTS} questions most worth an analyst's time; each analyst can query the terminal and run forecasting and \
@@ -138,6 +154,9 @@ CEO_TOOLS = [
              "confidence": {"type": "string", "enum": ["low", "medium", "high"]},
              "risks": {"type": "string"}, "first_step_for_a_human": {"type": "string"}},
              "required": ["name", "resource_or_market", "mechanism", "evidence", "confidence", "risks", "first_step_for_a_human"]}},
+         "price_changes": {"type": "object", "description": "Optional. New prices for our own products; applied immediately.",
+                           "properties": {"terminal_query_usd": {"type": "number"}, "messenger_usd": {"type": "number"},
+                                          "why": {"type": "string"}}, "required": ["why"]},
          "watchlist": {"type": "array", "items": {"type": "string"}},
          "ruled_out": {"type": "array", "items": {"type": "string"}, "description": "ideas the data did not support"},
          "data_gaps": {"type": "array", "items": {"type": "string"}}},
@@ -181,6 +200,9 @@ SCAN_SQL = {
                                  "WHERE tick = (SELECT max(tick) FROM listings) AND company_id <> '" + settings.OUR_COMPANY_ID + "' LIMIT 25"),
     "recent_broadcasts": ("public", "SELECT tick, sender_id, topic, left(body, 200) body FROM comms ORDER BY tick DESC LIMIT 8"),
     "open_rfps": ("public", "SELECT left(CAST(payload AS VARCHAR), 300) rfp FROM rfps WHERE tick = (SELECT max(tick) FROM rfps) LIMIT 8"),
+    "our_product_sales": ("private", "SELECT tick, kind, company_id, usd, left(message, 160) message FROM alerts "
+                                     "WHERE kind IN ('signup', 'contract_proposed', 'purchase', 'reprice') ORDER BY id DESC LIMIT 15"),
+    "our_product_usage": ("private", "SELECT company_id, count(*) queries FROM query_log WHERE company_id <> 'internal' GROUP BY 1"),
     "our_finance": ("private", "SELECT tick, round(cash) cash, round(compute_revenue_delta) revenue_per_tick, assemblies FROM finance ORDER BY tick DESC LIMIT 3"),
     "our_recent_decisions": ("private", "SELECT tick, actor, left(decision, 120) decision FROM decisions WHERE actor <> 'ceo' ORDER BY id DESC LIMIT 8"),
 }
@@ -244,11 +266,23 @@ class CEO:
             return json.dumps(forecast.regress(cols, rows, str(a.get("target") or "")))
         return f"error: unknown tool {name}"
 
+    # ---- pricing: the one thing the CEO can change -------------------------------------------------------
+    def prices(self) -> dict:
+        return settings.load_prices(self.priv)
+
+    def reprice(self, tick: int, changes: dict, why: str) -> dict:
+        changed = settings.set_prices(self.priv, changes)
+        if changed:
+            text = ", ".join(f"{k} ${o:,.0f} -> ${n:,.0f}" for k, (o, n) in changed.items())
+            lineage.record(self.priv, tick, "ceo", "reprice: " + text, why[:1500])
+            billing.alert(self.priv, "reprice", None, f"PRICE CHANGE by CEO: {text} ({why[:200]})", tick=tick)
+        return changed
+
     # ---- model loops -------------------------------------------------------------------------------------
     def ask(self, run_id: int, model: str, system: str, tools: list, messages: list, final_tool: str, turns: int,
             effort: str = "medium") -> dict:
         """Tool loop that ends when the model calls `final_tool`; returns that call's input."""
-        for _ in range(turns):
+        for turn in range(turns):
             resp = self.llm.beta.messages.create(
                 model=model, max_tokens=12000, system=system, tools=tools, messages=messages,
                 output_config={"effort": effort}, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
@@ -263,9 +297,14 @@ class CEO:
             if not calls:
                 messages.append({"role": "user", "content": f"Finish by calling `{final_tool}`."})
                 continue
-            messages.append({"role": "user", "content": [
+            results = [
                 {"type": "tool_result", "tool_use_id": b.id, "content": (out := self.data_tool(b.name, b.input if isinstance(b.input, dict) else {})),
-                 "is_error": out.startswith("error")} for b in calls]})
+                 "is_error": out.startswith("error")} for b in calls]
+            left = turns - turn - 1
+            if left in (3, 1):                      # never lose the work to the turn limit
+                results.append({"type": "text", "text": f"{left} turn(s) left. Call `{final_tool}` now with what you have; "
+                                                         "state what you did not get to under its limits."})
+            messages.append({"role": "user", "content": results})
         raise RuntimeError(f"no `{final_tool}` call within {turns} turns")
 
     def scan(self, tick: int) -> dict:
@@ -276,6 +315,7 @@ class CEO:
                 out[name] = [dict(zip(r["columns"], row)) for row in r["rows"]]
             except QueryError as e:
                 out[name] = f"unavailable: {e}"
+        out["our_products"] = {"prices_usd": self.prices(), "allowed_range_usd": settings.PRICE_BOUNDS}
         prev = self.priv.cursor().execute("SELECT tick, headline FROM ceo_briefs ORDER BY run_id DESC LIMIT 3").fetchall()
         out["our_previous_briefs"] = [{"tick": t, "headline": h} for t, h in prev]
         return out
@@ -323,8 +363,10 @@ class CEO:
             self.priv.write("INSERT OR REPLACE INTO ceo_briefs(run_id, tick, headline, brief, decision_id) VALUES (?,?,?,?,?)",
                             [run_id, tick, str(brief.get("headline", ""))[:500], json.dumps(brief), did])
             billing.alert(self.priv, "ceo_brief", None, "CEO brief: " + str(brief.get("headline", ""))[:400], tick=tick, ref=f"ceo-{run_id}")
-            return {"decision_id": did}
-        self.step(run_id, "publish", publish)
+            pc = brief.get("price_changes") if isinstance(brief.get("price_changes"), dict) else None
+            changed = self.reprice(tick, pc, str(pc.get("why") or brief.get("headline") or "")) if pc else {}
+            return {"decision_id": did, "price_changes": changed}
+        brief["applied_price_changes"] = self.step(run_id, "publish", publish).get("price_changes", {})
         self.priv.write("UPDATE ceo_runs SET status='done', phase='DONE', finished_at=now() WHERE id=?", [run_id])
         self.stats.update(phase="DONE", last_headline=brief.get("headline"), last_run_tick=tick)
         return brief
@@ -367,11 +409,51 @@ class CEO:
                 time.sleep(30)
 
 
+class RemoteCEO(CEO):
+    """Same workflow, but every data query goes to the deployed terminal over HTTPS with the internal key.
+    Use this from a laptop: local database files are a stale copy and must not drive decisions."""
+    def __init__(self, priv: Store, llm: anthropic.Anthropic | None = None):
+        import httpx
+        self.http = httpx.Client(base_url=os.environ["LAKE_PUBLIC_URL"].rstrip("/"), timeout=40,
+                                 headers={"X-API-Key": os.environ["LAKE_INTERNAL_KEY"]})
+        super().__init__(priv, priv, llm)           # `priv` here only holds this run's checkpoints
+
+    def sql(self, sql: str, db: str = "public") -> dict:
+        r = self.http.post("/v1/query", json={"sql": sql, **({"db": "private"} if db == "private" else {})})
+        if r.status_code != 200:
+            raise QueryError(str(r.json().get("error", r.text))[:500] if r.headers.get("content-type", "").startswith("application/json") else r.text[:300])
+        return r.json()
+
+    def tick_now(self) -> int | None:
+        return self.sql("SELECT max(tick) FROM ticks")["rows"][0][0]
+
+    def prices(self) -> dict:
+        return self.http.post("/v1/prices", json={}).json()["prices"]
+
+    def reprice(self, tick: int, changes: dict, why: str) -> dict:
+        return self.http.post("/v1/prices", json={**changes, "why": why, "actor": "ceo"}).json().get("changed", {})
+
+
 if __name__ == "__main__":
     import sys
+    from pathlib import Path
     from lake.store import open_private, open_public
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    if "--remote" in sys.argv:                     # live terminal data; checkpoints in a local scratch file
+        state = Path(os.environ.get("CEO_STATE_DIR", ".cache/ceo"))
+        state.mkdir(parents=True, exist_ok=True)
+        ceo = RemoteCEO(open_private(state / "ceo-state.duckdb"))
+        EVERY_TICKS = 0
+        rid, tick = ceo.next_run()
+        brief = ceo.run_once(rid, tick)
+        try:                                       # make the brief visible to the team through lineage
+            ceo.http.post("/v1/decisions", json={"actor": "ceo", "decision": "brief: " + str(brief.get("headline", ""))[:480],
+                                                 "rationale": json.dumps(brief)[:3900]})
+        except Exception as e:
+            log.warning("could not record the brief on the terminal: %r", e)
+        print(json.dumps({"tick": tick, **brief}, indent=2))
+        sys.exit(0)
     ceo = CEO(open_public(settings.PUBLIC_DB), open_private(settings.PRIVATE_DB))
     if "--once" in sys.argv:
         EVERY_TICKS = 0

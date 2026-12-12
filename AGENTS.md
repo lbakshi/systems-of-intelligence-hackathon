@@ -398,7 +398,7 @@ Customers can read back only the last 16 ticks. The full history (`messages`, `c
 
 ### The CEO agent
 
-`agents/ceo.py` (`CEO_AGENT=1` in the same container) writes a strategy brief every 300 ticks: which resources and markets rivals need, and where a legal market move by us would slow them. Fable plans and writes; analyst subagents query the terminal and run backtested forecasts and regressions (`lake/forecast.py`). Each run is a checkpointed workflow (`ceo_runs`, `ceo_steps`) that resumes after a restart. **It is advisory only and cannot act or spend.** Read the latest with `uv run python -m lake.cli --private "SELECT tick, headline, brief FROM ceo_briefs ORDER BY run_id DESC LIMIT 1"`; details are in `docs/banjoberg-internal.md`. Acting on a play still needs a human's OK.
+`agents/ceo.py` (`CEO_AGENT=1` in the same container) writes a strategy brief every 300 ticks: which resources and markets rivals need, and where a legal market move by us would slow them. Fable plans and writes; analyst subagents query the terminal and run backtested forecasts and regressions (`lake/forecast.py`). Each run is a checkpointed workflow (`ceo_runs`, `ceo_steps`) that resumes after a restart. **It cannot act or spend; the one thing it can change is the price of our own two products, inside fixed bounds.** Run it by hand on live data with `uv run python -m agents.ceo --remote`. Read the latest with `uv run python -m lake.cli --private "SELECT tick, headline, brief FROM ceo_briefs ORDER BY run_id DESC LIMIT 1"`; details are in `docs/banjoberg-internal.md`. Acting on a play still needs a human's OK.
 
 ### Operating it
 

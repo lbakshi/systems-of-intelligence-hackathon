@@ -294,7 +294,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
                         return self.send(200, {"company_id": co, "api_key": secret,
                                                "credits": billing.balance(priv, co)})
                     return self.send(404, {"error": "not_found"})
-                if path not in ("/v1/query", "/v1/intel", "/v1/lineage", "/v1/decisions", "/v1/messages", "/v1/chats"):
+                if path not in ("/v1/query", "/v1/intel", "/v1/lineage", "/v1/decisions", "/v1/messages", "/v1/chats", "/v1/prices"):
                     return self.send(404, {"error": "not_found"})
                 co = self.company()
                 if not co:
@@ -319,6 +319,17 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
                         return self.send(400, {"error": str(e)})
                     return self.send(202, {"message_id": mid, "status": "recipient has opted out of relayed messages"
                                            if status == "blocked" else "queued for in-game delivery"})
+                if path == "/v1/prices":              # internal only: reprice our two products
+                    if co != settings.INTERNAL_COMPANY:
+                        return self.send(403, {"error": "internal only"})
+                    changed = settings.set_prices(priv, d)
+                    if changed:
+                        why = str(d.get("why") or "no reason given")[:1500]
+                        lineage.record(priv, tick_now, str(d.get("actor") or "internal")[:80],
+                                       "reprice: " + ", ".join(f"{k} ${o:,.0f} -> ${n:,.0f}" for k, (o, n) in changed.items()), why)
+                        billing.alert(priv, "reprice", None, "PRICE CHANGE: " + ", ".join(
+                            f"{k} ${o:,.0f} -> ${n:,.0f}" for k, (o, n) in changed.items()) + f" ({why[:200]})", tick=tick_now)
+                    return self.send(200, {"changed": changed, "prices": settings.load_prices(priv), "bounds": settings.PRICE_BOUNDS})
                 if path == "/v1/decisions":           # our own agents log a decision and why
                     if co != settings.INTERNAL_COMPANY:
                         return self.send(403, {"error": "internal only; external lineage goes to POST /v1/lineage"})
@@ -384,6 +395,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
 
 
 def serve(pub: Store, priv: Store, collector=None, port: int | None = None, agent=None, ceo=None) -> ThreadingHTTPServer:
+    settings.load_prices(priv)
     srv = ThreadingHTTPServer(("0.0.0.0", settings.PORT if port is None else port),
                               make_handler(pub, priv, collector, agent, ceo))
     srv.daemon_threads = True

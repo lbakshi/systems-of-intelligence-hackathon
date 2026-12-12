@@ -59,3 +59,32 @@ MESSAGES_PER_100_TICKS = 30                         # per sender
 STOP_TOPIC = "banjoberg-stop"                       # a company DMs us this topic to stop receiving relayed messages
 CHAT_MAX_MEMBERS = 8
 LIVE_WINDOW_TICKS = 16      # customers can read back only this far; the full history is internal
+
+# Prices can be changed at runtime (by the CEO agent or POST /v1/prices). The override lives in the private
+# store's kv table so it survives restarts; readers always use settings.PRICE_PER_QUERY_USD / MESSENGER_PRICE_USD.
+PRICE_BOUNDS = {"terminal_query_usd": (10.0, 2000.0), "messenger_usd": (1000.0, 500000.0)}
+_PRICE_ATTR = {"terminal_query_usd": "PRICE_PER_QUERY_USD", "messenger_usd": "MESSENGER_PRICE_USD"}
+
+
+def load_prices(priv) -> dict:
+    """Apply stored overrides to this process and return the prices in force."""
+    for key, attr in _PRICE_ATTR.items():
+        v = priv.one("SELECT v FROM kv WHERE k=?", [f"price:{key}"])
+        if v is not None:
+            globals()[attr] = float(v)
+    return {key: globals()[attr] for key, attr in _PRICE_ATTR.items()}
+
+
+def set_prices(priv, changes: dict) -> dict:
+    """Clamp to PRICE_BOUNDS, store, apply. Returns {key: [old, new]} for the prices that changed."""
+    done = {}
+    for key, attr in _PRICE_ATTR.items():
+        if not isinstance(changes.get(key), (int, float)) or isinstance(changes.get(key), bool):
+            continue
+        lo, hi = PRICE_BOUNDS[key]
+        new, old = float(round(min(max(float(changes[key]), lo), hi))), globals()[attr]
+        if new != old:
+            priv.write("INSERT OR REPLACE INTO kv VALUES (?, ?)", [f"price:{key}", str(new)])
+            globals()[attr] = new
+            done[key] = [old, new]
+    return done
