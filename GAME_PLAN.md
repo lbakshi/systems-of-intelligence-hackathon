@@ -143,6 +143,8 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Starbound settlement spikes · ticks 4064–4189.** In each sampled interval, one company lost exactly $4.00M NEV while Starbound (`co-36931`) gained a similar amount and its completed-contract count rose: tick 4064, space1 (`co-41237`), Starbound +$4.03M. Tick 4148, space2 (`co-41531`), Starbound +$3.88M. Tick 4189, space3 (`co-41645`), Starbound +$3.65M. The public data establish the matched movements and contract counts. Keep these jumps in the lead-risk calculation, and estimate recurring earnings from the intervals between them. If they materially affect judging, ask organizers how they treat settlements in finalist scoring.
 
+**Starbound follow-up · tick 4255.** At tick 4238, space4 (`co-41752`) and space5 (`co-41904`) each lost exactly $4.00M NEV, while Starbound gained $8.04M in the same sampled interval. This is now five matching $4M drops from space1 through space5. At tick 4255 Starbound was second at $22.84M against Banjo's $53.56M. The live health endpoint still showed registration open at tick 4261. Eight further settlements of that size would cover the current gap before accounting for Banjo's earnings. Give organizers the public tick and company IDs to verify how these settlements count. Continue the approved operations and present Banjo's recurring revenue, built assets, verified flight milestones, and autonomy trace separately from the raw leaderboard.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
