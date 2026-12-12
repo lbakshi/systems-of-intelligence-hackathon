@@ -5,7 +5,9 @@ Two separate database files, on purpose:
 - PUBLIC  (lake.duckdb):  everything scraped from the match server's public
   feeds. This is the only file customer SQL can ever touch.
 - PRIVATE (private.duckdb): our own company stream, API keys and the billing
-  ledger. Never attached to the public instance.
+  ledger. Never attached to the public instance. It does hold a read-only copy
+  of a few public tables (schema `public`, see sync_public_mirror) so internal
+  SQL can join our own series to market data.
 """
 from __future__ import annotations
 
@@ -244,6 +246,41 @@ def open_public(path: Path | str) -> Store:
 def open_private(path: Path | str) -> Store:
     from .lineage import LINEAGE_SCHEMA
     return Store(path, PRIVATE_SCHEMA + LINEAGE_SCHEMA, sandbox=True)   # internal agents run SQL here too: no file/network access
+
+
+# Public tables copied read-only into the private store's `public` schema, so one private SELECT can join
+# our own series (finance, receipts, ...) to public market data on tick. One direction only: nothing private
+# is ever written to the public store, so customer SQL still reaches public data alone.
+MIRRORED_TABLES = ("ticks", "leaderboard", "macro_sectors", "spot_prices")
+
+
+def sync_public_mirror(pub: Store, priv: Store, tables: Iterable[str] = MIRRORED_TABLES) -> int:
+    """Copy new rows of the tick-keyed public tables into `public.<table>` on the private store.
+
+    Incremental: re-reads from the newest mirrored tick (it may have been partly written) and relies on the
+    primary key to skip rows already there. Returns rows copied. Cheap enough to call before every private query.
+    """
+    copied = 0
+    with priv.lock:
+        priv.write("CREATE SCHEMA IF NOT EXISTS public")
+        for t in tables:
+            cols = pub.cursor().execute(f"DESCRIBE {t}").fetchall()
+            names = [c[0] for c in cols]
+            if priv.one("SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name=?", [t]) == 0:
+                defs = ", ".join(f'"{c[0]}" {c[1]}' for c in cols)
+                keys = [c[0] for c in cols if c[3] == "PRI"]
+                pk = f", PRIMARY KEY ({', '.join(keys)})" if keys else ""
+                priv.write(f"CREATE TABLE public.{t} ({defs}{pk})")
+            since = priv.one(f"SELECT max(tick) FROM public.{t}")
+            col_list = ", ".join(f'"{n}"' for n in names)
+            rows = pub.cursor().execute(
+                f"SELECT {col_list} FROM {t}" + (" WHERE tick >= ?" if since is not None else ""),
+                [since] if since is not None else None).fetchall()
+            if rows:
+                before = priv.one(f"SELECT count(*) FROM public.{t}")
+                priv.writemany(f"INSERT OR IGNORE INTO public.{t} ({col_list}) VALUES ({', '.join('?' * len(names))})", rows)
+                copied += priv.one(f"SELECT count(*) FROM public.{t}") - before
+    return copied
 
 
 def put_raw(store: Store, source: str, tick: int, items: list[tuple[str, Any]]) -> None:

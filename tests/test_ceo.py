@@ -128,3 +128,25 @@ def test_feature_request_dispatches_engineer(agent, monkeypatch):
     assert out["status"] == "engineer_started" and sent["url"].endswith("/repos/o/r/dispatches")
     assert sent["body"]["event_type"] == "ceo-feature-request" and len(sent["body"]["client_payload"]["problem"]) == 3000
     assert priv.one("SELECT count(*) FROM feature_requests") == 2
+
+
+def test_regress_takes_a_private_join_of_finance_and_public_sectors(agent):
+    ceo, _, priv = agent
+    cumulative = 0.0
+    for t in range(1, 41):
+        price, sat = 1000.0 - 7 * t + (t % 3) * 25, (t % 5) / 10
+        cumulative += 0.5 * price - 300 * sat + (t % 2)          # revenue per tick driven by price and saturation
+        priv.write("INSERT INTO company_packets(stream_epoch, seq, tick, kind, data) VALUES (1, ?, ?, 'telemetry_pulse', ?)",
+                   [t, t, json.dumps({"orbital_compute_revenue_usd": cumulative})])
+        ceo.pub.write("INSERT INTO macro_sectors(tick, sector_id, clearing_price_usd, saturation_ratio) VALUES (?, 'orbital_compute', ?, ?)",
+                      [t, price, sat])
+    sql = ("SELECT f.compute_revenue_delta AS revenue, m.clearing_price_usd AS price, m.saturation_ratio AS sat "
+           "FROM finance f JOIN public.macro_sectors m ON m.tick = f.tick AND m.sector_id = 'orbital_compute' ORDER BY f.tick")
+    out = json.loads(ceo.data_tool("regress", {"sql": sql, "db": "private", "target": "revenue"}))
+    assert "error" not in out, out
+    assert out["n_train"] + out["n_test"] == 39                  # first tick has no delta
+    assert out["r2_test"] > 0.9
+    coef = out["standardized_coefficients"]
+    assert coef["price"] > 0 > coef["sat"]
+    # the same join is refused on the public store
+    assert ceo.data_tool("regress", {"sql": sql, "target": "revenue"}).startswith("error")

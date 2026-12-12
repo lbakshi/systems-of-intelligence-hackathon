@@ -30,7 +30,7 @@ from concurrent.futures import ThreadPoolExecutor
 import anthropic
 
 from lake import billing, forecast, lineage, settings
-from lake.api import QueryError, run_query
+from lake.api import QueryError, refresh_public_mirror, run_query
 from lake.store import Store
 
 log = logging.getLogger("ceo")
@@ -92,6 +92,8 @@ PRIVATE (db="private", our company only):
   receipts(tick, ok, summary, created_id, cost_usd), flights(tick, label, outcome, apoapsis_km, periapsis_km, ...),
   finance(tick, cash, compute_revenue_usd, cash_delta, compute_revenue_delta, assemblies), events, own_score,
   decisions / decision_outcomes (what we decided and what came of it), company_packets(kind, tick, data JSON)
+  public.ticks, public.leaderboard, public.macro_sectors, public.spot_prices: copies of the public tables, so ONE
+              private SELECT can join our series to market data, e.g. finance f JOIN public.macro_sectors m USING (tick)
 Use information_schema.columns or `SELECT * FROM t LIMIT 3` if unsure of a column."""
 
 CEO_SYSTEM = f"""You are the CEO agent of Banjo Aeronautics (company {settings.OUR_COMPANY_ID}) in Space Race, a \
@@ -262,7 +264,10 @@ class CEO:
 
     # ---- data tools --------------------------------------------------------------------------------------
     def sql(self, sql: str, db: str = "public") -> dict:
-        return run_query(self.priv if db == "private" else self.pub, sql)
+        if db == "private":            # private SQL can join public.macro_sectors etc. to our own series
+            refresh_public_mirror(self.pub, self.priv)
+            return run_query(self.priv, sql)
+        return run_query(self.pub, sql)
 
     def data_tool(self, name: str, a: dict) -> str:
         try:
