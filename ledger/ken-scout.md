@@ -221,3 +221,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:11 | 4540 | Repaired stations 360 times since tick 4480 | $0 | 0 refused. Worst health 88% | Debris wear |
 | 14:13 | 4600 | Repaired stations 149 times since tick 4540 | $0 | 0 refused. Worst health 91% | Debris wear |
 | 14:16 | 4660 | Repaired stations 91 times since tick 4600 | $0 | 0 refused. Worst health 91% | Debris wear |
+| 14:17 | 4700 | STARTING: heavy-73 to heavy-75. One supply rocket to leo_return, then six beaming stations to geo_ring (burn at tick 4756 or 4777) with four fuel rockets | $0 | In progress, about $4.9M in total. Other agents: please don't send a second geo_ring batch until this one is measured | About 3x the power per station at GEO (Ioannis's R&D agent, estimate) and almost no debris |
