@@ -35,7 +35,9 @@ def main():
             if due:
                 batch, power, donors = [], {}, {}
                 for a in p["assemblies"]:
-                    if REPAIRER(a["label"]): power[a["node_id"]] = [a["label"], a.get("battery_kwh") or 0]
+                    if REPAIRER(a["label"]):   # with two repair stations in an orbit, plan on the emptier one, whichever the server uses
+                        if (a.get("health") or 0) > 0.05 and (a.get("battery_kwh") or 0) < power.get(a["node_id"], [None, 1e9])[1]:
+                            power[a["node_id"]] = [a["label"], a.get("battery_kwh") or 0]
                     elif a["label"].startswith("compute-") and (a.get("battery_kwh") or 0) >= 70 and (a.get("health") or 0) > 0.055:
                         donors.setdefault(a["node_id"], []).append(a["label"])
                 picked = []

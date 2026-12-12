@@ -18,9 +18,13 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 | 2:00 to 2:45 | 4300 to 5400 | One full mission with no human input, with its trace saved. No risky new mission types | Rehearse. Finish the submission |
 | 2:45 to 3:30 | 5400 to 6500 | Steady running: repairs and monitoring only | Floor judging at 3:00 PM |
 
-**Spending rule (changed at tick 2680):** keep sending compute groups back to back while a group's expected earnings to match end are at least 3 times its cost, even if rivals double their compute. Keep at least $10M in cash. This replaces the $15M hold and the $250 price stop, which ignored how much time is left.
+**Priority from Ken (tick 2700): protect the income we have.** The biggest risk is another fleet-wide failure, not a rival.
 
-**The runner is [`ops/tools/pipeline.py`](ops/tools/pipeline.py), started by ken-scout.** It checks earnings, cash, station health and debris before each group and logs every decision. It alternates `lunar_gateway` (new second clean orbit) and `eml4_shipyard`, and stops before tick 3345 to leave `leo_return` free for the Mars probe. **Please don't start another copy or launch into `leo_return` while it runs.**
+1. **Repairs first.** A second repair station goes to `leo_return` with group three, plus 4 t of avionics. Watch battery, parts, avionics and repair receipts.
+2. **No new compute after group three.** Measure what it really adds, over at least 100 ticks, before funding another. The automatic runner ([`ops/tools/pipeline.py`](ops/tools/pipeline.py)) is **stopped**. Don't start it without Ken's OK.
+3. **Fly the approved probes**, within budget and with a saved record from decision to receipt. Look at spending again only if a rival's NEV gain starts closing the cash gap.
+
+**Server restart at about tick 2702:** the match rolled back to about tick 2651. `heavy-42` and its three kits were undone and refunded, so group three is being flown again as `heavy-45`.
 
 ## Deep-space probes (approved by Ken)
 
