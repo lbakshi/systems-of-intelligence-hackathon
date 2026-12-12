@@ -147,6 +147,8 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Measured earnings after expansion · ticks 4251–4291.** Banjoberg shows **$23.74k/tick beaming**, **$11.33k/tick compute**, and **$35.07k/tick net cash growth** in this 40-tick window. The latest 24 deployed beaming stations cost $4.95M and were followed by about $5.86k/tick more beaming income, implying ~845 earning ticks to pay back if that increase holds. Use this observed cash flow for the dashboard and judging narrative. The big operating exposure is still Return, where the latest sample shows 135 solar, beam, and shipyard assets. Protect repair power and inventories there, and re-estimate incremental earnings after the next clearing-price change.
 
+**Investment stop signs · tick 4357.** The latest 40 ticks produced ~$1.48M in compute and beaming cash but included ~$6.75M in purchased kits, builds, and spot inputs. Cash fell ~$5.27M while the new capacity came online. Wait for its realized marginal revenue at the post-delivery clearing price before sizing the next batch. Return now has 165 solar, beam, and shipyard assets, so validate repair throughput and reserve power before concentrating more there. Hold the second mine until a freight route and sale settle. The lunar-night test failed on power and temperature, and a full 7 t capsule at the planned Earth price grosses ~$410k before costs.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
