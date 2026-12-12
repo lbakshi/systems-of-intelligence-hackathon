@@ -36,22 +36,28 @@ def make_handler(col: Collector, regime: RegimeTracker):
             if self.path in ("/", "/index.html"):
                 return self._send(200, INDEX.read_bytes(), "text/html; charset=utf-8")
             if self.path.startswith("/api/state"):
-                s = col.snapshot()
-                out = analyze(s)
-                hist = s.get("history") or []
-                out.update({
-                    "regime": regime.view(),
-                    "rivals": col.rivals.view(),
-                    "changes": (s.get("changes") or [])[-40:][::-1],
-                    "decisions": (s.get("decisions") or [])[-30:][::-1],
-                    "updated_at": s.get("updated_at"), "errors": s.get("errors"),
-                    "events": (s.get("events") or [])[-25:][::-1],
-                    "board": (s.get("board") or [])[:10],
-                    "series": [{"tick": h["tick"], "nev": h.get("nev"), "cash": h.get("cash"),
-                                "rev": (h.get("rev_compute") or 0) + (h.get("rev_beamed") or 0)} for h in hist[-600:]],
-                })
-                return self._send(200, json.dumps(out, default=str).encode(), "application/json")
+                try:
+                    return self._send(200, json.dumps(self._state(), default=str).encode(), "application/json")
+                except Exception as e:  # noqa: BLE001 - report instead of dropping the connection
+                    return self._send(500, json.dumps({"error": f"{type(e).__name__}: {e}"}).encode(), "application/json")
             self._send(404, b"not found", "text/plain")
+
+        def _state(self) -> dict:
+            s = col.snapshot()
+            out = analyze(s)
+            hist = s.get("history") or []
+            out.update({
+                "regime": regime.view(),
+                "rivals": col.rivals.view(),
+                "changes": (s.get("changes") or [])[-40:][::-1],
+                "decisions": (s.get("decisions") or [])[-30:][::-1],
+                "updated_at": s.get("updated_at"), "errors": s.get("errors"),
+                "events": (s.get("events") or [])[-25:][::-1],
+                "board": (s.get("board") or [])[:10],
+                "series": [{"tick": h["tick"], "nev": h.get("nev"), "cash": h.get("cash"),
+                            "rev": (h.get("rev_compute") or 0) + (h.get("rev_beamed") or 0)} for h in hist[-600:]],
+            })
+            return out
 
     return H
 

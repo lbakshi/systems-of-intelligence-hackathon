@@ -81,7 +81,7 @@ def slope(samples: list[dict], key, window: int = 20) -> float | None:
 
 def robust_trend(values: list[float], max_step: float = 0.05) -> float | None:
     """Median per-tick change, ignoring jumps >= max_step (repairs, one-off hits)."""
-    diffs = [b - a for a, b in zip(values, values[1:]) if abs(b - a) < max_step]
+    diffs = [b - a for a, b in zip(values, values[1:], strict=False) if abs(b - a) < max_step]
     if len(diffs) < 5:
         return None
     diffs.sort()
@@ -104,8 +104,8 @@ def thermal_band(temp_k: float | None) -> tuple[str, str]:
 
 
 def is_vehicle(label: str) -> bool:
-    l = (label or "").lower()
-    return l.startswith(("heavy", "lifter", "starter", "cap-", "capsule"))
+    name = (label or "").lower()
+    return name.startswith(("heavy", "lifter", "starter", "cap-", "capsule"))
 
 
 # ---------------------------------------------------------------- analysis

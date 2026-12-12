@@ -185,3 +185,36 @@ def test_launch_economics_subtract_debris_upkeep():
     lc = out["launch"]
     assert lc["upkeep_per_tick"] >= 1_000.0
     assert abs(lc["delta_rev_per_tick"] - (lc["gross_delta_rev_per_tick"] - lc["upkeep_per_tick"])) < 1e-6
+
+
+def test_rival_and_regime_views_are_thread_safe(tmp_path):
+    """Collector thread adds teams while the HTTP thread renders: no 'changed size during iteration'."""
+    import threading
+
+    from dashboard.regime import RegimeTracker
+    from dashboard.rivals import RivalTracker
+    rt = RivalTracker(tmp_path / "r.jsonl")
+    errors, stop = [], threading.Event()
+
+    def writer():
+        for i in range(3000):
+            rt.update(i, [{"rank": 2, "score": {"company_id": f"co-{i}", "name": f"t{i}",
+                                               "net_economic_value": 1e6 + i, "assembly_count": i % 5}}], "co-me")
+        stop.set()
+
+    def reader():
+        try:
+            while not stop.is_set():
+                rt.view()
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+
+    threads = [threading.Thread(target=writer), threading.Thread(target=reader)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors
+    view = RegimeTracker(tmp_path / "p.jsonl", tmp_path / "i.jsonl").view()
+    view["patterns"].append("mutated")     # a copy: callers can't corrupt tracker state
+    assert RegimeTracker(tmp_path / "p.jsonl", tmp_path / "i.jsonl").view()["patterns"] == []

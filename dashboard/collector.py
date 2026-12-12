@@ -152,12 +152,14 @@ class Collector:
         if now - self._last["comms"] > 10:
             try:
                 msgs = (self.client.get("/v1/comms") or {}).get("messages") or []
+                fresh = []
                 for msg in msgs:
                     key = json.dumps(msg, sort_keys=True)
                     if key not in self._comms_seen:
                         self._comms_seen.add(key)
-                        self.rivals.comms.append(msg)
-                self.rivals.comms = self.rivals.comms[-100:]
+                        fresh.append(msg)
+                if fresh:
+                    self.rivals.add_comms(fresh)
                 self._last["comms"] = now
             except Exception as e:  # noqa: BLE001
                 errors.append(f"comms: {e}")

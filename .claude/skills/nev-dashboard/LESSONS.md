@@ -72,3 +72,18 @@ per tick, and resupply flights (heavy-14..20) cost ~$6M over ticks 1611–1780, 
 *Advisor missed:* it said "Grow compute" from revenue alone (the running copy was also stale, still on the old
 500-tick rule). *Fix:* launch economics subtract `upkeep_per_station_tick` ($1,000, conservative), with a test.
 Restart the dashboard after pulling advisor changes.
+
+**Tick ~1844: compute supply halved while station count held.** Macro shows world supply 89.4 PFLOP-tick (all
+ours) from 29 stations, about 3.1 each, against ~6.2 each at tick 1747. Price rose $237 -> $387 because of it.
+Likely cause (inferred): output scales with health, and 14 stations sit at 57-62%, below the ~64-67% avionics
+repair cut-off. *Advisor missed:* it reports health only as NEV appraisal risk, not as lost revenue, and its
+"demand 124% of capacity" line disagrees with macro saturation 0.92. *Fix (todo):* compute PFLOP per station from
+macro supply / station count and flag revenue lost to low health; take saturation straight from macro.
+Also: every RFP in /v1/rfps had its bid deadline at or before tick 1400; none are open at 1844.
+
+**Tick ~1893: lost all 21 stations at leo_freeflyer.** Debris rose to 112–146 t, wear outran repairs, spare
+parts ran out at tick 1826 (135 repairs refused), and the $2.07M resupply (heavy-22/23) arrived too late. Income
+$41.8k -> $18.4k/tick, NEV ~$23.8M -> ~$21M (ledger/ken-scout.md). The advisor did warn ("21/28 stations share
+leo_freeflyer", debris > 20 t, upkeep cost) but had no signal for parts running out. *Fix (todo):* track refused
+repairs in the stream ("requires"/"refused" receipts) and the per-orbit debris slope; raise critical when refusals
+appear or debris doubles while most stations share that orbit, and recommend moving/stopping before the cliff.

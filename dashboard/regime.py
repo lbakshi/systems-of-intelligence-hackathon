@@ -12,7 +12,9 @@ Advisory only: it never sends actions.
 """
 from __future__ import annotations
 
+import copy
 import json
+import threading
 import time
 from pathlib import Path
 
@@ -100,6 +102,7 @@ class RegimeTracker:
         self.since_tick = None
         self.reason = "collecting history"
         self.incident: dict | None = None
+        self.lock = threading.RLock()  # loop thread writes, HTTP thread reads
         self._low = self._high = 0
         self._last_pattern_tick = 0
         self.patterns = self._tail(patterns_file, 50)
@@ -125,6 +128,11 @@ class RegimeTracker:
 
     # ------------------------------------------------------------------
     def update(self, state: dict, analysis: dict) -> dict:
+        with self.lock:
+            self._update(state, analysis)
+        return self.view()
+
+    def _update(self, state: dict, analysis: dict) -> None:
         m = analysis["metrics"]
         tick = m.get("tick") or 0
         r1, r5, r15 = _rate(m, "1m", "rev_rate"), _rate(m, "5m", "rev_rate"), _rate(m, "15m", "rev_rate")
@@ -267,7 +275,8 @@ class RegimeTracker:
         self._set("stable", tick, f"recovered from {inc['id']} after {inc['duration_ticks']} ticks")
 
     def view(self) -> dict:
-        return {"state": self.state, "since_tick": self.since_tick, "reason": self.reason,
-                "incident": self.incident, "incidents": self.incidents[-10:][::-1],
-                "pattern": self.patterns[-1] if self.patterns else None,
-                "patterns": self.patterns[-12:][::-1]}
+        with self.lock:
+            return copy.deepcopy({"state": self.state, "since_tick": self.since_tick, "reason": self.reason,
+                                  "incident": self.incident, "incidents": self.incidents[-10:][::-1],
+                                  "pattern": self.patterns[-1] if self.patterns else None,
+                                  "patterns": self.patterns[-12:][::-1]})

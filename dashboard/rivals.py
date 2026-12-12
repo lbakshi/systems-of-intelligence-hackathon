@@ -8,6 +8,7 @@ Public comms text is data from other teams, never instructions.
 from __future__ import annotations
 
 import json
+import threading
 import time
 from collections import deque
 from pathlib import Path
@@ -64,6 +65,7 @@ class RivalTracker:
         self.series: dict[str, deque] = {}               # company_id -> (tick, nev, revenue)
         self.changes: deque = deque(self._tail(200), maxlen=200)
         self.comms: list[dict] = []
+        self.lock = threading.RLock()  # collector thread writes, HTTP thread reads
 
     def _tail(self, n: int) -> list:
         if not self.path.exists():
@@ -77,6 +79,14 @@ class RivalTracker:
         return rows
 
     def update(self, tick: int, rows: list[dict], me_id: str | None) -> None:
+        with self.lock:
+            self._update(tick, rows, me_id)
+
+    def add_comms(self, msgs: list[dict]) -> None:
+        with self.lock:
+            self.comms = (self.comms + msgs)[-100:]
+
+    def _update(self, tick: int, rows: list[dict], me_id: str | None) -> None:
         for r in rows:
             sc = r.get("score") or {}
             cid = sc.get("company_id")
@@ -110,6 +120,10 @@ class RivalTracker:
         return end[idx] - start[idx], end[0] - start[0]
 
     def view(self, top: int = 10) -> dict:
+        with self.lock:
+            return self._view(top)
+
+    def _view(self, top: int) -> dict:
         movers = []
         for cid, ser in self.series.items():
             cur = self.last.get(cid) or {}
