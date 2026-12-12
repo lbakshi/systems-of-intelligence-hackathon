@@ -89,3 +89,4 @@ Times before the first scripted entry are approximate.
 | 11:43 | 1049 | Repaired `compute-6` at 89% health | $0 | robotic repair restored asm-37342 to 100% (+11%, 6.4 kWh, 0.51t parts) | Debris wear |
 | 11:43 | 1042 | Built and launched heavy-9 to leo_return (tick 1039); deployed compute-9h, 9a, 9b, 9c; scrapped the rocket | $1,433,541 | All four deployed. 19 stations in total | At current prices a station still pays back in about 200 ticks, with 9,000 left |
 | 11:44 | 1065 | Repaired `compute-5a` at 89% health | $0 | robotic repair restored asm-37314 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 11:44 | 1068 | Repaired `compute-5b` at 89% health | $0 | robotic repair restored asm-37315 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
