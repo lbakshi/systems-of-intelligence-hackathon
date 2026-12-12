@@ -51,6 +51,8 @@ Banjo averaged **$18,644/tick** in compute revenue over ticks 2197–2216 and **
 
 **Before the hands-off window, tie the demo to receipts.** Save the decision, refuel, transfer, arrival and deployment trace for the autonomous mission. Treat a transporter that vanishes after a successful scrap as recovered hardware. The crisis monitor flagged heavy-33 as lost even though the stream recorded orbital arrival followed by intentional scrapping. A receipt-linked asset history distinguishes that outcome from a launch failure and makes the demo and idle alerts easier to trust.
 
+**Price-floor check at tick 2557.** Compute cleared at **$265.52** with **204.5 units** of world supply and **99.6 units** of demand capacity. A third group adding 21.8 units would lower the modeled clearing price to **~$250.27** at unchanged rival supply. Less than **one additional world unit** would then take us through the plan's $250 floor. Estimated incremental gross revenue is still ~$4.2k/tick, but that payback assumes the market holds. Apply the price floor to the projected price after our delivery as well as today's quote. Hold another three-kit compute purchase while its projected price is this close to the floor. Bank the income and use the judging window to prove the existing system.
+
 Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier sections below preserve the tick ~1300 plan and assumptions.
 
 ## How we win
