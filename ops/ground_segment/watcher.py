@@ -30,10 +30,25 @@ def main():
                 h = a.get("health")
                 if a["node_id"] not in robots or a["link_tier"] != "high_gain_pass" or h is None or h <= 0.055: continue
                 if h < REPAIR_BELOW and seen >= hold.get(a["label"], 0): due.append((a["label"], a["node_id"], h))
+            due.sort(key=lambda d: (0, d[2]) if d[2] < 0.35 else (1, -d[2]))   # dying stations first, then the cheap repairs
             if due:
-                due = due[:12]
+                batch, power, donors = [], {}, {}
+                for a in p["assemblies"]:
+                    if a["label"] in ("compute-6", "compute-8f"): power[a["node_id"]] = [a["label"], a.get("battery_kwh") or 0]
+                    elif a["label"].startswith("compute-") and (a.get("battery_kwh") or 0) >= 70 and (a.get("health") or 0) > 0.055:
+                        donors.setdefault(a["node_id"], []).append(a["label"])
+                picked = []
+                for l, node, h in due[:14]:
+                    need = min(0.25, 1 - h) * 62 + 1        # kWh the repair station spends; its battery holds 90
+                    if power[node][1] < need:
+                        if not donors.get(node): continue
+                        batch.append({"kind": "transfer_power", "from_assembly_id": donors[node].pop(), "to_assembly_id": power[node][0], "kwh": 60.0})
+                        power[node][1] += 54
+                    batch.append({"kind": "repair_assembly", "assembly_id": l}); power[node][1] -= need; picked.append((l, node, h))
+                due = picked
+                if not batch: time.sleep(1); continue
                 for l, _, _ in due: hold[l] = seen + COOLDOWN
-                got = act(f"ken-repair-batch-{seen}", [{"kind": "repair_assembly", "assembly_id": l} for l, _, _ in due], 8)
+                got = act(f"ken-repair-batch-{seen}", batch, 8)
                 good = sum(bool(r.get("ok", False)) for _, r in got or [])
                 bad = [r.get("summary", "") for _, r in got or [] if not r.get("ok", False)]
                 tally["good"] += good; tally["bad"] += len(bad); tally["worst"] = min(tally["worst"], min(h for _, _, h in due))
