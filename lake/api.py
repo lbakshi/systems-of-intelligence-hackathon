@@ -295,7 +295,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
                         return self.send(200, {"company_id": co, "api_key": secret,
                                                "credits": billing.balance(priv, co)})
                     return self.send(404, {"error": "not_found"})
-                if path not in ("/v1/query", "/v1/intel", "/v1/lineage", "/v1/decisions", "/v1/messages", "/v1/chats", "/v1/prices", "/v1/ceo"):
+                if path not in ("/v1/query", "/v1/intel", "/v1/lineage", "/v1/decisions", "/v1/messages", "/v1/chats", "/v1/prices", "/v1/ceo", "/v1/ceo/orders", "/v1/ceo/propose"):
                     return self.send(404, {"error": "not_found"})
                 co = self.company()
                 if not co:
@@ -320,6 +320,24 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
                         return self.send(400, {"error": str(e)})
                     return self.send(202, {"message_id": mid, "status": "recipient has opted out of relayed messages"
                                            if status == "blocked" else "queued for in-game delivery"})
+                if path in ("/v1/ceo/orders", "/v1/ceo/propose"):   # the swarm's only way to spend: capped and logged
+                    if co != settings.INTERNAL_COMPANY:
+                        return self.send(403, {"error": "internal only"})
+                    if operator is None:
+                        return self.send(409, {"error": "operator not running in this container (CEO_OPERATOR=1)"})
+                    if path == "/v1/ceo/propose":
+                        return self.send(200, {"result": operator.propose(tick_now, d)})
+                    if not operator.live():
+                        return self.send(423, {"error": "orders are switched off (POST /v1/ceo {\"live\": true} to allow)"})
+                    if not isinstance(d.get("orders"), list) or not str(d.get("why") or "").strip():
+                        return self.send(400, {"error": "body: {\"orders\": [action, ...], \"why\": \"...\", \"actor\": \"...\"}"})
+                    protected = {r[0] for r in pub.cursor().execute(
+                        "SELECT payload->>'id' FROM listings WHERE tick=(SELECT max(tick) FROM listings) AND company_id=?",
+                        [settings.OUR_COMPANY_ID]).fetchall()}
+                    who = str(d.get("actor") or "swarm")[:40]
+                    out = operator.send(tick_now, d["orders"], f"[{who}] {d['why']}", d.get("expected"), protected)
+                    return self.send(200 if not out.startswith("error") else 400, {"result": out, "tick": tick_now,
+                                     "spent_in_window_usd": operator.spent(tick_now)})
                 if path == "/v1/ceo":                 # internal only: turn the CEO operator's live orders on or off
                     if co != settings.INTERNAL_COMPANY:
                         return self.send(403, {"error": "internal only"})

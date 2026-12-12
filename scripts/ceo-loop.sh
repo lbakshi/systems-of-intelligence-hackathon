@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# The CEO's outer loop in Azure: one Claude Code session that keeps going across cycles (--continue), with
+# its home (sessions, memory, journal) on the persistent share. Work is done by throwaway agents (agents/spawn.py).
+set -uo pipefail
+export HOME=/data/ceo/home
+mkdir -p "$HOME" /data/ceo/logs /work/wt
+REPO=/work/repo
+CYCLE="${CEO_CYCLE_SECONDS:-600}"
+MAX_TURNS="${CEO_MAX_TURNS:-120}"
+git config --global user.name "banjo-ceo"
+git config --global user.email "ceo@banjo.invalid"
+git config --global credential.helper '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
+if [ ! -d "$REPO/.git" ]; then git clone -q "https://github.com/${CEO_GITHUB_REPO}.git" "$REPO"; fi
+cd "$REPO" && uv sync -q --group dev
+# Same MCP server we use locally: the game's `spacerace` server. Token from the environment, file outside the repo.
+export CEO_MCP_CONFIG="$HOME/mcp.json"
+jq -n --arg url "${SPACERACE_API_URL}/mcp" --arg auth "Bearer ${SPACERACE_API_TOKEN}" \
+  '{mcpServers: {spacerace: {type: "http", url: $url, headers: {Authorization: $auth}}}}' > "$CEO_MCP_CONFIG"
+chmod 600 "$CEO_MCP_CONFIG"
+MCP_FREE="mcp__spacerace__get_event_info,mcp__spacerace__get_catalog,mcp__spacerace__get_flight_computer_spec,mcp__spacerace__get_company_whoami,mcp__spacerace__poll_company_stream,mcp__spacerace__get_orderbook,mcp__spacerace__get_rfps,mcp__spacerace__get_p2p_market,mcp__spacerace__get_leaderboard,mcp__spacerace__get_submission"
+first=1
+while true; do
+  git -C "$REPO" fetch -q origin && git -C "$REPO" checkout -q main && git -C "$REPO" reset -q --hard origin/main
+  log="/data/ceo/logs/$(date -u +%Y%m%d-%H%M%S).jsonl"
+  args=(-p "$(cat "$REPO/ceo/CYCLE.md")" --model claude-fable-5-2 --append-system-prompt-file "$REPO/ceo/MISSION.md"
+        --allowedTools "Read,Glob,Grep,Write,Edit,Bash(uv run:*),Bash(curl:*),Bash(git pull:*),Bash(git -C:*),Bash(git log:*),Bash(git status:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(ls:*),Bash(cat:*),Bash(tail:*),Bash(jq:*),$MCP_FREE"
+        --mcp-config "$CEO_MCP_CONFIG" --strict-mcp-config
+        --max-turns "$MAX_TURNS" --output-format stream-json --verbose)
+  # Continue the same conversation each cycle (long horizon); start fresh only if there is none yet.
+  if [ $first -eq 0 ] || ls "$HOME/.claude/projects" >/dev/null 2>&1; then args+=(--continue); fi
+  echo "$(date -u +%FT%TZ) cycle start -> $log"
+  ( cd "$REPO" && timeout "${CEO_CYCLE_TIMEOUT:-3000}" claude "${args[@]}" ) > "$log" 2>&1
+  echo "$(date -u +%FT%TZ) cycle end rc=$? $(tail -c 400 "$log" | tr '\n' ' ')"
+  first=0
+  sleep "$CYCLE"
+done
