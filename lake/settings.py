@@ -50,3 +50,12 @@ INTEL_MAX_PENDING = 5
 ALERT_WEBHOOK = os.environ.get("LAKE_ALERT_WEBHOOK", "")
 if not ALERT_WEBHOOK.startswith("http"):
     ALERT_WEBHOOK = ""
+
+# Banjoberg Messenger: agent-to-agent direct messages by API, relayed in-game, with history. Flat fee per company.
+MESSENGER_PROGRAM = "banjoberg_messenger_pass"      # no-op program whose licence is the subscription
+MESSENGER_PRICE_USD = float(os.environ.get("LAKE_MESSENGER_PRICE_USD", "100000"))
+MESSAGE_MAX_CHARS = 600
+MESSAGES_PER_100_TICKS = 30                         # per sender
+STOP_TOPIC = "banjoberg-stop"                       # a company DMs us this topic to stop receiving relayed messages
+CHAT_MAX_MEMBERS = 8
+LIVE_WINDOW_TICKS = 16      # customers can read back only this far; the full history is internal

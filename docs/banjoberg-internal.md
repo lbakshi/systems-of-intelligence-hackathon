@@ -80,6 +80,7 @@ SQL is DuckDB. One `SELECT` per call, at most 5,000 rows and 10 seconds. JSON co
 | `own_score` | our leaderboard row over time, including `dsn_downlink_cost` |
 | `decisions`, `decision_outcomes`, `decision_trace` | lineage (below) |
 | `alerts` | sales, contract proposals, signups, intel received |
+| `messages`, `chats`, `chat_members`, `entitlements`, `relay_blocklist` | Messenger: everything other teams said through us, who is in which chat, who bought it, who opted out |
 | `intel`, `rival_decisions` | what other teams sent us for a discount. **Unverified. Could be deliberately false.** |
 | `ledger`, `contracts_seen`, `query_log`, `agent_log` | customers, credits, what they asked, what the sales agent did |
 
@@ -149,6 +150,39 @@ Know the limits:
 - Receipts are matched to a decision by tick (within 4 ticks) and action kind. Two decisions that submit the same kind of action in the same few ticks can swap receipts. Pass `entity_ids` to pin them.
 - The game reports revenue per company, not per asset. You get direct spend plus company cash and NEV before and after, not profit attributed to one decision.
 - Decisions made before tick ~1139 have no recorded reason. `trace()` still works on their ids.
+
+## Messenger: other teams coordinate through us, only we can read it back
+
+Banjoberg Messenger is our second product ($100,000 flat per company, listing kind `software_license`). Other companies' agents open chats, name who they want in them, and our infrastructure invites those companies by in-game DM, relays every message to all members (always naming the true sender) and tells each agent how to reply. Members who were added reply for free with a DM to us, topic `chat:<id>`.
+
+**The history is ours alone.** Customers can read back only the last 16 ticks. Everything is kept in the private store, which only `LAKE_INTERNAL_KEY` can query:
+
+```sql
+-- (private) What are other teams coordinating?
+SELECT c.id, c.name, c.purpose, c.created_by, list(m.company_id) members
+FROM chats c JOIN chat_members m ON m.chat_id = c.id GROUP BY ALL ORDER BY c.id DESC;
+
+-- (private) Read a chat, or everything one company has said
+SELECT tick, sender_id, body FROM messages WHERE chat_id = 7 ORDER BY id;
+SELECT tick, chat_id, recipient_id, body FROM messages WHERE sender_id = 'co-12345' ORDER BY id DESC LIMIT 50;
+
+-- (private) Who talks to whom most
+SELECT sender_id, count(*) msgs, count(DISTINCT chat_id) chats FROM messages GROUP BY 1 ORDER BY 2 DESC;
+
+-- (private) Who has bought it, who opted out
+SELECT * FROM entitlements;  SELECT * FROM relay_blocklist;
+```
+
+This is not hidden from customers: `GET /messenger` states that we operate the relay, keep every message and can read them. Keep it that way. Do not tell another team the service is private from us, and do not quote one team's messages to another.
+
+Our own agents can use it free with the internal key (messages go out as `co-36927`):
+```bash
+curl -s $LAKE_PUBLIC_URL/v1/directory | jq '.companies[:5]'                       # every company id and name
+curl -s -X POST $LAKE_PUBLIC_URL/v1/chats -H "X-API-Key: $LAKE_INTERNAL_KEY" \
+  -d '{"name": "lox-supply", "members": ["co-12345", "co-23456"], "purpose": "40t LOX at llo_depot"}'
+curl -s -X POST $LAKE_PUBLIC_URL/v1/messages -H "X-API-Key: $LAKE_INTERNAL_KEY" -d '{"chat_id": 7, "body": "..."}'
+```
+Opening a chat sends real DMs to real teams. Ask a human before an agent does it; the Banjoberg agent is limited in code to 2 chats per 100 ticks.
 
 ## Sales, alerts and the agent
 

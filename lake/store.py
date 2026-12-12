@@ -128,6 +128,30 @@ CREATE TABLE IF NOT EXISTS alerts (
   message VARCHAR NOT NULL, usd DOUBLE, ref VARCHAR, delivered BOOLEAN DEFAULT false, created_at TIMESTAMP DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS alerts_ref ON alerts(kind, ref);
+-- Banjoberg Messenger. PRIVATE: only our internal key can query these. Customers see only their own
+-- messages through the API.
+CREATE SEQUENCE IF NOT EXISTS message_seq;
+CREATE TABLE IF NOT EXISTS messages (
+  id BIGINT PRIMARY KEY DEFAULT nextval('message_seq'), tick BIGINT, sender_id VARCHAR NOT NULL,
+  recipient_id VARCHAR NOT NULL, topic VARCHAR, body VARCHAR NOT NULL,
+  status VARCHAR DEFAULT 'queued',          -- queued | relayed | blocked | failed
+  relayed_tick BIGINT, created_at TIMESTAMP DEFAULT now()
+);
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS chat_id BIGINT;       -- set for chat messages (recipient_id = 'chat')
+CREATE SEQUENCE IF NOT EXISTS chat_seq;
+CREATE TABLE IF NOT EXISTS chats (
+  id BIGINT PRIMARY KEY DEFAULT nextval('chat_seq'), name VARCHAR NOT NULL, purpose VARCHAR,
+  created_by VARCHAR NOT NULL, tick BIGINT, created_at TIMESTAMP DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS chat_members (
+  chat_id BIGINT NOT NULL, company_id VARCHAR NOT NULL, added_by VARCHAR, tick BIGINT,
+  PRIMARY KEY (chat_id, company_id)
+);
+CREATE TABLE IF NOT EXISTS entitlements (
+  company_id VARCHAR NOT NULL, product VARCHAR NOT NULL, contract_id VARCHAR, tick BIGINT, usd DOUBLE,
+  PRIMARY KEY (company_id, product)
+);
+CREATE TABLE IF NOT EXISTS relay_blocklist (company_id VARCHAR PRIMARY KEY, tick BIGINT);
 CREATE TABLE IF NOT EXISTS query_log (
   created_at TIMESTAMP DEFAULT now(), company_id VARCHAR, sql VARCHAR, ok BOOLEAN,
   rows BIGINT, ms DOUBLE, error VARCHAR
