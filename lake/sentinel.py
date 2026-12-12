@@ -120,16 +120,21 @@ class Sentinel:
         if len(rows) < 3:
             return []
         peak = max(a for t, a in rows if t <= tick - 1)
-        now = rows[-1][1]
-        scrapped = self.q(self.priv, "SELECT count(*) FROM receipts WHERE ok AND tick > ? AND tick <= ? AND summary ILIKE '%scrap%'", [tick - 60, tick])
-        lost = peak - now - (scrapped[0][0] if scrapped else 0)
+        first = next(t for t, a in rows if a == peak)
+        last, now = rows[-1]
+        # Only what happened after the peak explains the fall. Scraps and repacks remove assemblies on purpose; builds and
+        # kit deploys add them (a rocket built and scrapped a few ticks later must net to zero, not hide a real loss).
+        c = self.q(self.priv, "SELECT count(*) FILTER (WHERE summary ILIKE 'scrapped %'), count(*) FILTER (WHERE summary ILIKE "
+                              "'repacked %'), count(*) FILTER (WHERE summary ILIKE 'built %' OR summary ILIKE 'deployed kit %') "
+                              "FROM receipts WHERE ok AND tick > ? AND tick <= ?", [first, last])
+        scrapped, repacked, added = (int(x or 0) for x in (c[0] if c else (0, 0, 0)))
+        lost = max(0, peak - now + added - scrapped - repacked)
         if lost < 3:
             return []
-        first = next(t for t, a in rows if a == peak)
-        rate = lost / max(1, tick - first)
-        return [("assets", "assemblies", "critical" if lost >= 10 else "high", lost, peak, now / rate if rate else None,
-                 f"{lost} assemblies lost (not scrapped) since tick {first}: {peak} -> {now}; at this rate the fleet is "
-                 f"gone in ~{now / rate:,.0f} ticks")]
+        rate = lost / max(1, last - first)
+        return [("assets", "assemblies", "critical" if lost >= 10 else "high", lost, peak, now / rate,
+                 f"{lost} assemblies lost since tick {first} ({peak} -> {now}; on purpose: {scrapped} scrapped, {repacked} "
+                 f"repacked; {added} built or deployed). At this rate of true losses the fleet is gone in ~{now / rate:,.0f} ticks")]
 
     def nev(self, tick: int) -> list:
         rows = self.q(self.pub, "SELECT tick, net_economic_value FROM leaderboard WHERE company_id='co-36927' AND tick > ? "

@@ -19,6 +19,7 @@ def test_lake_query_refuses_anything_but_one_select(tmp_path, monkeypatch):
     for sql in ("DROP TABLE leaderboard", "SELECT 1; SELECT 2", "update x set y=1", ""):
         assert o.tool("lake_query", {"sql": sql}, 1, "t") == "error: one SELECT statement only"
     monkeypatch.delenv("BANJOBERG_API_KEY")
+    monkeypatch.delenv("LAKE_INTERNAL_KEY", raising=False)     # agent containers have it set
     assert o.tool("lake_query", {"sql": "SELECT 1"}, 1, "t").startswith("error: the data lake key")
 
 

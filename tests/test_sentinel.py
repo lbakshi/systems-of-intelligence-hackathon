@@ -60,5 +60,50 @@ def test_quiet_fleet_raises_nothing(tmp_path):
     assert s.scan(4980) == []
 
 
+def fleet(tmp_path, real_losses):
+    """Tick ~5370: ken-scout repacks a station, builds and scraps a tanker rocket, scraps 30 stations on purpose, and
+    `real_losses` assemblies die with no receipt."""
+    pub, priv = open_public(tmp_path / "l.duckdb"), open_private(tmp_path / "p.duckdb")
+    sim = duckdb.connect()
+    sim.execute("CREATE TABLE receipts(tick BIGINT, ok BOOLEAN, summary VARCHAR)")
+    sim.execute("CREATE TABLE finance(tick BIGINT, assemblies BIGINT)")
+
+    def receipt(t, s):
+        sim.execute("INSERT INTO receipts VALUES (?, true, ?)", [t, s])
+    n = 76
+    for t in range(5300, 5400):
+        if t == 5310:                                        # before the window's peak: must not offset later losses
+            receipt(t, "scrapped 'heavy-190' (asm-1) at leo_return -> +33.5t metals"); n -= 1; n += 1
+        if t == 5340:
+            receipt(t, "repacked 'beam-10' (asm-40849) into kit kit-45140 (7.8t) at leo_return"); n -= 1
+        if t == 5350:
+            receipt(t, "built 'heavy-197' (asm-45169) at earth_uchinoura for $289599"); n += 1
+        if t == 5355:
+            receipt(t, "scrapped 'heavy-197' (asm-45169) at leo_return -> +33.5t metals, +22.3t structural_parts"); n -= 1
+        if 5360 <= t < 5360 + real_losses:
+            n -= 1
+        if t == 5372:
+            for i in range(30):
+                receipt(t, f"scrapped 'beam-{i}' (asm-{i}) at leo_return -> +1t metals")
+            n -= 30
+        sim.execute("INSERT INTO finance VALUES (?, ?)", [t, n])
+    s = Sentinel(pub, priv)
+    s.q = lambda store, sql, params=None: (store.cursor() if "anomalies" in sql else sim).execute(sql, params or []).fetchall()
+    return s
+
+
+def test_deliberate_scraps_repacks_and_short_lived_rockets_are_not_losses(tmp_path):
+    assert fleet(tmp_path, 0).assets(5380) == []
+    assert fleet(tmp_path / "b", 2).assets(5380) == []      # under the threshold of 3
+
+
+def test_true_losses_are_counted_apart_from_scraps_and_repacks(tmp_path):
+    (sig, key, sev, value, peak, forecast, msg), = fleet(tmp_path, 5).assets(5380)
+    assert (sig, value, sev, peak) == ("assets", 5, "high", 76)
+    assert "5 assemblies lost since tick 5321" in msg
+    assert "31 scrapped, 1 repacked; 1 built or deployed" in msg
+    assert forecast == 40 / (5 / (5380 - 5321))             # fleet of 40 at 5 true losses per 59 ticks, not 36 per 59
+
+
 def test_refusals_group_without_numbers():
     assert norm("requires 0.78t structural_parts (have 0.03t) asm-41910") == norm("requires 1.40t structural_parts (have 140.93t) asm-1")
