@@ -83,3 +83,32 @@ def test_delegate_cap_and_memo(tmp_path, monkeypatch):
     assert o.tool("submit_memo", memo, 1300, "test") == "saved to rnd/t01300-mine-rare-metals.md"
     assert "Proposal only" in (tmp_path / "rnd" / "t01300-mine-rare-metals.md").read_text()
     assert o.tool("submit_memo", memo, 1300, "test").startswith("error")
+
+
+class OverBudgetLLM:
+    """Planner that keeps asking for tools; usage is priced far above the wake cap."""
+    def __init__(self):
+        self.turns = 0
+        self.beta = self
+        self.messages = self
+
+    def create(self, **kw):
+        self.turns += 1
+        assert kw["cache_control"] == {"type": "ephemeral"}
+        name = "read_ledger" if self.turns < 3 else "submit_memo"
+        args = {"pattern": "x"} if name == "read_ledger" else {"slug": "m", "title": "T", "recommendation": "R", "body_markdown": "B"}
+        if self.turns > 3:
+            return NS(stop_reason="end_turn", content=[NS(type="text", text="done")], usage=NS(input_tokens=1, output_tokens=1))
+        return NS(stop_reason="tool_use", content=[NS(type="tool_use", id=f"t{self.turns}", name=name, input=args)],
+                  usage=NS(input_tokens=1_000_000, output_tokens=0))
+
+
+def test_wake_stops_tools_once_over_budget_but_still_saves_the_memo(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(rnd, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(rnd, "MAX_WAKE_USD", 1.0)
+    (tmp_path / "ledger").mkdir()
+    (tmp_path / "ledger" / "ken.md").write_text("| 1 | x |\n")
+    o = rnd.Office(llm=OverBudgetLLM(), root=tmp_path)
+    assert o.wake(100, "test", {"tick": 100}) == "done"
+    out = capsys.readouterr().out
+    assert out.count("budget is used up") == 2 and o.memo and (tmp_path / o.memo["path"]).exists()

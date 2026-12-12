@@ -369,6 +369,7 @@ class Office:
         for _ in range(MAX_TURNS):
             resp = self.llm.beta.messages.create(
                 model=MASTER, max_tokens=16000, system=system, tools=TOOLS, messages=messages,
+                cache_control={"type": "ephemeral"},     # each turn re-reads the conversation so far at a tenth of the price
                 output_config={"effort": EFFORT},
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default")
             self.wake_usd += usd(MASTER, resp.usage)
@@ -381,7 +382,11 @@ class Office:
             messages.append({"role": "assistant", "content": resp.content})
             calls = [b for b in resp.content if b.type == "tool_use"]
 
+            over = self.wake_usd >= MAX_WAKE_USD      # hard stop: once over budget only the memo may still be saved
+
             def run(b):
+                if over and b.name != "submit_memo":
+                    return "error: this wake's budget is used up. Submit your memo now with what you have, or finish."
                 try:
                     return self.tool(b.name, b.input if isinstance(b.input, dict) else {}, tick, reason)
                 except Exception as e:  # a failed tool is an answer, not a crash
