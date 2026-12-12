@@ -43,7 +43,7 @@ Within about two minutes of going live, `order_check` should be `ok`. That's one
 
 ## What it can't do
 
-- **Fly a new kind of mission at exact timing.** It has four flights: supplies to low orbit, beam stations and fuel to `leo_return`, and stations to a clean orbit. Mining or landing needs a new script from us.
+- **Fly a new kind of mission at exact timing.** It has five flights: supplies to low orbit, beam stations to `leo_return` or `geo_ring`, fuel to `leo_return`, and stations to a clean orbit. Mining or landing needs a new script from us.
 - **Carry on a flight after a restart.** It is told the flight was cut off and has to recover the craft by hand. Don't deploy during a flight.
 
 ## First trial, tick ~2931 to ~2970

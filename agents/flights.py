@@ -33,7 +33,7 @@ ROCKET_USD = 620_000              # Banjo-Heavy-A, its fuel, and a margin for pr
 LOW_ORBITS = ("leo_return", "leo_freeflyer")
 CLEAN_ORBITS = ("eml4_shipyard", "lunar_gateway", "sel1_sentinel", "meo_ring")
 BEAM_T, BEAM_USD = 7.8, 105_000
-MAX_DEBRIS_T = {"supply": 12.0, "beam": 30.0, "fuel": 30.0, "carry": 30.0}   # the scripts' own limits
+MAX_DEBRIS_T = {"supply": 12.0, "beam": 30.0, "geo": 45.0, "fuel": 30.0, "carry": 30.0}   # the scripts' own limits
 PREP_TICKS = 25                   # buy, fuel, launch and refuel before a burn
 SHIP_DRY_T, VE_KMS = 24.861, 463.7907 * 9.80665 / 1000
 
@@ -47,7 +47,10 @@ stopped, read its log and the receipts, then finish the job with act: the rocket
 
 mission=supply: goods and stations to a low orbit, start them, scrap the rocket there for about 22 t of spare parts.
   node, goods (tonnes; {', '.join(GOODS)}), blueprints (Compute-LEO-1 or Compute-High-1).
-mission=beam: power-beaming stations to leo_return, {BEAM_T} t each, started at full power. count (1 to 6). The rocket is scrapped there.
+mission=geo (ops/tools/geo.py): six power-beaming stations to geo_ring, started at 150% power. Takes no other fields. It flies four fuel \
+rockets, then the carrier, and picks its own departure times. About $3.8M and 60 to 200 ticks. It refuels from our shared storage at \
+leo_return, so don't start it while a teammate's geo batch is on its way there.
+mission=beam (ops/tools/beam.py): power-beaming stations to leo_return, {BEAM_T} t each, started at full power. count (1 to 6). The rocket is scrapped there.
 mission=fuel: fuel to storage at leo_return, for a later carry. lox_t, lh2_t, and goods={{"avionics": t}} \
 if wanted. About a fifth of stored hydrogen was gone 30 ticks after two real deliveries, so send it just before it is needed, with 25% extra.
 mission=carry: stations to a clean orbit. Launches to leo_return, refuels from storage there, burns at the tick you \
@@ -58,7 +61,7 @@ Load limit {MAX_LOAD_T:.0f} t. Station masses: {', '.join(f'{k} {v} t' for k, v 
     "input_schema": {
         "type": "object",
         "properties": {
-            "mission": {"type": "string", "enum": ["supply", "beam", "fuel", "carry"]},
+            "mission": {"type": "string", "enum": ["supply", "geo", "beam", "fuel", "carry"]},
             "count": {"type": "integer", "minimum": 1, "maximum": 6, "description": "Beam stations to carry."},
             "why": {"type": "string", "description": "One sentence: the return you expect."},
             "node": {"type": "string", "enum": list(LOW_ORBITS)},
@@ -188,6 +191,15 @@ class Flights:
             node, load, cost = "leo_return", count * BEAM_T, count * BEAM_USD
             # Station labels must be new too. Flight 501 builds beam-5010 to beam-5015.
             args = ["beam.py", "{n}", "{n}0", str(count)]
+        elif kind == "geo":
+            if goods or bps or lox or lh2 or a.get("windows") or a.get("count") not in (None, 6):
+                raise ValueError("geo takes no other fields: it always carries six stations and plans its own fuel and departure")
+            from ops.tools.invest import windows  # the same departure times the team's own runner uses
+            if not (when := windows(self.desk.pulse()[0])):
+                raise Refused("no affordable departure to geo_ring in the next 200 ticks. Try again later.")
+            node, load = "leo_return", 6 * BEAM_T
+            cost = 6 * BEAM_USD + 4 * (ROCKET_USD + 42 * GOODS["lox"] + 10 * GOODS["lh2"])  # the carrier itself is added below
+            args = ["geo.py", "{n}", "{n}0", when]
         elif kind == "fuel":
             avionics = goods.pop("avionics", 0.0)
             if goods or bps or lox + lh2 <= 0:
@@ -252,7 +264,7 @@ class Flights:
 
     def _fly(self, f: dict) -> None:
         path = self.dir / f"{f['n']}.log"
-        env = {**os.environ, "BANJO_LIVE": "1", "DB_PATH": self.stream_db, "ACT_LOCK": self.desk.lock_path}
+        env = {**os.environ, "BANJO_LIVE": "1", "ACT_STRICT": "1", "DB_PATH": self.stream_db, "ACT_LOCK": self.desk.lock_path}
         for secret in ("ANTHROPIC_API_KEY", "GITHUB_TOKEN", "CFO_GITHUB_TOKEN", "LAKE_INTERNAL_KEY", "DURABLE_API_TOKEN"):
             env.pop(secret, None)  # the scripts only need the game token
         try:

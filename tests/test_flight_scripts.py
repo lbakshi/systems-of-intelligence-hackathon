@@ -26,7 +26,7 @@ class Server:
 
         class H(BaseHTTPRequestHandler):
             def do_GET(self):
-                self.reply({"nodes": [{"id": n, "orbital_debris_t": 1.0, "collision_risk_pct": 1.0} for n in ("leo_return", "leo_freeflyer", "eml4_shipyard")],
+                self.reply({"nodes": [{"id": n, "orbital_debris_t": 1.0, "collision_risk_pct": 1.0} for n in ("leo_return", "leo_freeflyer", "eml4_shipyard", "geo_ring")],
                             "spot_prices_by_hub": {"earth_uchinoura": {}}})
 
             def do_POST(self):
@@ -49,6 +49,8 @@ class Server:
 
     def put(self, kind, data):
         self.seq += 1
+        if kind == "action_receipt":
+            data = {**data, "tick": self.tick}
         c = sqlite3.connect(self.ops_path, timeout=10)
         c.execute("INSERT INTO packets VALUES(1,?,?,?,?,?)", (self.seq, self.tick, kind, json.dumps(data), time.time())); c.commit(); c.close()
         g = db.connect(self.ground_path)
@@ -65,6 +67,9 @@ class Server:
                 for a in self.craft.values():
                     if a["in_transit"] and self.tick >= a["eta"]:
                         a.update(in_transit=False, node_id=a.pop("to"))
+                # A teammate's orders, on another machine, land on the same stream every tick.
+                self.put("action_receipt", {"ok": True, "summary": f"robotic repair restored asm-9{self.tick} to 100%"})
+                self.put("action_receipt", {"ok": False, "summary": f"target assembly 'asm-9{self.tick}' battery is already full"})
                 self.pulse()
 
     def add(self, label, node):
@@ -78,6 +83,14 @@ class Server:
             for a in body["actions"]:
                 self.log.append((self.tick, a))
                 k = a["kind"]
+                ship = self.craft.get(a.get("assembly_id"), {}).get("assembly_id")
+                text = {"build_assembly": ("packed payload kit " if a.get("packed") else "built ") + f"'{a.get('label')}' (x-1) at earth for $1",
+                        "spot_trade": f"bought {a.get('delta_tonnes', 0):.2f}t {a.get('commodity')} at earth for $1", "refuel_assembly": f"refueled {ship} at x",
+                        "bind_flight_software": f"bound Ascent GNC '{a.get('program_id')}' (gnc-1) to {ship}",
+                        "bind_site_autonomy": f"bound Edge Site Autonomy '{a.get('program_id')}' (edge-1) to {ship} (0-lag)",
+                        "set_policy": f"updated policy on {ship}", "deploy_kit": f"deployed kit kit-1 as '{a.get('label')}' (asm-1) at x",
+                        "launch_transit": f"Lambert departure {ship}: x" if a.get("transfer_mode") else "ORBIT ACHIEVED (flt-1)",
+                        "scrap_assembly": f"scrapped '{a.get('assembly_id')}' ({ship}) at x"}[k]
                 if k == "build_assembly" and not a.get("packed"):
                     self.add(a["label"], a["node_id"])
                 elif k == "launch_transit":
@@ -86,9 +99,11 @@ class Server:
                     self.kits.update({kit: a["assembly_id"] for kit in a["kits"]})
                 elif k == "deploy_kit":
                     self.add(a["label"], self.craft[self.kits[a["kit_id"]]]["node_id"])
+                elif k == "refuel_assembly":
+                    self.craft[a["assembly_id"]]["fuel_t"] += a["lox_tonnes"] + a["lh2_tonnes"]
                 elif k == "scrap_assembly":
                     del self.craft[a["assembly_id"]]
-                self.put("action_receipt", {"ok": True, "summary": f"{k} {len(self.log)}"})
+                self.put("action_receipt", {"ok": True, "summary": text})
             return {"ok": True, "queued": len(body["actions"])}
 
 
@@ -144,3 +159,9 @@ def test_carry_burns_on_the_exact_tick(s):
 def test_beam_flight(s):
     fly(s, mission="beam", count=2)
     assert {k: v["node_id"] for k, v in s.craft.items()} == {"beam-5010": "leo_return", "beam-5011": "leo_return"}
+
+
+def test_geo_flight(s):
+    fly(s, mission="geo")
+    assert {k: v["node_id"] for k, v in s.craft.items()} == {f"beam-{n}": "geo_ring" for n in range(5010, 5016)}
+    assert [a for _, a in s.log if a["kind"] == "set_policy"][0]["duty_cycle"] == 1.5

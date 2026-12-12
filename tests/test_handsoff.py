@@ -411,3 +411,12 @@ def test_beam_flight(g):
     assert landed(f)["args"] == ["beam.py", "501", "5010", "6"]
     with pytest.raises(ValueError, match="1 to 6"):
         f.start("c2", {"mission": "beam", "why": "x", "count": 7}, "")
+
+
+def test_geo_flight(g):
+    f = fleet(g)
+    f.start("c1", {"mission": "geo", "why": "x"}, "")
+    a = landed(f)
+    assert a["args"][:3] == ["geo.py", "501", "5010"] and re.match(r"\d+:\d+", a["args"][3]) and 3_700_000 < a["usd"] < 4_000_000
+    with pytest.raises(ValueError, match="no other fields"):
+        f.start("c2", {"mission": "geo", "why": "x", "goods": {"silicon": 1}}, "")
