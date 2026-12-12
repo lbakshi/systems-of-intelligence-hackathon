@@ -10,7 +10,7 @@ def st(health=0.95, node="leo_freeflyer", power=1.0, temp=322.0, fault=False):
 def s(tick, stations=None, **kw):
     base = {"tick": tick, "nev": 20_000_000.0, "cash": 10_000_000.0, "debt": 0.0, "revenue": 40_000.0 * tick,
             "stations": stations or {"compute-6": st(), "compute-2": st(), "compute-4": st(0.71, "sel1_sentinel")},
-            "failed": [], "price": 220.0, "debris": {"leo_freeflyer": 4.0}, "shocks": [], "rank": 1,
+            "failed": [], "orders": [], "strikes": {}, "hits": [], "price": 220.0, "debris": {"leo_freeflyer": 4.0}, "shocks": [], "rank": 1,
             "rival": "Bluehats", "rival_nev": 5_000_000.0}
     return {**base, **kw}
 
@@ -64,3 +64,10 @@ def test_environment_and_rivals():
 def test_advisor_off_without_key(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     assert c.Advisor().plan([(c.WARN, "x", "y")], [s(1)]) is None
+
+
+def test_defence_rules():
+    got = rules([s(1500), s(1520, orders=[{"tick": 1519, "summary": "Scrapped compute-6"}], hits=["strike on compute-2"],
+                         debris={"leo_freeflyer": 70.0}, strikes={"leo_freeflyer": 3})])
+    assert got == {"order_seen": c.WARN, "we_were_hit": c.CRIT, "debris_leo_freeflyer": c.WARN}
+    assert c.ROUTINE_ORDER.search("robotic repair restored asm-1 to 100%") and not c.ROUTINE_ORDER.search("uploaded flight software")

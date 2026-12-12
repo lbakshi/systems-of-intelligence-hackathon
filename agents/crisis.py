@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -50,6 +51,8 @@ NEV_DROP = float(E("CRISIS_NEV_DROP", "0.02"))           # share of NEV lost ins
 INCOME_FALL = float(E("CRISIS_INCOME_FALL", "0.6"))      # income under 60% of the window before
 CASH_RESERVE_USD = float(E("CRISIS_CASH_RESERVE_USD", "500000"))
 DEBRIS_T = float(E("CRISIS_DEBRIS_T", "8"))              # and doubled inside the window
+DEBRIS_SEVERE_T = float(E("CRISIS_DEBRIS_SEVERE_T", "40"))
+ROUTINE_ORDER = re.compile(E("CRISIS_ROUTINE_ORDER", r"robotic repair"), re.I)   # every other order is reported
 RIVAL_SHARE = float(E("CRISIS_RIVAL_SHARE", "0.7"))      # second place at 70% of our NEV
 ENDGAME_TICK = int(E("CRISIS_ENDGAME_TICK", "9500"))
 LLM_MAX_CALLS = int(E("CRISIS_LLM_MAX_CALLS", "25"))
@@ -130,8 +133,16 @@ def evaluate(hist: list[dict]) -> list[tuple[str, str, str]]:
         add(WARN, "cash_low", f"Cash ${now['cash']:,.0f} is under the ${CASH_RESERVE_USD:,.0f} reserve.")
     if prev and now["debt"] > prev["debt"]:
         add(WARN, "debt_up", f"Debt rose to ${now['debt']:,.0f} from ${prev['debt']:,.0f}.")
-    for r in now["failed"]:
-        add(WARN, "order_failed", f"An order failed at tick {r['tick']}: {r['summary']}")
+    if now["failed"]:
+        kinds = sorted({r["summary"] for r in now["failed"]})
+        add(WARN, "order_failed", f"{len(now['failed'])} order(s) failed, latest at tick {now['failed'][-1]['tick']}: " + " / ".join(kinds[:2]))
+
+    # defence: anything that is not a routine repair is shown to a human, whoever sent it
+    if now["orders"]:
+        add(WARN, "order_seen", f"{len(now['orders'])} order(s) other than repairs ran on our account. If nobody on the team "
+            "sent them, the game token has leaked: " + " / ".join(o["summary"] for o in now["orders"][:3]))
+    if now["hits"]:
+        add(CRIT, "we_were_hit", "Debris struck our craft: " + " / ".join(now["hits"][:2]))
 
     # environment and rivals
     ours = {s["node"] for s in working}
@@ -139,6 +150,9 @@ def evaluate(hist: list[dict]) -> list[tuple[str, str, str]]:
         was = ref["debris"].get(node) if ref else None
         if node in ours and deb >= DEBRIS_T and was is not None and deb >= 2 * was:
             add(WARN, f"debris_{node}", f"Debris at {node} went from {was:.1f} t to {deb:.1f} t. Hold launches there and watch health.")
+        elif node in ours and deb >= DEBRIS_SEVERE_T:
+            add(WARN, f"debris_{node}", f"Severe debris at {node}: {deb:.0f} t, {now['strikes'].get(node, 0)} strike(s) since the "
+                "last check. Repairs there use parts and avionics fast; check both stocks.")
     if now["shocks"] and (not prev or now["shocks"] != prev["shocks"]):
         add(WARN, "shock", f"Active shock: {'; '.join(now['shocks'])[:240]}")
     if now["rank"] and now["rank"] > 1 and (not prev or prev["rank"] == 1):
@@ -166,7 +180,7 @@ class Watch:
         if not token.startswith("sr-") or "<" in token:
             raise SystemExit("SPACERACE_API_TOKEN is missing or still a placeholder; set it in .env or the environment")
         self.http = httpx.Client(base_url=API, timeout=20.0, headers={"Authorization": f"Bearer {token}"})
-        self.last_seq = 0
+        self.last_seq, self.last_impact_tick = 0, -1
 
     def get(self, path: str, **params):
         r = self.http.get(path, params=params or None)
@@ -176,17 +190,26 @@ class Watch:
     def sample(self) -> dict:
         who = self.get("/v1/company/whoami")
         page = self.get("/v1/company/stream", after_seq=max(0, who["stream_latest_seq"] - 200), limit=1000)
-        pulse, failed = None, []
+        pulse, failed, orders = None, [], []
         for p in page.get("packets", []):
             d = p["data"] if isinstance(p.get("data"), dict) else json.loads(p.get("data") or "{}")
             if p["kind"] == "telemetry_pulse":
                 pulse = d
-            elif p["kind"] == "action_receipt" and d.get("ok") is False and p["seq"] > self.last_seq:
-                failed.append({"tick": p.get("tick"), "summary": str(d.get("summary"))[:200]})
+            elif p["kind"] == "action_receipt" and p["seq"] > self.last_seq:
+                row = {"tick": p.get("tick"), "summary": str(d.get("summary"))[:200]}
+                if d.get("ok") is False:
+                    failed.append(row)
+                elif not ROUTINE_ORDER.search(row["summary"]):
+                    orders.append(row)
         self.last_seq = max(self.last_seq, page.get("latest_seq", 0))
         if pulse is None:
             raise RuntimeError("no telemetry pulse in the stream window")
         cat = self.get("/v1/catalog")
+        impacts = [i for i in cat.get("recent_impacts", []) if (i.get("tick") or 0) > self.last_impact_tick]
+        self.last_impact_tick = max([self.last_impact_tick] + [i.get("tick") or 0 for i in impacts])
+        strikes: dict[str, int] = {}
+        for i in impacts:
+            strikes[i.get("node_id")] = strikes.get(i.get("node_id"), 0) + 1
         rows = self.get("/v1/leaderboard").get("leaderboard", [])
         rank = next((r["rank"] for r in rows if r["score"].get("company_id") == COMPANY), None)
         rival = next((r["score"] for r in rows if r["score"].get("company_id") != COMPANY), {})
@@ -198,7 +221,9 @@ class Watch:
             "stations": {a["label"]: {"node": a.get("node_id") or "?", "health": a.get("health") if a.get("health") is not None else 1.0,
                                       "power": a.get("power_ratio"), "temp": a.get("bus_temp_k"), "fault": bool(a.get("has_fault"))}
                          for a in pulse.get("assemblies", []) if not a.get("in_transit")},
-            "failed": failed, "price": compute.get("clearing_price_usd", 0),
+            "failed": failed, "orders": orders, "strikes": strikes,
+            "hits": [str(i.get("summary"))[:160] for i in impacts if i.get("affected_company_id") == COMPANY],
+            "price": compute.get("clearing_price_usd", 0),
             "debris": {n["id"]: n.get("orbital_debris_t", 0.0) for n in cat.get("nodes", []) if n.get("orbital_debris_t")},
             "shocks": [str(x.get("name") or x.get("kind") or x.get("id") or x)[:80] if isinstance(x, dict) else str(x)[:80]
                        for x in cat.get("active_shocks", [])],
