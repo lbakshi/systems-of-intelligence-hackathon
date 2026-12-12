@@ -18,3 +18,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 11:56 | 1357 | Repaired `compute-10h` at 88% health | $0 | robotic repair restored asm-37590 to 100% (+15%, 9.2 kWh, 0.70t parts) | Debris wear |
 | 11:57 | 1357 | Repaired `compute-10a` at 88% health | $0 | robotic repair restored asm-37591 to 100% (+16%, 9.4 kWh, 0.78t parts) | Debris wear |
 | 11:57 | 1357 | Repaired `compute-10b` at 88% health | $0 | accepted P2P contract p2p-37760 ($300 escrowed) | Debris wear |
+| 11:57 | 1357 | Repaired `compute-10c` at 89% health | $0 | robotic repair restored asm-37593 to 100% (+16%, 9.6 kWh, 0.79t parts) | Debris wear |
