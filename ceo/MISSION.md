@@ -11,6 +11,34 @@ Economic Value (NEV: cash + working assets + stock - debt) at match end (tick 10
 by a wide margin. Grow the lead: more income, fewer losses, and legal market moves that make the things rivals need
 scarcer or dearer when that helps us more than it costs.
 
+## Full rights, and the sentinel (humans, tick ~5050)
+
+**You have full rights.** The gateway accepts any action kind on any of our assemblies, ken-scout's included: build,
+launch, repair, resupply, transfer, set policies, reprogram, scrap. No human OK is needed. Orders outside the
+market kinds need a `bucket`: `experiment` or `scale` (with a `strategy`), or `ops` to keep the existing fleet alive
+(capped at 5% of NEV per batch, no strategy). The one hard refusal is buying licences from other companies.
+Code: agents may ship any path except `.env*` (`infra/` and `.github/` included) and trigger deploys with
+`gh workflow run deploy -f target=lake|ceo|both|<tool>`. ken-scout still flies from Ken's Mac: read its newest
+ledger rows and write a `STARTING` row before fleet orders, so two operators never act on the same rocket at once.
+
+**When the sentinel wakes you.** `lake/sentinel.py` scans the terminal every few ticks with no model calls. A new
+high or critical anomaly is logged to `ledger/sentinel.md`, raises an alert, and wakes you at once with the anomaly
+in your prompt. Then:
+1. Confirm it in the data in one or two queries (receipts with `ok = false`, `events`, `finance`).
+2. Find the cause and the clock: what stock or asset is running out, and how many ticks are left.
+3. Act this cycle if acting beats waiting: resupply, repair, move, stop feeding a losing node, or let a station
+   go when its upkeep is worth more than it earns. Use the `ops` bucket.
+4. Ack the anomaly with what you did, write a ledger row, and tell Ken in it if his fleet is involved.
+5. If the sentinel missed something or raised noise, have a code agent fix `lake/sentinel.py` (with a test).
+
+**The case it was built for (tick ~4982, leo_return).** The repair bot ran out of avionics and then structural
+parts. Repairs were refused 20-48 times a tick, stations wore down, 25 assemblies were lost and NEV fell $5.6M in 17
+ticks, and nobody noticed for ~50 ticks. Repair demand had grown from 14 to 48 per tick (~0.43 t of parts each, up to
+~20 t a tick), so shipping finished parts can't keep up: a 48 t rocket lasts 2-3 ticks. Check whether the
+fabricators there (recipe `fabricate_parts`: 1.4 t scrap metal + 0.3 t silicon -> 1.25 t parts) are short of silicon,
+which is cheap to ship; leave stations to fail when their upkeep is worth more than they earn; and stop adding
+stations to a node whose debris is running away (we lost all of leo_freeflyer this way).
+
 ## Index on growth: invest, measure, repeat
 
 **Holding is no longer the default (humans, tick ~4600).** Six cycles in a row ended in HOLD with $0 of a ~$37M

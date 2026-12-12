@@ -28,15 +28,14 @@ def oper(tmp_path, monkeypatch):
     return op.Operator(pub, priv, game=game, llm=NS()), game, priv
 
 
-def test_fleet_actions_and_banjoberg_listings_are_refused(oper):
+def test_full_rights_but_attributed(oper):
     o, game, _ = oper
     for bad in ({"kind": "launch_transit", "assembly_id": "asm-1"}, {"kind": "scrap_assembly", "assembly_id": "asm-1"},
                 {"kind": "repair_assembly", "assembly_id": "asm-1"}, {"kind": "draw_credit", "amount": 1e6},
-                {"kind": "cancel_listing", "listing_id": "lst-1"},
-                {"kind": "publish_service_listing", "service_kind": "survey_intel", "node_id": "earth", "unit_price": 1, "capacity": 1, "description": "x"},
                 {"kind": "propose_p2p_contract", "counterparty_id": "co-36927", "terms": {}, "payment": 1, "duration_ticks": 10}):
-        assert o.send(100, [bad], "test", None, {"lst-1"}).startswith("error"), bad
+        assert o.send(100, [bad], "test", None, {"lst-1"}).startswith("error"), bad      # no bucket, or self-dealing
     assert game.sent == []
+    assert o.send(100, [{"kind": "scrap_assembly", "assembly_id": "asm-ken"}], "dead station", None, set(), "ops", 0).startswith("sent")
 
 
 def test_caps_and_a_good_order(oper):
@@ -85,11 +84,13 @@ def test_investment_budgets_and_owned_fleet_growth(oper, monkeypatch):
     assert o.budget(100)["scale"]["used_usd"] == 400_000
     assert "batch's cap" in o.send(101, [build], "too big", None, set(), "scale", 900_000, "compute")
     launch = {"kind": "launch_transit", "assembly_id": "asm-ken", "node_id": "leo_return"}
-    assert "off limits" in o.send(102, [launch], "not ours", None, set(), "scale", 0, "compute")   # ken-scout's assembly
+    assert o.send(102, [launch], "ken's rocket", None, set(), "scale", 0, "compute").startswith("sent")   # full fleet admin
+    rep = {"kind": "repair_assembly", "assembly_id": "asm-ken"}
+    assert o.send(102, [rep], "keep it alive", None, set(), "ops", 10_000).startswith("sent")
     monkeypatch.setattr(o, "owned", lambda: {"asm-ours"})
     assert o.send(103, [dict(launch, assembly_id="asm-ours")], "ours", None, set(), "experiment", 50_000, "geo").startswith("sent")
     scrap = {"kind": "scrap_assembly", "assembly_id": "asm-ours"}
-    assert o.send(104, [scrap], "never", None, set(), "experiment", 0, "geo").startswith("error")
+    assert o.send(104, [scrap], "our own rocket", None, set(), "experiment", 0, "geo").startswith("sent")
     for _ in range(6):                                                                    # experiment budget runs out
         o.send(105, [build], "exp", None, set(), "experiment", 490_000, "geo")
     assert "budget has" in o.send(106, [build], "over", None, set(), "experiment", 490_000, "geo")

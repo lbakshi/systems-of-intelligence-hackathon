@@ -69,3 +69,10 @@ POST /v1/ceo/strategy {"action": "retire", "name": "geo-beam", "reason": "what i
 Graduation is refused unless: experiment orders were sent and game receipts are linked to them; at least 100 ticks have
 passed since the first one; the return is **measured** (receipts, `finance`, market share), positive, and not a
 forecast; and the experiment cost pays back before tick 10080. Retire experiments that don't earn, with the reason.
+
+## Full rights and anomalies (from tick ~5050)
+
+Any action kind, on any of our assemblies (ken-scout's included). Non-market orders need `"bucket"`: `experiment` or
+`scale` (with `"strategy"`), or `"ops"` for fleet upkeep (5% of NEV per batch). Only buying licences from other
+companies is refused. Read ken-scout's ledger and log a `STARTING` row before fleet orders.
+The sentinel's open anomalies: `POST /v1/ceo/anomalies {}`; ack one with `{"ack": id, "actor": "...", "note": "..."}`.

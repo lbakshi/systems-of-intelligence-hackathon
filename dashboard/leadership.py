@@ -32,6 +32,7 @@ CEO_EVERY_TICKS = 300
 OPERATOR_PULSE_TICKS = 40
 CEO_PHASES = ["SCAN", "PLAN", "EXPERIMENTS", "SYNTHESIZE", "DONE"]
 LEDGERS = {"CFO": "ledger/ken-cfo.md", "CEO operator": "ledger/ceo-operator.md"}
+EXTRA_LEDGERS = {"CEO": ("ledger/ceo.md", "ledger/ceo-agents.md")}
 
 AGENTS = {
     "CEO": {
@@ -67,7 +68,7 @@ def classify(action: str, cost: str) -> str:
         return "proposal"
     if a.startswith("AZURE"):
         return "deploy"
-    if a.startswith("HOLD"):
+    if a.startswith(("HOLD", "NO ORDERS SENT")):
         return "hold"
     if cost.strip() not in ("$0", "", "0") or "ORDER" in a[:40]:
         return "order"
@@ -95,6 +96,9 @@ class LeadershipWatcher:
         self.status_every, self.git_every = status_every, git_every
         self.lock = threading.RLock()
         self.status: dict = {}
+        self.receipt_rows: list[dict] = []
+        self.token_rows: list[dict] = []
+        self.private_errors: dict[str, str] = {}
         self.ledgers: dict[str, list[dict]] = {}
         self.cfo_mode: str | None = None
         self.errors: dict[str, str] = {}
@@ -115,7 +119,9 @@ class LeadershipWatcher:
     # ------------------------------------------------------------ sources
     def poll_status(self) -> None:
         try:
-            r = httpx.get(f"{LAKE_URL}/status", timeout=10)
+            key = os.environ.get("LAKE_INTERNAL_KEY", "")
+            r = httpx.get(f"{LAKE_URL}/status", timeout=10,
+                          headers={"X-API-Key": key} if key else None)
             r.raise_for_status()
             with self.lock:
                 self.status = r.json()
@@ -124,6 +130,44 @@ class LeadershipWatcher:
         except Exception as e:  # noqa: BLE001
             with self.lock:
                 self.errors["status"] = f"{type(e).__name__}: {e}"[:200]
+        self.poll_accounting()
+
+    def poll_accounting(self) -> None:
+        """Internal SELECTs only; never infer an agent's cost from company cash changes."""
+        key = os.environ.get("LAKE_INTERNAL_KEY", "")
+        if not key:
+            with self.lock:
+                self.private_errors = {"connection": "LAKE_INTERNAL_KEY missing: private receipts and token usage unavailable"}
+                self.receipt_rows, self.token_rows = [], []
+            return
+        queries = {
+            "receipts": "SELECT DISTINCT actor, receipt_tick AS tick, seq, ok, summary, cost_usd, how "
+                        "FROM decision_trace WHERE receipt_tick >= "
+                        "(SELECT coalesce(max(tick),0)-1000 FROM company_packets) "
+                        "ORDER BY receipt_tick DESC LIMIT 5000",
+            "tokens": "SELECT id, tick, input_tokens, output_tokens FROM ceo_runs ORDER BY id DESC LIMIT 100",
+        }
+        for source, sql in queries.items():
+            try:
+                r = httpx.post(f"{LAKE_URL}/v1/query", headers={"X-API-Key": key},
+                               json={"sql": sql, "db": "private"}, timeout=10)
+                r.raise_for_status()
+                d = r.json()
+                rows = [dict(zip(d["columns"], row)) for row in d["rows"]]
+                with self.lock:
+                    if source == "receipts":
+                        self.receipt_rows = rows
+                    else:
+                        self.token_rows = rows
+                    self.private_errors.pop(source, None)
+                    self.private_errors.pop("connection", None)
+            except Exception:
+                with self.lock:
+                    self.private_errors[source] = f"Private {source} query failed; coverage is incomplete"
+                    if source == "receipts":
+                        self.receipt_rows = []
+                    else:
+                        self.token_rows = []
 
     def _git(self, *args: str) -> str:
         return subprocess.run(["git", "-C", str(self.repo), *args], capture_output=True, text=True,
@@ -143,6 +187,8 @@ class LeadershipWatcher:
         except Exception as e:  # noqa: BLE001 - offline: fall back to what we have
             self.errors["git"] = f"git fetch failed: {type(e).__name__}"
         ledgers = {agent: parse_ledger(self._read(path), agent) for agent, path in LEDGERS.items()}
+        for agent, paths in EXTRA_LEDGERS.items():
+            ledgers[agent] = [row for path in paths for row in parse_ledger(self._read(path), agent)]
         plan = self._read("GAME_PLAN.md")
         mode = next((re.sub(r"[*_`]", "", ln).strip("> ").strip() for ln in plan.splitlines()
                      if "CFO" in ln and re.search(r"live (trial|order)", ln, re.I)), None)
@@ -178,12 +224,12 @@ class LeadershipWatcher:
             if kind in ("ceo_brief", "proposal"):
                 rows.append({"agent": "CEO" if kind == "ceo_brief" else "CEO operator", "tick": a.get("tick"),
                              "kind": "brief" if kind == "ceo_brief" else "proposal", "headline": a.get("message", ""),
-                             "cost": "$0", "result": "", "why": "", "time": ""})
+                             "cost": None, "result": "", "why": "", "time": ""})
         op = (st.get("operator") or {}).get("last")
         if op and op.get("result"):
             res = op["result"]
             rows.append({"agent": "CEO operator", "tick": op.get("tick"), "kind": res.split(":", 1)[0].strip().lower(),
-                         "headline": res.split("\n", 1)[0][:300], "cost": "$0", "result": res[:600], "why": "", "time": ""})
+                         "headline": res.split("\n", 1)[0][:300], "cost": None, "result": res[:600], "why": "", "time": ""})
         # Ledger rows come first in `rows`, so for the same agent/tick/type the ledger version (with cost and
         # reasons) wins over the shorter alert copy of the same decision.
         out, seen = [], set()
@@ -193,6 +239,47 @@ class LeadershipWatcher:
                 seen.add(key)
                 out.append(r)
         return out[:limit]
+
+    def spending(self, tick: int | None) -> dict:
+        end = tick or 0
+        start = max(0, end - 1000)
+        # Do not use the short UI timeline: accounting needs every row in the window.
+        with self.lock:
+            rows = [r for rs in self.ledgers.values() for r in rs] + list(self.history)
+            receipts, tokens = list(self.receipt_rows), list(self.token_rows)
+            errors = dict(self.private_errors)
+        agents = {}
+        for name in AGENTS:
+            seen, activity = set(), []
+            for row in rows:
+                if row.get("agent") != name or not start <= (row.get("tick") or 0) <= end:
+                    continue
+                identity = (row["tick"], row.get("headline"))
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                cost = str(row.get("cost") or "").strip()
+                amount = float(cost.replace("$", "").replace(",", "")) if re.fullmatch(r"\$?\d[\d,]*(?:\.\d+)?", cost) else None
+                excluded = row.get("kind") in ("proposal", "advice", "hold", "deploy")
+                text = " ".join(str(row.get(k) or "") for k in ("headline", "result", "why"))
+                model = re.search(r"model cost(?: so far)? \$(\d+(?:\.\d+)?)", text, re.I)
+                activity.append({**row, "logged_cash_usd": None if excluded else amount,
+                                 "model_reported_usd": float(model[1]) if model else None})
+            linked = [r for r in receipts if agent_name(r.get("actor", "")) == name
+                      and start <= (r.get("tick") or 0) <= end]
+            amounts = [r["logged_cash_usd"] for r in activity if r["logged_cash_usd"] is not None]
+            agents[name] = {"activity": sorted(activity, key=lambda r: -r["tick"]),
+                            "logged_cash_usd": sum(amounts) if amounts else None,
+                            "linked_receipts": linked,
+                            "token_runs": [r for r in tokens if start <= (r.get("tick") or 0) <= end] if name == "CEO" else [],
+                            "explanation": "Recorded activity only; actual total attribution remains incomplete."
+                            if activity or linked else "No activity records in this window; spending is unknown."}
+        return {"from_tick": start, "to_tick": end, "agents": agents, "errors": errors,
+                "note": "Shared company cash. Ledger amounts are reported, receipt links may be heuristic, "
+                        "and proposals are excluded. Repairs may consume stock without a cash charge. "
+                        "Token counts cover the legacy CEO workflow, not every agent session. "
+                        "Model figures are reported session amounts, may be cumulative, and are not added to match cash. "
+                        "Azure bills and complete API billing are unavailable."}
 
     def _record(self, rows: list[dict]) -> None:
         new = [r for r in rows if (r["agent"], r["tick"], r["headline"][:80]) not in self._seen]
@@ -239,4 +326,16 @@ class LeadershipWatcher:
         for c in cards.values():
             c["ticks_since"] = (tick - c["last_tick"]) if (tick and c.get("last_tick") is not None) else None
             c["due_in"] = (c["next_due_tick"] - tick) if (tick and c.get("next_due_tick") is not None) else None
-        return {"cards": cards, "timeline": tl, "errors": errors, "updated": updated, "lake_url": LAKE_URL}
+        return {"cards": cards, "timeline": tl, "errors": errors, "updated": updated, "lake_url": LAKE_URL,
+                "spending": self.spending(tick)}
+
+
+def agent_name(actor: str) -> str | None:
+    actor = actor.lower()
+    if actor in ("ceo-operator", "ceo_operator"):
+        return "CEO operator"
+    if actor == "ceo" or actor.startswith("agent:"):
+        return "CEO"
+    if "cfo" in actor:
+        return "CFO"
+    return None

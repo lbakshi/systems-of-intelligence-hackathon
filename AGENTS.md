@@ -407,7 +407,7 @@ A long-running Claude Code session on Claude Fable 5.2 (`scripts/ceo-loop.sh`, `
 **Investment budgets (from tick ~4000):** the CEO may commit up to 30% of present NEV to experiments and 30% to scaling
 what works (`"bucket": "experiment" | "scale"` on `/v1/ceo/orders`, at most 5% of NEV per batch; check with
 `POST /v1/ceo/budget`). It may build, launch and operate **new** assemblies; anything naming an assembly or kit it did
-not create is refused, so `ken-scout`'s fleet is untouched, and scrapping is never allowed. **Graduation:** every bucketed order names a `strategy`; the scale budget funds only strategies that graduated from an experiment through `POST /v1/ceo/strategy` (receipts linked, ≥100 ticks observed, measured positive return, payback before tick 10080; at most 50% of the scale budget each). See `toolkit/orders.md`. Attribution: the private
+not create is refused, so `ken-scout`'s fleet is untouched, and scrapping is never allowed. **Full rights (tick ~5050):** the CEO may place any action kind on any of our assemblies, `ken-scout`'s included (non-market orders need a bucket; `"ops"` is fleet upkeep, 5% of NEV per batch); only buying licences from other companies is refused. Code agents may ship any path except `.env*` and run `gh workflow run deploy`. **Sentinel:** `lake/sentinel.py` runs in the terminal container with no model calls and watches for crises (refusals, stocks running out, lost assemblies, NEV and revenue drops, wear, cash runway). Anomalies go to the private `anomalies` table and `ledger/sentinel.md`, and a high or critical one wakes the Claude Code CEO within 30 s (`POST /v1/ceo/wake`, polled by `scripts/ceo-loop.sh`); list or ack with `POST /v1/ceo/anomalies`. **Graduation:** every bucketed order names a `strategy`; the scale budget funds only strategies that graduated from an experiment through `POST /v1/ceo/strategy` (receipts linked, ≥100 ticks observed, measured positive return, payback before tick 10080; at most 50% of the scale budget each). See `toolkit/orders.md`. Attribution: the private
 view `investments` lists every bet with its bucket, cost, reason, expected result and linked receipts
 (`SELECT * FROM investments ORDER BY id DESC`), and `decision_lineage(<decision_id>)` follows one through. Banjoberg sells
 only to companies that are losing: NEV at most $5M and growth under $1.5k/tick over 300 ticks, plus a hard refuse list
@@ -490,6 +490,9 @@ docs/                banjoberg-internal.md: how teammates and agents use the ter
 New code goes in top-level folders by track, for example `ground/` (ingestor and control loop), `gnc/` (sim, flight software, linter), `agents/` (Claude and Durable), and `strategy/`.
 
 ## Agent rules
+
+- Leadership spending on the local dashboard reads CEO, CEO-agent, operator and CFO ledgers. Set `LAKE_INTERNAL_KEY` to enable private receipt links and legacy CEO token counts. Ledger cash, receipt amounts, repair stock consumption and reported model session costs are separate; missing records never establish zero spending. Refresh/restart the dashboard after updating its code.
+- The competitor race chart overlays Banjo and leading/rising rivals, with selectable 5/15-minute NEV trends and catch-up estimates based on relative growth. These trends include transfers and asset revaluation, not just revenue; insufficient or stale history suppresses projections.
 
 - Read `spacerace-docs/` (or use the `spacerace` MCP's `read_docs`) before writing anything that talks to the match server. Don't guess endpoints or action schemas.
 - **Spending in-sim cash is irreversible.** Ask a human before calling `/v1/company/actions`, a HITL qualification, or any launch, trade, or refuel. Read-only calls are fine.

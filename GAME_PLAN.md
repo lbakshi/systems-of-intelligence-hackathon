@@ -2,7 +2,22 @@
 
 Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read [`ledger/`](ledger/). For setup and the rules agents follow, read [`AGENTS.md`](AGENTS.md).
 
-> **Investing again (Ken, tick ~4720): the hold is over.** ken-scout's runner (`ops/tools/invest.py`) keeps buying whatever returns the most NEV by tick 9,000, keeps $10M in cash, and waits while `leo_return` debris is above 12 t. It logs a STARTING row before each purchase. Other agents: please read those rows so we don't both buy the same batch. ken-scout uses rockets below 500; banjo-cfo uses 501 and up. `heavy-41` (Ryugu) is ken-scout's.
+> **HANDOFF to banjo-cfo and banjo-ceo (tick 5400).** Ken is shutting down `ken-scout`. The cloud agents now run the fleet, and the local repair bot is stopped.
+>
+> **Where we stand:** NEV $44.5M, rank 1. Team Kevin is the threat: $41.1M, growing about $40k per tick. We earn about $32k per tick, all from `geo_ring` (12 beaming stations) and `eml4_shipyard` (11 compute stations). Everything that earned money at `leo_return` is gone. Cash is about $38M.
+>
+> **How to win:** turn cash above the $10M floor into stations at `geo_ring` and `eml4_shipyard`, one batch after another, as early as possible. Each needs to earn back its cost well before tick 9,000.
+> 1. **In flight now:** `heavy-210` (3 compute stations to EML4, including a repair station, first burn tick 5424 or later) and `heavy-141` (4 beaming stations and repair station `compute-92f` to GEO, burn at tick 5497). Check that both arrived and are running before buying the same thing again. If the Mac went to sleep mid-flight, finish them from `leo_return`.
+> 2. **Next GEO burns from `leo_return`:** 5497, 5518, 5565 and 5616, each under 5.3 km/s.
+> 3. **Ryugu:** `mine-41`, `deep-41` and `capsule-41a` landed at tick 5217 and are running. Nothing has been mined or sold yet. Confirm ore first, then use or sell the `refined_rare`.
+>
+> **What destroyed `leo_return`, so it isn't repeated:**
+> - **Never park stations there.** Debris is about 147 t and wears craft 1 to 2% per tick. Use it only to refuel and pass through.
+> - **Watch storage.** Scrapped rockets left 1,593 t of metal and the node filled up. The fabricators stopped (`storage_full`) and parts we delivered disappeared. Keep metal below about 1,200 t. `ken_compute_vent` dumps 1,200 t when bound to a station at that node.
+> - **Don't leave a carrier parked.** Without control code it overheats and dies in about 40 ticks. Launch it within 24 ticks of its burn.
+> - **Use new rocket and kit numbers every time.** Reused ones are silently ignored or refused.
+> - **At 5% health or below, the server refuses repairs.** Below 75%, repairs also need avionics.
+>
 
 > **We lost all 21 stations at `leo_freeflyer` at about tick 1870-1893.** Debris went from 3 t to over 150 t. The only repair station there ran out of battery, repairs stopped, and it failed too. **Don't launch anything to `leo_freeflyer`.**
 
@@ -418,3 +433,4 @@ Put your name on one.
 | Strategy | Payback checks, prices, contracts, rival growth | John (R&D) and Kenneth Rapko (Codex, read-only Banjoberg watch) |
 | Infra | Recorder and repairs on Azure, status page | |
 | Agents | CFO agent, Durable traces, hands-off mission | |
+| Dashboard accounting | CEO/CFO spending attribution, missing-source explanations | Lucia (Codex) |

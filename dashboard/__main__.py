@@ -18,6 +18,7 @@ from dashboard.leaders import compare as compare_leaders
 from dashboard.collector import Collector
 from dashboard.leadership import LeadershipWatcher
 from dashboard.regime import RegimeTracker
+from dashboard.race import build as build_race
 
 INDEX = Path(__file__).with_name("index.html")
 
@@ -55,6 +56,7 @@ def make_handler(col: Collector, regime: RegimeTracker, leadership: LeadershipWa
                 "regime": regime.view(),
                 "rivals": col.rivals.view(),
                 "leaders": leaders,
+                "race": build_race(raw, leaders, s.get("tick") or 0, (s.get("tick_s") or 2.5)),
                 "leadership": leadership.view(s.get("tick")) if leadership else None,
                 "charts": build_charts(s, out, leaders, raw),
                 "changes": (s.get("changes") or [])[-40:][::-1],

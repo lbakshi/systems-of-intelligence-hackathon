@@ -40,7 +40,7 @@ def wanted(a, names):
     if k == "launch_transit": return [f"departure {ship}:"] if a.get("transfer_mode") else ["ORBIT ACHIEVED"]   # names no craft; the scripts then wait for theirs to arrive
     return []
 
-def ours(got, actions, names):
+def pair(got, actions, names):
     """Returns (success receipts paired with our actions, failures that could be ours)."""
     left, paired, failed = list(actions), [], []
     mine = {x for a in actions for x in (a.get("assembly_id"), a.get("label"), a.get("kit_id"), names.get(a.get("assembly_id"))) if x}
@@ -58,6 +58,12 @@ def labels(db):
     p = store.latest(db, "telemetry_pulse")
     return {a["label"]: a["assembly_id"] for a in p[0][1]["assemblies"]} if p else {}
 
+REPAIRS = ("robotic repair", "transferred ", "battery is already full", "field-repaired")     # another agent's repair bot may be sending these at the same time
+
+def ours(summary, actions):
+    """Receipts don't name their batch, so ignore repair receipts unless this batch asked for repairs."""
+    return any(a["kind"] in ("repair_assembly", "transfer_power") for a in actions) or not any(w in str(summary) for w in REPAIRS)
+
 def _act(key, actions, wait_s):
     db = store.connect(); t0 = time.time()
     # Match on arrival time, not (epoch, seq): the server restarts and rolls back, which begins a new epoch
@@ -72,9 +78,9 @@ def _act(key, actions, wait_s):
     end, got, failed = time.time() + wait_s, [], []
     while time.time() < end and len(got) < len(actions):
         time.sleep(1)
-        got = [(t, json.loads(d)) for t, d in db.execute(Q.format(">"), (t0,)) if d not in old]
+        got = [(t, json.loads(d)) for t, d in db.execute(Q.format(">"), (t0,)) if d not in old and ours(json.loads(d).get("summary"), actions)]
         if STRICT:
-            names.update(labels(db)); got, failed = ours(got, actions, names)
+            names.update(labels(db)); got, failed = pair(got, actions, names)
     if len(got) < len(actions): got += failed        # why it fell short; if all our orders went through, someone else's failures don't matter
     for t, d in got: print(t, "OK  " if d.get("ok", True) else "FAIL", d.get("summary", d), d.get("created_id") or "")
     if len(got) < len(actions): print(f"only {len(got)}/{len(actions)} receipts so far")

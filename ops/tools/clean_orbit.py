@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 from tools.act import act, send_now
 from tools.mission import ok, pulse, debris
 HOME, STOP, AZ = "earth_uchinoura", "leo_return", 46.55
-MAX_DEBRIS, RESERVE = 30.0, 500_000
+MAX_DEBRIS, RESERVE = float(os.environ.get("MAX_DEBRIS", 30)), 500_000
 
 def craft(label): return next((a for a in pulse()[1]["assemblies"] if a["label"] == label), None)
 def wait(label, node, secs):

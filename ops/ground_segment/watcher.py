@@ -29,9 +29,11 @@ def main():
             robots = {a["node_id"] for a in p["assemblies"] if REPAIRER(a["label"]) and (a.get("health") or 0) > 0.05}
             # Damage above about 25% also needs avionics, so repair early and in one batch per pass.
             due = []
+            triage = os.path.exists(os.path.join(os.path.dirname(os.environ["DB_PATH"]), "triage"))      # touch data/triage to turn on
             for a in sorted(st, key=lambda x: -(x.get("health") or 0)):   # nearest to the avionics limit, but still cheap, first
                 h = a.get("health")
                 if a["node_id"] not in robots or a["link_tier"] != "high_gain_pass" or h is None or h <= 0.055: continue
+                if triage and a["label"].startswith("solar-"): continue      # parts are short: keep them for stations that earn
                 if h < REPAIR_BELOW and seen >= hold.get(a["label"], 0): due.append((a["label"], a["node_id"], h))
             due.sort(key=lambda d: (0, d[2]) if d[2] < 0.35 else (1 if d[0].startswith(EARNERS) else 2, -d[2]))   # dying stations first, then the cheap repairs
             if due:
@@ -43,7 +45,7 @@ def main():
                     elif a["label"].startswith(EARNERS) and (a.get("battery_kwh") or 0) >= 70 and (a.get("health") or 0) > 0.055:
                         donors.setdefault(a["node_id"], []).append(a["label"])
                 picked = []
-                for l, node, h in due[:28]:
+                for l, node, h in due[:48]:
                     need = min(0.25, 1 - h) * 62 + 1        # kWh the repair station spends; its battery holds 90
                     if power[node][1] < need:
                         if not donors.get(node): continue

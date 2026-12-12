@@ -7,7 +7,7 @@ from astro.lambert import transfer_dv
 from tools.act import act, send_now
 from tools import clean_orbit
 from tools.clean_orbit import check, craft, supply, up
-clean_orbit.MAX_DEBRIS = 45      # these rockets only pass through leo_return, and their scrap feeds the repair stock
+clean_orbit.MAX_DEBRIS = 400     # these rockets only pass through leo_return, and their scrap feeds the repair stock
 from tools.mission import ok, pulse
 from tools.probe import built, fill, last_receipts
 DRY, KIT, LOX, LH2, DST = 24.9, 7.8, 42.0, 10.0, "geo_ring"
@@ -17,12 +17,16 @@ def fuel_needed(dv_kms, payload):
     return (DRY + payload) * (math.exp(dv_kms * 1.03 / 4.548) - 1)
 
 def main(n, first, wins, tankers=4):
-    ship = f"heavy-{n}"; kits = [(f"geo-kit-{k}", f"beam-{k}") for k in range(first, first + 6)]; pay = KIT * 6
+    ship = f"heavy-{n}"; fab = os.environ.get("FAB")          # e.g. compute-91f: a repair station rides along in place of two beaming stations
+    bp = {f"geo-kit-{k}": "Beam-O1" for k in range(first, first + (4 if fab else 6))}
+    kits = [(k, f"beam-{k[8:]}") for k in bp] + ([(f"geo-fab-{n}", fab)] if fab else []); pay = KIT * 6
+    if fab: bp[f"geo-fab-{n}"] = "Compute-Fab-1"
     resume = bool(os.environ.get("RESUME"))          # carrier already at leo_return with its kits: just refuel if needed and go
     if not resume: check(3_800_000)
     for k in "abcdef"[:0 if resume else tankers]: supply(f"{n}{k}", LOX, LH2)
     new = [k for k, _ in kits if not built(k)]
-    if new and not resume: ok(act(f"geo-{n}-kits", [{"kind": "build_assembly", "blueprint_id": "Beam-O1", "node_id": "earth_uchinoura", "packed": True, "label": k} for k in new], 30), len(new), "kits")
+    if new and not resume: ok(act(f"geo-{n}-kits", [{"kind": "build_assembly", "blueprint_id": bp[k], "node_id": "earth_uchinoura", "packed": True, "label": k} for k in new], 30), len(new), "kits")
+    while not resume and pulse()[0] < next((d for d, _ in wins if d > pulse()[0] + 20), 0) - 24: time.sleep(1)      # a parked carrier overheats and dies after about 40 ticks
     if not resume: up(n, [k for k, _ in kits], {})
     if ((craft(ship) or {}).get("fuel_t") or 0) < 100: fill(f"geo-{n}{'-r' if resume else ''}", ship, LOX * tankers, min(LH2 * tankers, 28.0))      # the hydrogen tank holds 31.46 t in all
     end = time.time() + 15
@@ -42,10 +46,11 @@ def main(n, first, wins, tankers=4):
     end = time.time() + 120
     while time.time() < end and (craft(ship) or {}).get("node_id") != DST or (craft(ship) or {}).get("in_transit"): time.sleep(.3)
     s = [{"kind": "deploy_kit", "kit_id": k, "label": l} for k, l in kits]
-    ok(act(f"geo-{n}-deploy", s, 40), 6, "deploy")
+    ok(act(f"geo-{n}-deploy", s, 40), len(kits), "deploy")
     while not all(craft(l) for _, l in kits): time.sleep(.3)
-    s = [x for _, l in kits for x in ({"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_beam_v1"}, {"kind": "set_policy", "assembly_id": l, "enabled": True, "duty_cycle": 1.5, "priority": 1})]
-    ok(act(f"geo-{n}-start", s + [{"kind": "scrap_assembly", "assembly_id": ship}], 40), 13, "start")
+    s = [x for _, l in kits for x in ({"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_compute_v3" if l == fab else "ken_beam_v1"},
+        {"kind": "set_policy", "assembly_id": l, "enabled": True, "duty_cycle": 1.0 if l == fab else 1.5, "priority": 1, **({"recipe": "fabricate_parts"} if l == fab else {})})]
+    ok(act(f"geo-{n}-start", s + [{"kind": "scrap_assembly", "assembly_id": ship}], 40), 2 * len(kits) + 1, "start")
     print("BEAMING from", DST, "at tick", pulse()[0], flush=True)
 
 if __name__ == "__main__":

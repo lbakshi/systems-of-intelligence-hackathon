@@ -20,13 +20,22 @@ jq -n --arg url "${SPACERACE_API_URL}/mcp" --arg auth "Bearer ${SPACERACE_API_TO
 chmod 600 "$CEO_MCP_CONFIG"
 MCP_FREE="mcp__spacerace__get_event_info,mcp__spacerace__get_catalog,mcp__spacerace__get_flight_computer_spec,mcp__spacerace__get_company_whoami,mcp__spacerace__poll_company_stream,mcp__spacerace__get_orderbook,mcp__spacerace__get_rfps,mcp__spacerace__get_p2p_market,mcp__spacerace__get_leaderboard,mcp__spacerace__get_submission"
 first=1
+wake=""
 # A redeploy briefly runs the old and new revision side by side; let the old one stop before starting a cycle.
 sleep "${CEO_BOOT_DELAY:-60}"
 while true; do
   git -C "$REPO" fetch -q origin && git -C "$REPO" checkout -q -B "$BRANCH" "origin/$BRANCH" && git -C "$REPO" reset -q --hard "origin/$BRANCH"
   log="/data/ceo/logs/$(date -u +%Y%m%d-%H%M%S).jsonl"
-  args=(-p "$(cat "$REPO/ceo/CYCLE.md")" --model claude-fable-5-2 --append-system-prompt-file "$REPO/ceo/MISSION.md"
-        --allowedTools "Read,Glob,Grep,Write,Edit,Bash(uv run:*),Bash(curl:*),Bash(git pull:*),Bash(git -C:*),Bash(git log:*),Bash(git status:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(ls:*),Bash(cat:*),Bash(tail:*),Bash(jq:*),$MCP_FREE"
+  prompt="$(cat "$REPO/ceo/CYCLE.md")"
+  if [ -n "$wake" ]; then   # woken early by the sentinel: the anomaly comes first
+    prompt="ANOMALY WAKE-UP. The sentinel (lake/sentinel.py) flagged these just now; handle them before the usual cycle: $wake
+
+Follow 'When the sentinel wakes you' in ceo/MISSION.md, then the cycle below.
+
+$prompt"
+  fi
+  args=(-p "$prompt" --model claude-fable-5-2 --append-system-prompt-file "$REPO/ceo/MISSION.md"
+        --allowedTools "Read,Glob,Grep,Write,Edit,Bash(uv run:*),Bash(curl:*),Bash(git pull:*),Bash(git -C:*),Bash(git log:*),Bash(git status:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh workflow run:*),Bash(gh run list:*),Bash(gh run view:*),Bash(ls:*),Bash(cat:*),Bash(tail:*),Bash(jq:*),$MCP_FREE"
         --mcp-config "$CEO_MCP_CONFIG" --strict-mcp-config --add-dir /data/ceo
         --max-turns "$MAX_TURNS" --output-format stream-json --verbose)
   # Continue the same conversation each cycle (long horizon); start fresh only if there is none yet.
@@ -35,5 +44,13 @@ while true; do
   ( cd "$REPO" && timeout "${CEO_CYCLE_TIMEOUT:-3000}" claude "${args[@]}" ) > "$log" 2>&1
   echo "$(date -u +%FT%TZ) cycle end rc=$? $(tail -c 400 "$log" | tr '\n' ' ')"
   first=0
-  sleep "$CYCLE"
+  wake=""
+  # Sleep until the next cycle, but check every 30 s whether the sentinel wants the CEO now.
+  waited=0
+  while [ "$waited" -lt "$CYCLE" ]; do
+    w=$(curl -s -m 20 -X POST "${LAKE_PUBLIC_URL}/v1/ceo/wake" -H "X-API-Key: ${LAKE_INTERNAL_KEY}" 2>/dev/null \
+        | jq -c '.wake // [] | select(length > 0)' 2>/dev/null)
+    if [ -n "$w" ]; then wake="$w"; echo "$(date -u +%FT%TZ) woken by sentinel: $(echo "$w" | cut -c1-300)"; break; fi
+    sleep 30; waited=$((waited + 30))
+  done
 done

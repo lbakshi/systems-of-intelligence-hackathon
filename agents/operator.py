@@ -23,6 +23,7 @@ import logging
 import os
 import threading
 import time
+from pathlib import Path
 
 import anthropic
 import httpx
@@ -59,13 +60,15 @@ LEDGER_OTHERS = ["ken-scout", "ken-cfo", "john-crisis", "ioannis-claude", "john-
 
 MARKET = {"spot_trade", "post_market_order", "cancel_market_order", "submit_rfp_bid", "propose_p2p_contract",
           "cancel_p2p_proposal", "set_utility_tariff", "set_earth_pad_tariff", "publish_service_listing", "cancel_listing"}
-# Growing the fleet: new assemblies the CEO builds and then operates. Anything naming an existing assembly or kit is
-# allowed only if the CEO's own orders created it; ken-scout's fleet is never touched. Scrapping is never allowed.
+# Full rights (humans, tick ~5050): the CEO may place any action kind on any of our assemblies, ken-scout's included.
+# Orders outside MARKET need a bucket (experiment, scale, or ops for fleet upkeep) so spend stays attributed and capped
+# per batch. The one hard refusal is buying licences from other companies (confirmed not allowed, tick ~4520).
 GROWTH = {"build_assembly", "deploy_kit", "launch_transit", "upload_flight_software", "bind_flight_software",
           "upload_site_autonomy", "bind_site_autonomy", "refuel_assembly", "buy_depot_fuel", "register_blueprint",
           "design_parametric_vehicle", "commission_shipyard_build", "subscribe_power_grid", "transfer_cargo",
           "transfer_propellant", "dock_assemblies", "undock_assembly", "repair_assembly", "repack_assembly",
-          "scan_surface_swathe", "build_earth_pad"}
+          "scan_surface_swathe", "build_earth_pad", "set_policy", "scrap_assembly"}
+OPS_BUCKET = "ops"            # keeping the existing fleet alive (repairs, resupply): batch cap only, no strategy needed
 ALLOWED = MARKET | GROWTH
 OWNED_FIELDS = ("assembly_id", "kit_id", "target_assembly_id", "source_assembly_id", "from_assembly_id",
                 "to_assembly_id", "other_assembly_id")
@@ -312,7 +315,9 @@ class Operator:
                 pass
         return out
 
-    def ledger(self, tick: int, action: str, cost: float, result: str, why: str) -> None:
+    def ledger(self, tick: int, action: str, cost: float, result: str, why: str, path: str | None = None) -> None:
+        path = path or LEDGER_PATH
+        name = Path(path).stem
         c, _ = self.gh()
         if not c:
             return
@@ -320,14 +325,14 @@ class Operator:
         row = f"| {time.strftime('%H:%M')} | {tick} | {clean(action)} | ${cost:,.0f} | {clean(result)} | {clean(why)} |\n"
         for _ in range(3):
             try:
-                r = c.get(f"/contents/{LEDGER_PATH}")
+                r = c.get(f"/contents/{path}")
                 sha, text = (r.json()["sha"], base64.b64decode(r.json()["content"]).decode()) if r.status_code == 200 else (
-                    None, "# ceo-operator\n\nOrders and proposals from the CEO operator (agents/operator.py). Fleet moves are "
-                          "proposals only.\n\n| Time (UTC) | Tick | Action | Cost | Result | Why |\n|---|---|---|---|---|---|\n")
-                body = {"message": f"ledger(ceo-operator): tick {tick}", "content": base64.b64encode((text + row).encode()).decode()}
+                    None, f"# {name}\n\nWritten by the terminal container ({name}).\n\n"
+                          "| Time (UTC) | Tick | Action | Cost | Result | Why |\n|---|---|---|---|---|---|\n")
+                body = {"message": f"ledger({name}): tick {tick}", "content": base64.b64encode((text + row).encode()).decode()}
                 if sha:
                     body["sha"] = sha
-                if c.put(f"/contents/{LEDGER_PATH}", json=body).status_code in (200, 201):
+                if c.put(f"/contents/{path}", json=body).status_code in (200, 201):
                     return
             except Exception as e:
                 log.warning("ledger write failed: %r", e)
@@ -381,27 +386,17 @@ class Operator:
         ok, problems, total = [], [], 0.0
         owned = None
         for a in orders[:MAX_ACTIONS]:
-            if not isinstance(a, dict) or a.get("kind") not in ALLOWED:
-                problems.append(f"{a.get('kind') if isinstance(a, dict) else a!r}: not an order the CEO may place; use propose")
+            if not isinstance(a, dict) or not isinstance(a.get("kind"), str) or not a["kind"]:
+                problems.append(f"{a!r}: not an order")
                 continue
-            if a["kind"] in GROWTH:
-                if bucket not in BUCKETS:
-                    problems.append(f"{a['kind']}: fleet-growth orders need \"bucket\": \"experiment\" or \"scale\"")
-                    continue
-                owned = self.owned() if owned is None else owned
-                foreign = [a[f] for f in OWNED_FIELDS if isinstance(a.get(f), str) and a[f] not in owned]
-                if foreign:
-                    problems.append(f"{a['kind']}: {foreign} not built by the CEO; ken-scout's fleet is off limits (propose instead)")
+            # Full rights (humans, tick ~5050): every action kind the game accepts, on any of our assemblies.
+            if a["kind"] not in MARKET:
+                if bucket not in BUCKETS + (OPS_BUCKET,):
+                    problems.append(f"{a['kind']}: fleet orders need \"bucket\": \"experiment\", \"scale\" or \"ops\" (keeping the fleet alive)")
                     continue
             missing = [f for f in REQUIRED.get(a["kind"], ()) if f not in a]
             if missing:
                 problems.append(f"{a['kind']}: missing {missing}")
-                continue
-            if a["kind"] == "publish_service_listing" and a.get("service_kind") in ("survey_intel", "software_license"):
-                problems.append("publish_service_listing: survey_intel and software_license listings belong to Banjoberg")
-                continue
-            if a["kind"] == "cancel_listing" and a.get("listing_id") in protected:
-                problems.append("cancel_listing: that is a Banjoberg listing")
                 continue
             if a["kind"] == "propose_p2p_contract" and (a.get("terms") or {}).get("kind") in ("blueprint_license", "software_license"):
                 problems.append("propose_p2p_contract: buying licences from other companies is not allowed (humans, tick ~4520)")
@@ -416,6 +411,11 @@ class Operator:
             total += cost
             ok.append(a)
         total = max(total, declared)
+        if bucket == OPS_BUCKET:                    # fleet upkeep: one batch at most BATCH_FRACTION of NEV
+            cap = BATCH_FRACTION * self.nev()
+            if total > cap:
+                return [], total, problems + [f"estimated ${total:,.0f} exceeds one batch's cap of ${cap:,.0f}"]
+            return ok, total, problems
         if bucket in BUCKETS:                       # investment budgets replace the small pulse caps
             if not strategy:
                 return [], total, problems + [f"{bucket} orders need \"strategy\": the name of the experiment or graduated strategy they serve"]

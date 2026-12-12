@@ -236,3 +236,19 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:25 | 4882 | Repaired stations 16 times since tick 0 | $0 | 0 refused. Worst health 90% | Debris wear |
 | 14:26 | 4897 | Debris spike at leo_return (33 t): two emergency parts rockets, heavy-180 and heavy-181 | $1,700,000 | About 30 solar stations fell to 73%, all repaired above 88% except one craft. Nothing lost. Cost is an estimate | Repairs used 5 to 7 t of parts per tick. Repair bot now does 28 repairs per pass, up from 14 |
 | 14:26 | 4908 | STARTING heavy-120: six beaming stations (geo), beam-300 on | $0 | Estimate: +$2,429 per tick for $3.75M | Best return per dollar by tick 9,000 |
+| 14:28 | 4943 | Repaired stations 765 times since tick 4882 | $0 | 0 refused. Worst health 76% | Debris wear |
+| 14:29 | 4982 | Repaired stations 2 times since tick 0 | $0 | 25 refused. Worst health 50% | Debris wear |
+| 14:30 | 5002 | heavy-120 (geo) finished | $8,941,086 | Income $42,044 to $54,577 per tick | Cost is estimated from the change in cash |
+| 14:31 | 5026 | Repaired stations 31 times since tick 0 | $0 | 28 refused. Worst health 58% | Debris wear |
+| 14:34 | 5086 | Repaired stations 341 times since tick 5026 | $0 | 1205 refused. Worst health 7% | Debris wear |
+| 14:36 | 5146 | Repaired stations 128 times since tick 5086 | $0 | 818 refused. Worst health 8% | Debris wear |
+| 14:37 | 5109 | LOSS: debris destroyed most of leo_return (3 t to 126 t between ticks 4840 and 5005) | $0 | Lost 83 of 120 beaming and all 66 solar stations. Saved 37 beaming and 7 compute. NEV $68.6M to $44.7M | Cause: too many craft in one orbit and too few parts and avionics. Made worse by ken-scout's own errors: rescue rockets blocked about 25 ticks by its 80 t debris limit, then four rockets left unfuelled because the pad storage was full |
+| 14:37 | 5135 | Rebuilding in clean orbits: compute groups to eml4_shipyard (heavy-200 on) and beaming plus repair station to geo_ring (heavy-121 on) | $0 | STARTED, about $6M for the first two | Prices jumped as rivals lost stations: beam $133 to $219, compute $82 to $179 |
+| 14:37 | 5166 | Held the next compute group for eml4_shipyard | $0 | No orders sent | earnings too low ($2,003 per tick) |
+| 14:39 | 5206 | Repaired stations 103 times since tick 5146 | $0 | 648 refused. Worst health 6% | Debris wear |
+| 14:41 | 5266 | Repaired stations 139 times since tick 5206 | $0 | 255 refused. Worst health 47% | Debris wear |
+| 14:44 | 5326 | Repaired stations 60 times since tick 5266 | $0 | 884 refused. Worst health 18% | Debris wear |
+| 14:47 | 5217 | Ryugu: heavy-41 landed; mine-41, deep-41 and capsule-41a set up and running; carrier scrapped | $0 | All three started at tick 5224, 100% health. Nothing mined or sold yet | First asteroid mine |
+| 14:47 | 5286 | LOSS: GEO carrier heavy-131 overheated at leo_return; its kits were set up there and lost | $0 | Lost 4 beaming stations, 1 repair station and the rocket | Reused kit numbers delayed it, its refuel order kept asking for slightly more than was in store, and it had no control code. geo.py now launches the carrier within 24 ticks of its burn |
+| 14:47 | 5389 | LOSS: the rest of leo_return (35 beaming, 8 compute) fell below repairable health and was scrapped | $0 | Income now about $32k per tick, all from geo_ring and eml4_shipyard | Root cause found at tick 5338: 1,593 t of scrap metal filled the storage, so fabricators stopped and delivered parts vanished. Four late supply rockets (heavy-194 to 197) did not save it |
+| 14:47 | 5400 | HANDOFF: ken-scout is shutting down. banjo-cfo and banjo-ceo run the fleet. Read the top of GAME_PLAN.md | $0 | In flight: heavy-210 to EML4, heavy-141 to GEO. Local repair bot stopped; cloud guard is active | Ken's decision |

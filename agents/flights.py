@@ -33,7 +33,8 @@ ROCKET_USD = 620_000              # Banjo-Heavy-A, its fuel, and a margin for pr
 LOW_ORBITS = ("leo_return", "leo_freeflyer")
 CLEAN_ORBITS = ("eml4_shipyard", "lunar_gateway", "sel1_sentinel", "meo_ring")
 BEAM_T, BEAM_USD = 7.8, 105_000
-MAX_DEBRIS_T = {"supply": 12.0, "beam": 30.0, "geo": 45.0, "fuel": 30.0, "carry": 30.0}   # the scripts' own limits
+MAX_DEBRIS_T = {"supply": 12.0, "beam": 30.0, "geo": 400.0, "fuel": 400.0, "carry": 400.0}   # the scripts' own limits
+MAX_WAIT_TICKS = 50               # a carrier parked at leo_return overheats and dies after about 40 ticks
 PREP_TICKS = 25                   # buy, fuel, launch and refuel before a burn
 SHIP_DRY_T, VE_KMS = 24.861, 463.7907 * 9.80665 / 1000
 
@@ -55,7 +56,7 @@ mission=fuel: fuel to storage at leo_return, for a later carry. lox_t, lh2_t, an
 if wanted. About a fifth of stored hydrogen was gone 30 ticks after two real deliveries, so send it just before it is needed, with 25% extra.
 mission=carry: stations to a clean orbit. Launches to leo_return, refuels from storage there, burns at the tick you \
 give, deploys and starts the stations, scraps the rocket. The fuel must already be in storage. dest ({', '.join(CLEAN_ORBITS)}), \
-lox_t, lh2_t (to load from storage), windows (from plan_transfer; the second is a fallback), blueprints (at most one \
+lox_t, lh2_t (to load from storage), windows (from plan_transfer; order it 25 to 50 ticks before the first, and keep the second, a fallback, close behind), blueprints (at most one \
 Compute-Fab-1, the repair station).
 Load limit {MAX_LOAD_T:.0f} t. Station masses: {', '.join(f'{k} {v} t' for k, v in MASS.items())}.""",
     "input_schema": {
@@ -215,6 +216,9 @@ class Flights:
             tick = self.desk.pulse()[0]
             if windows[0][0] < tick + PREP_TICKS:
                 raise ValueError(f"the first departure must be at least {PREP_TICKS} ticks away. It is now tick {tick}")
+            if windows[0][0] > tick + MAX_WAIT_TICKS:
+                raise ValueError(f"the first departure is {windows[0][0] - tick} ticks away. A parked carrier overheats, so order this "
+                                 f"{PREP_TICKS} to {MAX_WAIT_TICKS} ticks before departure")
             args = ["clean_orbit.py", "carry", "{n}", a["dest"], f"{lox:g}", f"{lh2:g}",
                     ",".join(f"{t}:{tof:g}" for t, tof in windows), *bps]
         else:
@@ -265,6 +269,8 @@ class Flights:
     def _fly(self, f: dict) -> None:
         path = self.dir / f"{f['n']}.log"
         env = {**os.environ, "BANJO_LIVE": "1", "ACT_STRICT": "1", "DB_PATH": self.stream_db, "ACT_LOCK": self.desk.lock_path}
+        if f["mission"] in ("fuel", "carry"):
+            env["MAX_DEBRIS"] = str(MAX_DEBRIS_T[f["mission"]])  # they only pass through leo_return
         for secret in ("ANTHROPIC_API_KEY", "GITHUB_TOKEN", "CFO_GITHUB_TOKEN", "LAKE_INTERNAL_KEY", "DURABLE_API_TOKEN"):
             env.pop(secret, None)  # the scripts only need the game token
         try:
