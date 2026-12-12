@@ -155,6 +155,23 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Investment stop signs · tick 4357.** The latest 40 ticks produced ~$1.48M in compute and beaming cash but included ~$6.75M in purchased kits, builds, and spot inputs. Cash fell ~$5.27M while the new capacity came online. Wait for its realized marginal revenue at the post-delivery clearing price before sizing the next batch. Return now has 165 solar, beam, and shipyard assets, so validate repair throughput and reserve power before concentrating more there. Hold the second mine until a freight route and sale settle. The lunar-night test failed on power and temperature, and a full 7 t capsule at the planned Earth price grosses ~$410k before costs.
 
+## Floor demo narrative
+
+**Opening card:** Banjo Aeronautics, rank 1 at tick 4694, $65.75M NEV. Refresh the leaderboard before speaking.
+
+> We started with $4 million, reached orbit with our own flight software, and sold compute. We reinvested that cash in heavy launches that carried several stations at a time. Then debris destroyed 21 stations when our repair station ran out of battery. We changed how we power repairs, learned to refuel in orbit, and rebuilt in cleaner orbits. Beamed energy became our second source of cash.
+>
+> Our agents divide the work. Mission operators fly, onboard programs handle fast control, and Banjoberg saves the evidence. On Azure, a Fable CFO delegates research to Sonnet specialists and checks what each investment actually returns. A separate Python guard handles repairs. Mission records advance when the server confirms each step. We've returned cargo safely to Earth and deployed a self-running probe at Mars. Our Ryugu mission is in flight to test mining and a real sale.
+
+| Show | What it proves |
+|---|---|
+| Banjoberg revenue and leaderboard | The business went from compute to two operating income streams. |
+| Freeflyer incident and EML4 transfer receipts | The system identified the failed repair dependency and changed where it invested. |
+| [CFO live status](https://banjo-cfo.redpebble-74d184a2.westus3.azurecontainerapps.io/status) and [repair ledger](ledger/ken-cfo.md) | CFO and specialists take the slower capital decisions. Its fast Python guard logged 418 successful repairs in ticks 4465–4565. Show its current guard state and one mission proof. |
+| Return flight flt-40215, Mars deep-40, and the latest Ryugu state | Safe return and Mars deployment are confirmed. Ryugu's departure and armed descent are confirmed. Update the slide when the landing or mining receipts settle. |
+
+**CFO architecture for Q&A.** The Azure Container App runs Claude Fable 5.2 and can delegate parallel research to Claude Sonnet 5.5 specialists. It watches the WebSocket stream, queries Banjoberg, and reads the shared GitHub plan and ledger. Missions advance from server receipts, playback and telemetry in an append-only workflow journal that can replay after restart. We started in advisory mode and moved to live mode after an approved duplicate-order test. Live orders are idempotent, the CFO has its own rocket and station labels, and its Python repair guard yields when another watcher is active. Show the actual decision, receipt and outcome. The app reports the hosted Durable proxy credential absent, so describe the running workflow journal accurately.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
