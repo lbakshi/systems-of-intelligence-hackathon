@@ -1,0 +1,155 @@
+# Ledger: ken-scout
+
+Newest at the bottom. Cost is match cash in USD, negative when we earned it.
+
+| Time (PT) | Tick | Action | Cost | Result | Why |
+|---|---|---|---|---|---|
+| 11:52 | 1267 | Built and fuelled heavy-12 with two Scout-Probe-1 kits. RESERVED for the Moon scouting mission, do not use | $689,867 | Done, on the pad at Uchinoura. Launches about tick 1616, Moon burn at tick 1626 | Find out if the Moon is rich enough to mine, and test debris cleanup. Ken approved. See missions/moon-scout.md |
+| 11:56 | 1357 | Repaired `compute-2` at 89% health | $0 | robotic repair restored asm-37153 to 100% (+11%, 6.6 kWh, 0.54t parts) | Debris wear |
+| 11:56 | 1357 | Repaired `compute-5b` at 86% health | $0 | robotic repair restored asm-37315 to 100% (+15%, 9.0 kWh, 0.74t parts) | Debris wear |
+| 11:56 | 1357 | Repaired `compute-5c` at 87% health | $0 | robotic repair restored asm-37316 to 100% (+14%, 8.5 kWh, 0.70t parts) | Debris wear |
+| 11:56 | 1357 | Repaired `compute-6` at 87% health | $0 | robotic repair restored asm-37342 to 100% (+15%, 8.8 kWh, 0.70t parts) | Debris wear |
+| 11:56 | 1357 | Repaired `compute-7` at 87% health | $0 | robotic repair restored asm-37426 to 100% (+14%, 8.5 kWh, 0.65t parts) | Debris wear |
+| 11:56 | 1357 | Repaired `compute-7b` at 89% health | $0 | robotic repair restored asm-37427 to 100% (+13%, 8.0 kWh, 0.66t parts) | Debris wear |
+| 11:56 | 1357 | Repaired `compute-7c` at 89% health | $0 | robotic repair restored asm-37428 to 100% (+13%, 8.0 kWh, 0.66t parts) | Debris wear |
+| 11:56 | 1358 | Restarted the stream recorder (tick 1344) and repair watcher (tick 1358) on Ken's Mac | $0 | Repairs working. Lowest low-orbit station was 86% before restart | Ken asked for continued live control. Repairs had been off since tick 1302 |
+| 11:56 | 1357 | Repaired `compute-7d` at 89% health | $0 | robotic repair restored asm-37429 to 100% (+13%, 8.1 kWh, 0.67t parts) | Debris wear |
+| 11:56 | 1357 | Repaired `compute-9c` at 86% health | $0 | robotic repair restored asm-37506 to 100% (+14%, 8.5 kWh, 0.70t parts) | Debris wear |
+| 11:56 | 1357 | Repaired `compute-10h` at 88% health | $0 | robotic repair restored asm-37590 to 100% (+15%, 9.2 kWh, 0.70t parts) | Debris wear |
+| 11:57 | 1357 | Repaired `compute-10a` at 88% health | $0 | robotic repair restored asm-37591 to 100% (+16%, 9.4 kWh, 0.78t parts) | Debris wear |
+| 11:57 | 1357 | Repaired `compute-10b` at 88% health | $0 | accepted P2P contract p2p-37760 ($300 escrowed) | Debris wear |
+| 11:57 | 1357 | Repaired `compute-10c` at 89% health | $0 | robotic repair restored asm-37593 to 100% (+16%, 9.6 kWh, 0.79t parts) | Debris wear |
+| 11:57 | 1379 | Repaired `compute-3` at 85% health | $0 | robotic repair restored asm-37267 to 100% (+15%, 9.0 kWh, 0.74t parts) | Debris wear |
+| 11:57 | 1379 | Repaired `compute-5a` at 88% health | $0 | robotic repair restored asm-37314 to 100% (+12%, 7.2 kWh, 0.60t parts) | Debris wear |
+| 11:57 | 1379 | Repaired `compute-8f` at 89% health | $0 | robotic repair restored asm-37484 to 100% (+12%, 6.9 kWh, 0.55t parts) | Debris wear |
+| 11:57 | 1379 | Repaired `compute-11h` at 85% health | $0 | robotic repair restored asm-37603 to 100% (+16%, 9.4 kWh, 0.72t parts) | Debris wear |
+| 11:57 | 1379 | Repaired `compute-11a` at 85% health | $0 | robotic repair restored asm-37604 to 100% (+16%, 9.9 kWh, 0.81t parts) | Debris wear |
+| 11:57 | 1379 | Repaired `compute-11b` at 85% health | $0 | robotic repair restored asm-37605 to 100% (+16%, 9.9 kWh, 0.81t parts) | Debris wear |
+| 11:57 | 1379 | Repaired `compute-11c` at 85% health | $0 | robotic repair restored asm-37606 to 100% (+17%, 10.1 kWh, 0.83t parts) | Debris wear |
+| 11:57 | 1396 | Repaired `compute-8a` at 89% health | $0 | robotic repair restored asm-37485 to 100% (+11%, 6.5 kWh, 0.53t parts) | Debris wear |
+| 11:58 | 1398 | Repaired `compute-8b` at 89% health | $0 | robotic repair restored asm-37486 to 100% (+11%, 6.8 kWh, 0.56t parts) | Debris wear |
+| 11:58 | 1398 | Repaired `compute-8c` at 89% health | $0 | robotic repair restored asm-37487 to 100% (+11%, 6.8 kWh, 0.56t parts) | Debris wear |
+| 11:58 | 1398 | Repaired `compute-9h` at 89% health | $0 | robotic repair restored asm-37503 to 100% (+11%, 6.8 kWh, 0.52t parts) | Debris wear |
+| 11:58 | 1398 | Repaired `compute-9a` at 89% health | $0 | robotic repair restored asm-37504 to 100% (+12%, 7.0 kWh, 0.58t parts) | Debris wear |
+| 11:58 | 1403 | Repaired `compute-9b` at 88% health | $0 | robotic repair restored asm-37505 to 100% (+12%, 7.3 kWh, 0.60t parts) | Debris wear |
+| 11:58 | 1410 | Repaired `compute-2` at 89% health | $0 | robotic repair restored asm-37153 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 11:58 | 1412 | Repaired `compute-5b` at 89% health | $0 | robotic repair restored asm-37315 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 11:58 | 1414 | Repaired `compute-5c` at 89% health | $0 | robotic repair restored asm-37316 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 11:58 | 1414 | Repaired `compute-6` at 89% health | $0 | robotic repair restored asm-37342 to 100% (+11%, 6.5 kWh, 0.52t parts) | Debris wear |
+| 11:58 | 1418 | Repaired `compute-7` at 89% health | $0 | robotic repair restored asm-37426 to 100% (+11%, 6.4 kWh, 0.49t parts) | Debris wear |
+| 11:58 | 1418 | Repaired `compute-9c` at 89% health | $0 | robotic repair restored asm-37506 to 100% (+11%, 6.8 kWh, 0.56t parts) | Debris wear |
+| 11:58 | 1421 | Repaired `compute-7b` at 89% health | $0 | robotic repair restored asm-37427 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 11:59 | 1422 | Repaired `compute-7c` at 89% health | $0 | robotic repair restored asm-37428 to 100% (+11%, 6.5 kWh, 0.53t parts) | Debris wear |
+| 11:59 | 1422 | Repaired `compute-8f` at 89% health | $0 | robotic repair restored asm-37484 to 100% (+11%, 6.7 kWh, 0.53t parts) | Debris wear |
+| 11:59 | 1426 | Repaired `compute-7d` at 89% health | $0 | robotic repair restored asm-37429 to 100% (+11%, 6.6 kWh, 0.54t parts) | Debris wear |
+| 11:59 | 1429 | Repaired `compute-10h` at 89% health | $0 | robotic repair restored asm-37590 to 100% (+11%, 6.3 kWh, 0.49t parts) | Debris wear |
+| 11:59 | 1432 | Repaired `compute-10a` at 89% health | $0 | robotic repair restored asm-37591 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 11:59 | 1434 | Repaired `compute-10b` at 89% health | $0 | robotic repair restored asm-37592 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 11:59 | 1437 | Repaired `compute-8a` at 89% health | $0 | robotic repair restored asm-37485 to 100% (+11%, 6.7 kWh, 0.55t parts) | Debris wear |
+| 11:59 | 1437 | Repaired `compute-10c` at 89% health | $0 | robotic repair restored asm-37593 to 100% (+11%, 6.5 kWh, 0.54t parts) | Debris wear |
+| 11:59 | 1440 | Repaired `compute-3` at 89% health | $0 | robotic repair restored asm-37267 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 11:59 | 1440 | Repaired `compute-5a` at 89% health | $0 | robotic repair restored asm-37314 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 11:59 | 1440 | Repaired `compute-8b` at 89% health | $0 | robotic repair restored asm-37486 to 100% (+11%, 6.8 kWh, 0.56t parts) | Debris wear |
+| 11:59 | 1440 | Repaired `compute-8c` at 89% health | $0 | robotic repair restored asm-37487 to 100% (+11%, 6.8 kWh, 0.56t parts) | Debris wear |
+| 12:00 | 1446 | Repaired `compute-9h` at 89% health | $0 | robotic repair restored asm-37503 to 100% (+11%, 6.8 kWh, 0.52t parts) | Debris wear |
+| 12:00 | 1446 | Repaired `compute-9a` at 89% health | $0 | robotic repair restored asm-37504 to 100% (+11%, 6.8 kWh, 0.56t parts) | Debris wear |
+| 12:00 | 1446 | Repaired `compute-11h` at 89% health | $0 | robotic repair restored asm-37603 to 100% (+11%, 6.8 kWh, 0.52t parts) | Debris wear |
+| 12:00 | 1446 | Repaired `compute-11a` at 89% health | $0 | robotic repair restored asm-37604 to 100% (+11%, 6.8 kWh, 0.56t parts) | Debris wear |
+| 12:00 | 1454 | Repaired `compute-9b` at 88% health | $0 | robotic repair restored asm-37505 to 100% (+12%, 7.1 kWh, 0.58t parts) | Debris wear |
+| 12:00 | 1454 | Repaired `compute-11b` at 89% health | $0 | robotic repair restored asm-37605 to 100% (+12%, 7.0 kWh, 0.57t parts) | Debris wear |
+| 12:00 | 1454 | Repaired `compute-11c` at 89% health | $0 | robotic repair restored asm-37606 to 100% (+11%, 6.8 kWh, 0.56t parts) | Debris wear |
+| 12:01 | 1479 | Repaired `compute-9c` at 89% health | $0 | robotic repair restored asm-37506 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 12:01 | 1485 | Repaired `compute-2` at 89% health | $0 | robotic repair restored asm-37153 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 12:01 | 1488 | Repaired `compute-5b` at 89% health | $0 | robotic repair restored asm-37315 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 12:01 | 1490 | Repaired `compute-8f` at 89% health | $0 | robotic repair restored asm-37484 to 100% (+11%, 6.4 kWh, 0.51t parts) | Debris wear |
+| 12:01 | 1491 | Repaired `compute-5c` at 89% health | $0 | robotic repair restored asm-37316 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 12:02 | 1494 | Repaired `compute-6` at 89% health | $0 | robotic repair restored asm-37342 to 100% (+11%, 6.4 kWh, 0.51t parts) | Debris wear |
+| 12:02 | 1498 | Repaired `compute-7` at 89% health | $0 | robotic repair restored asm-37426 to 100% (+11%, 6.3 kWh, 0.49t parts) | Debris wear |
+| 12:02 | 1500 | Repaired `compute-8a` at 89% health | $0 | robotic repair restored asm-37485 to 100% (+11%, 6.6 kWh, 0.55t parts) | Debris wear |
+| 12:02 | 1502 | Repaired `compute-7b` at 89% health | $0 | robotic repair restored asm-37427 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 12:02 | 1502 | Repaired `compute-8b` at 89% health | $0 | robotic repair restored asm-37486 to 100% (+11%, 6.8 kWh, 0.56t parts) | Debris wear |
+| 12:02 | 1506 | Repaired `compute-7c` at 89% health | $0 | robotic repair restored asm-37428 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 12:02 | 1506 | Repaired `compute-8c` at 88% health | $0 | robotic repair restored asm-37487 to 100% (+12%, 7.2 kWh, 0.60t parts) | Debris wear |
+| 12:02 | 1506 | Repaired `compute-9h` at 89% health | $0 | robotic repair restored asm-37503 to 100% (+12%, 7.2 kWh, 0.55t parts) | Debris wear |
+| 12:02 | 1506 | Repaired `compute-9a` at 89% health | $0 | robotic repair restored asm-37504 to 100% (+12%, 7.2 kWh, 0.60t parts) | Debris wear |
+| 12:02 | 1513 | Repaired `compute-7d` at 89% health | $0 | robotic repair restored asm-37429 to 100% (+11%, 6.5 kWh, 0.53t parts) | Debris wear |
+| 12:02 | 1513 | Repaired `compute-9b` at 89% health | $0 | robotic repair restored asm-37505 to 100% (+12%, 7.0 kWh, 0.58t parts) | Debris wear |
+| 12:02 | 1516 | Repaired `compute-10h` at 89% health | $0 | robotic repair restored asm-37590 to 100% (+11%, 6.3 kWh, 0.49t parts) | Debris wear |
+| 12:03 | 1521 | Repaired `compute-10a` at 89% health | $0 | robotic repair restored asm-37591 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 12:03 | 1523 | Repaired `compute-9c` at 89% health | $0 | robotic repair restored asm-37506 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 12:03 | 1525 | Repaired `compute-10b` at 89% health | $0 | robotic repair restored asm-37592 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 12:03 | 1527 | Repaired `compute-8f` at 89% health | $0 | robotic repair restored asm-37484 to 100% (+11%, 6.7 kWh, 0.53t parts) | Debris wear |
+| 12:03 | 1531 | Repaired `compute-10c` at 89% health | $0 | robotic repair restored asm-37593 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 12:03 | 1534 | Repaired `compute-3` at 89% health | $0 | robotic repair restored asm-37267 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 12:03 | 1534 | Repaired `compute-8a` at 89% health | $0 | robotic repair restored asm-37485 to 100% (+12%, 7.0 kWh, 0.58t parts) | Debris wear |
+| 12:03 | 1538 | Repaired `compute-5a` at 89% health | $0 | robotic repair restored asm-37314 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 12:03 | 1538 | Repaired `compute-8b` at 89% health | $0 | robotic repair restored asm-37486 to 100% (+12%, 7.1 kWh, 0.58t parts) | Debris wear |
+| 12:03 | 1541 | Repaired `compute-8c` at 88% health | $0 | robotic repair restored asm-37487 to 100% (+12%, 6.9 kWh, 0.57t parts) | Debris wear |
+| 12:04 | 1541 | Repaired `compute-9h` at 89% health | $0 | robotic repair restored asm-37503 to 100% (+12%, 7.0 kWh, 0.54t parts) | Debris wear |
+| 12:04 | 1541 | Repaired `compute-9a` at 89% health | $0 | robotic repair restored asm-37504 to 100% (+12%, 6.9 kWh, 0.57t parts) | Debris wear |
+| 12:04 | 1545 | Repaired `compute-9b` at 88% health | $0 | robotic repair restored asm-37505 to 100% (+12%, 6.9 kWh, 0.57t parts) | Debris wear |
+| 12:04 | 1548 | Repaired `compute-9c` at 89% health | $0 | robotic repair restored asm-37506 to 100% (+11%, 6.6 kWh, 0.54t parts) | Debris wear |
+| 12:04 | 1550 | Repaired `compute-8f` at 89% health | $0 | robotic repair restored asm-37484 to 100% (+11%, 6.5 kWh, 0.52t parts) | Debris wear |
+| 12:04 | 1553 | Repaired `compute-11h` at 89% health | $0 | robotic repair restored asm-37603 to 100% (+11%, 6.4 kWh, 0.49t parts) | Debris wear |
+| 12:04 | 1556 | Repaired `compute-11a` at 89% health | $0 | robotic repair restored asm-37604 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
+| 12:04 | 1558 | Repaired `compute-8a` at 89% health | $0 | robotic repair restored asm-37485 to 100% (+11%, 6.6 kWh, 0.55t parts) | Debris wear |
+| 12:04 | 1560 | Repaired `compute-8b` at 89% health | $0 | robotic repair restored asm-37486 to 100% (+11%, 6.5 kWh, 0.53t parts) | Debris wear |
+| 12:04 | 1562 | Repaired `compute-8c` at 89% health | $0 | robotic repair restored asm-37487 to 100% (+11%, 6.8 kWh, 0.56t parts) | Debris wear |
+| 12:05 | 1562 | Repaired `compute-11b` at 89% health | $0 | robotic repair restored asm-37605 to 100% (+0%, 5.2 kWh, 0.25t parts) | Debris wear |
+| 12:05 | 1563 | Built and launched heavy-13 to leo_freeflyer (orbit at tick 1560) with 12 t of silicon; deployed compute-13a, 13b, 13c; scrapped the rocket | $1,206,186 | All OK. 30 stations. Scrapping added 22.3 t of spare parts and 33.5 t of metal | Spare parts would run out in about 300 ticks at the current repair rate. Silicon lets compute-6 make parts from scrap metal. Ken approved |
+| 12:05 | 1567 | Repaired `compute-9h` at 87% health | $0 | robotic repair restored asm-37503 to 100% (+13%, 8.1 kWh, 0.62t parts) | Debris wear |
+| 12:05 | 1567 | Repaired `compute-9a` at 87% health | $0 | robotic repair restored asm-37504 to 100% (+14%, 8.6 kWh, 0.71t parts) | Debris wear |
+| 12:05 | 1567 | Repaired `compute-9b` at 88% health | $0 | robotic repair restored asm-37505 to 100% (+14%, 8.6 kWh, 0.71t parts) | Debris wear |
+| 12:05 | 1567 | Repaired `compute-9c` at 89% health | $0 | robotic repair restored asm-37506 to 100% (+14%, 8.5 kWh, 0.70t parts) | Debris wear |
+| 12:05 | 1573 | Repaired `compute-8f` at 86% health | $0 | robotic repair restored asm-37484 to 100% (+15%, 8.9 kWh, 0.70t parts) | Debris wear |
+| 12:05 | 1576 | Repaired `compute-8a` at 88% health | $0 | robotic repair restored asm-37485 to 100% (+12%, 7.4 kWh, 0.61t parts) | Debris wear |
+| 12:05 | 1576 | Repaired `compute-8b` at 89% health | $0 | robotic repair restored asm-37486 to 100% (+13%, 7.5 kWh, 0.62t parts) | Debris wear |
+| 12:05 | 1579 | Repaired `compute-8c` at 87% health | $0 | robotic repair restored asm-37487 to 100% (+13%, 8.1 kWh, 0.67t parts) | Debris wear |
+| 12:05 | 1579 | Repaired `compute-9h` at 89% health | $0 | robotic repair restored asm-37503 to 100% (+12%, 7.3 kWh, 0.56t parts) | Debris wear |
+| 12:05 | 1582 | Repaired `compute-9a` at 87% health | $0 | robotic repair restored asm-37504 to 100% (+13%, 7.8 kWh, 0.64t parts) | Debris wear |
+| 12:05 | 1582 | Repaired `compute-9b` at 88% health | $0 | robotic repair restored asm-37505 to 100% (+14%, 8.1 kWh, 0.67t parts) | Debris wear |
+| 12:05 | 1582 | Repaired `compute-9c` at 89% health | $0 | robotic repair restored asm-37506 to 100% (+13%, 8.1 kWh, 0.67t parts) | Debris wear |
+| 12:05 | 1586 | Repaired `compute-8f` at 86% health | $0 | robotic repair restored asm-37484 to 100% (+14%, 8.6 kWh, 0.68t parts) | Debris wear |
+| 12:05 | 1588 | Repaired `compute-8a` at 85% health | $0 | robotic repair restored asm-37485 to 100% (+15%, 8.7 kWh, 0.72t parts) | Debris wear |
+| 12:06 | 1588 | Repaired `compute-8b` at 87% health | $0 | robotic repair restored asm-37486 to 100% (+16%, 9.8 kWh, 0.81t parts) | Debris wear |
+| 12:06 | 1592 | Repaired `compute-8c` at 83% health | $0 | robotic repair restored asm-37487 to 100% (+17%, 10.3 kWh, 0.85t parts) | Debris wear |
+| 12:06 | 1592 | Repaired `compute-9h` at 84% health | $0 | robotic repair restored asm-37503 to 100% (+19%, 11.5 kWh, 0.88t parts) | Debris wear |
+| 12:06 | 1595 | Repaired `compute-9a` at 81% health | $0 | robotic repair restored asm-37504 to 100% (+20%, 12.3 kWh, 1.01t parts) | Debris wear |
+| 12:06 | 1595 | Repaired `compute-9b` at 82% health | $0 | robotic repair restored asm-37505 to 100% (+23%, 13.7 kWh, 1.13t parts) | Debris wear |
+| 12:06 | 1595 | Repaired `compute-9c` at 83% health | $0 | robotic repair restored asm-37506 to 100% (+24%, 14.1 kWh, 1.17t parts) | Debris wear |
+| 12:06 | 1601 | Repaired `compute-8f` at 76% health | $0 | robotic repair restored asm-37484 to 100% (+24%, 14.6 kWh, 1.16t parts) | Debris wear |
+| 12:06 | 1601 | Repair FAILED on `compute-8a` at 78% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.16t structural_parts (have 0.08t) | Debris wear |
+| 12:06 | 1601 | Repair FAILED on `compute-8b` at 81% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.09t structural_parts (have 0.08t) | Debris wear |
+| 12:06 | 1605 | Repair FAILED on `compute-8c` at 78% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.09t structural_parts (have 0.08t) | Debris wear |
+| 12:06 | 1605 | Repair FAILED on `compute-9h` at 81% health | $0 | off-Earth robotic repair at 'leo_return' requires 0.94t structural_parts (have 0.08t) | Debris wear |
+| 12:06 | 1608 | Repair FAILED on `compute-9a` at 80% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.06t structural_parts (have 0.08t) | Debris wear |
+| 12:06 | 1608 | Repaired `compute-9b` at 84% health | $0 | robotic repair restored asm-37505 to 100% (+21%, 12.4 kWh, 1.02t parts) | Debris wear |
+| 12:06 | 1608 | Repaired `compute-9c` at 85% health | $0 | robotic repair restored asm-37506 to 100% (+20%, 12.2 kWh, 1.00t parts) | Debris wear |
+| 12:07 | 1615 | Repair FAILED on `compute-8a` at 58% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.24t structural_parts (have 50.91t) + 0.31t avionics (have 0.20t) | Debris wear |
+| 12:07 | 1615 | Repair FAILED on `compute-8b` at 61% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.24t structural_parts (have 52.84t) + 0.31t avionics (have 0.20t) | Debris wear |
+| 12:07 | 1615 | Repair FAILED on `compute-8c` at 64% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.24t structural_parts (have 53.45t) + 0.31t avionics (have 0.10t) | Debris wear |
+| 12:07 | 1615 | Repair FAILED on `compute-9h` at 67% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.15t structural_parts (have 54.59t) + 0.30t avionics (have 0.10t) | Debris wear |
+| 12:07 | 1615 | Repair FAILED on `compute-9a` at 71% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.24t structural_parts (have 55.61t) + 0.31t avionics (have 0.10t) | Debris wear |
+| 12:07 | 1622 | Repaired `compute-9b` at 85% health | $0 | robotic repair restored asm-37505 to 100% (+15%, 9.2 kWh, 0.76t parts) | Debris wear |
+| 12:07 | 1622 | Repaired `compute-9c` at 86% health | $0 | robotic repair restored asm-37506 to 100% (+16%, 9.5 kWh, 0.78t parts) | Debris wear |
+| 12:07 | 1622 | Repaired `compute-2` at 89% health | $0 | robotic repair restored asm-37153 to 100% (+12%, 7.5 kWh, 0.62t parts) | Debris wear |
+| 12:07 | 1626 | Repair FAILED on `compute-8a` at 40% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.24t structural_parts (have 59.64t) + 0.31t avionics (have 0.10t) | Debris wear |
+| 12:07 | 1626 | Repair FAILED on `compute-8b` at 43% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.24t structural_parts (have 60.46t) + 0.31t avionics (have 0.10t) | Debris wear |
+| 12:07 | 1626 | Repair FAILED on `compute-8c` at 46% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.24t structural_parts (have 61.24t) + 0.31t avionics (have 0.10t) | Debris wear |
+| 12:07 | 1626 | Repair FAILED on `compute-9h` at 50% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.15t structural_parts (have 62.00t) + 0.30t avionics (have 0.10t) | Debris wear |
+| 12:07 | 1626 | Repair FAILED on `compute-9a` at 53% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.24t structural_parts (have 62.71t) + 0.31t avionics (have 0.10t) | Debris wear |
+| 12:07 | 1626 | Repaired `compute-5b` at 84% health | $0 | robotic repair restored asm-37315 to 98% (+25%, 15.0 kWh, 1.24t parts) | Debris wear |
+| 12:07 | 1626 | Repaired `compute-6` at 84% health | $0 | robotic repair restored asm-37342 to 96% (+25%, 15.0 kWh, 1.19t parts) | Debris wear |
+| 12:07 | 1626 | Repaired `compute-5c` at 85% health | $0 | robotic repair restored asm-37316 to 95% (+25%, 15.0 kWh, 1.24t parts) | Debris wear |
+| 12:07 | 1626 | Repaired `compute-7` at 85% health | $0 | robotic repair restored asm-37426 to 94% (+25%, 15.0 kWh, 1.15t parts) | Debris wear |
+| 12:07 | 1626 | Repaired `compute-8f` at 85% health | $0 | robotic repair restored asm-37484 to 92% (+25%, 15.0 kWh, 1.19t parts) | Debris wear |
+| 12:08 | 1626 | Repair FAILED on `compute-7b` at 86% health | $0 | off-Earth robotic repair at 'leo_freeflyer' requires 1.24t structural_parts (have 117.69t) + 0.31t avionics (have 0.09t) | Debris wear |
+| 12:08 | 1626 | Repair FAILED on `compute-7c` at 86% health | $0 | off-Earth robotic repair at 'leo_freeflyer' requires 1.24t structural_parts (have 117.69t) + 0.31t avionics (have 0.09t) | Debris wear |
+| 12:08 | 1626 | Repair FAILED on `compute-7d` at 87% health | $0 | off-Earth robotic repair at 'leo_freeflyer' requires 1.24t structural_parts (have 117.69t) + 0.31t avionics (have 0.09t) | Debris wear |
+| 12:08 | 1642 | Repaired stations 8 times since tick 0 | $0 | 4 refused. Worst health 62% | Debris wear |
+| 12:08 | 1654 | Repaired stations 12 times since tick 0 | $0 | 0 refused. Worst health 61% | Debris wear |
+| 12:09 | 1611 | heavy-14 to leo_return: 24 t silicon and 26 t spare parts, then scrapped | $647,590 | Arrived at tick 1610 with 100% health. Parts had run out (0.08 t left) | Debris rose from 3 t to 80 t |
+| 12:09 | 1674 | Repaired stations 1 times since tick 0 | $0 | 0 refused. Worst health 52% | Debris wear |
+| 12:09 | 1626 | Moon burn of heavy-12 | $0 | FAILED: 2.23 t short of lox. Rocket is waiting at leo_return with both probes | Fuel estimate was too optimistic. My error |
+| 12:09 | 1663 | heavy-15 (15 t avionics) to leo_freeflyer and heavy-16 (9 t avionics) to leo_return, then scrapped. Repairs now go in batches | $1,890,702 | 28 of 30 stations back above 92%. LOST compute-8a and compute-8b; scrapping them | Debris hit about 80 t in both orbits. Repairing more than about 25% damage needs avionics, which we had almost none of |
+| 12:10 | 1697 | heavy-17 to leo_freeflyer: 18 t silicon and 34 t spare parts, then scrapped | $740,741 | All OK. Every low-orbit station is at 90% or better | Debris 70 t. Repairs were using about 3 t of parts per tick and 46 t were left |

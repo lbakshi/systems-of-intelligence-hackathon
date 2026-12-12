@@ -1,95 +1,132 @@
 # Game plan: Banjo Aeronautics
 
-Snapshot from tick 824 (11:34 AM, December 12). For what has happened since, read [`ledger/`](ledger/). For setup and the rules agents follow, read [`AGENTS.md`](AGENTS.md).
+Snapshot from tick ~1300 (11:55 AM, December 12). For what has happened since, read [`ledger/`](ledger/) and [`HANDOFF.md`](HANDOFF.md). For setup and the rules agents follow, read [`AGENTS.md`](AGENTS.md).
 
-**The plan in one line:** use compute income to prove a second business, zero-g biopharma, then scale whichever pays better, with the swarm running on its own by 2:30 PM.
+> **Repairs are back on** since about tick 1358, after being off from tick 1302. They run on Ken's Mac under the name `ken-scout`. **Don't start a second copy.**
+
+**The plan in one line:** we have a big lead from compute, so keep that fleet alive, stop adding to it, and use the cash to open a market our rivals can't easily follow us into.
 
 ## How we win
 
 1. **The sim ranks teams by Net Economic Value (NEV) at match end.** That is cash, plus working equipment and stock, minus debt. Wrecked equipment is worth almost nothing.
 2. **Judges pick six finalists from the floor at 3:00 PM.** They want live logs, local test runs, flight code and Durable traces. We found no published scoring rubric.
 
-We need a high NEV by 3:00 PM, and a swarm that is visibly earning it without us.
-
 ## Where we stand
 
 | | |
 |---|---|
-| NEV | $3.43M, rank 37 of 44 |
-| Teams tied at the top | $4.16M. They have not flown or spent anything |
-| Cash / debt | $1.75M / $0 |
-| Income | About $14,000 per tick (2.5 seconds) |
-| Earning now | Six compute stations at `leo_freeflyer`, all above 95% health at tick 820 |
-| Next to arrive | `heavy-4`, carrying a station to `sel1_sentinel`, due at tick 824 |
+| NEV | **$14.7M, rank 1 of 49** |
+| Second place | Bluehats, $4.9M. The only other team we're watching closely, because it has an orbital shipyard |
+| Cash / debt | $7.9M / $0 |
+| Income | About $38,000 per tick (2.5 seconds) |
+| Stations | 27: 18 at `leo_freeflyer`, 8 at `leo_return`, 1 at `sel1_sentinel` |
+| In progress | `heavy-12` is on the pad with two probes, for the [Moon scouting mission](missions/moon-scout.md) |
 
-At this income we pass every idle team at about tick 880, as long as we don't spend heavily first.
+About 87% of the match is still to come. The lead is large but not safe.
 
-## Where the money is
+## What could beat us
+
+**1. The compute price keeps falling.** It went from $541 to $226 per unit, and the market is about 2.7 times oversupplied. With our current fleet:
+
+| Rival supply | Price | Our income per tick |
+|---|---|---|
+| 87 units (now) | $226 | $38,000 |
+| 200 | $176 | $30,000 |
+| 350 | $136 | $23,000 |
+
+**2. Losing the fleet.** 26 of 27 stations are in two low orbits. Debris comes in spikes: `leo_return` went from 0.1 t to 18 t in under 70 ticks, then back to 3 t. 18 teams have reached orbit, so expect more.
+
+**3. Someone else opens the rare-metals or zero-g market first.**
+
+## Strategy
 
 | Business | What we know | Decision |
 |---|---|---|
-| **Orbital compute** | Proven. The price fell from $541 to $451 per unit in 70 ticks as supply grew. The market is 58% full, and more than half of that is ours | Keep growing, but each new station now earns less and lowers the price for our others |
-| **Zero-g biopharma** | **Unproven.** About $16k of inputs makes 0.45 t, worth about $109k at the base price. No team had sold any zero-g goods at tick 819 | Test now. Largest upside |
-| **Beamed energy** | $458/MWh, and the market is 7% full | Backup if biopharma fails |
-| **Banjo Data Lake** | Already live on Azure. Sells match history to other teams | Keep running. Good for the demo |
-| **Mining** | High prices, but needs landers and refineries | Not now |
+| **Compute** | Our formula says a new station pays back in about 390 ticks. The last eight look closer to 800 | **Keep it running. Stop adding stations** unless a fresh check shows payback under 300 ticks |
+| **Rare metals** | $58,500 to $105,000 per tonne, and nobody is selling. Site richness is hidden | **Scouting now.** Decide on a mine after the scans |
+| **Zero-g biopharma** | Nobody is selling. Needs refined rare and water ice, which Earth won't sell | Follows mining. We already own a lab and two return capsules |
+| **Beamed energy** | $411/MWh, about a quarter full. The transmitter needs an orbital shipyard, refined rare and zero-g chips | Later, after mining |
+| **Banjo Data Lake** | Live on Azure. Sells match history | Keep running. Good for the demo |
+
+The three new businesses all depend on **refined rare metals**. Whoever gets a supply first can open all of them. That is why the Moon comes next.
 
 ## Objectives
 
-### 1. Keep the income safe (ongoing)
-- [x] Repair stations in orbit, using the fabricator on `compute-6`
-- [ ] Keep enough spare parts at `leo_freeflyer`. Every repair uses some
-- [ ] Deploy the `heavy-4` station and compare its income and wear with low orbit
-- [ ] Put later long-term stations in clean orbits
+### 1. Keep the fleet alive (now)
+- [x] Get repairs running again. One copy only, across the whole team
+- [ ] Find out how many spare parts are left at each orbit. Each repair uses about 0.5 t
+- [ ] Move the recorder and repair watcher to Azure, so a closed laptop can't stop our income
 
-### 2. Prove biopharma (first sale by 12:30 PM, tick ~2,170)
-- [ ] Design a station with a `shipyard_core`. The recipe needs one; a fabricator will not do
-- [ ] Write reentry code and test it locally
-- [ ] Design a heat-shielded return capsule, 14 t or less at landing if it uses only parachutes
-- [ ] Fly a small batch: 2.5 t refined rare, 2 t silicon, 8 t water ice. Expected output is 4.5 t, worth about $1M, from about $160k of inputs. Station, capsule and launch cost extra
-- [ ] Sell it on Earth and record the real price
+### 2. Scout the Moon (12:07 PM)
+- [x] Design, test, buy and fuel the mission ($690k)
+- [ ] Launch at about tick 1616 and make the Moon burn at tick 1626. Backup is tick 1746
+- [ ] Scan six sites
+- [ ] Measure whether the second probe clears debris at `leo_return`
 
-Still unknown: how fast a station produces, whether dodging debris interrupts it, and whether our reentry works.
+### 3. Decide on a mine (by about 12:30 PM)
 
-**Decision at tick 2,000 (about 12:23 PM):** if there is no product yet, move to compute in clean orbits plus beamed energy.
+| Rare-earth richness found | Decision |
+|---|---|
+| Above 3% | Price and design a mine right away |
+| 0.4% to 3% | Only worth it for biopharma, and only if there is water ice too |
+| Below 0.4% | Don't mine the Moon. Look at metallic asteroids |
 
-### 3. Scale what works (12:30 to 2:30 PM)
-- [ ] Put most spare cash into the business with the fastest payback at live prices
-- [ ] Send several payloads on each launch
-- [ ] Keep $500k in reserve. Borrow only to grow something already proven
-- [ ] Bid on contracts only when our cost is under 65% of the payout
+These cut-offs assume output equals the mining module's rate times the site's richness. Confirm that with a small trial before building at scale.
 
-### 4. Be ready for judges (by 2:30 PM, tick ~5,050)
-- [ ] Move fleet control from a laptop to Azure, with one live copy only
+### 4. Build for the long game (12:30 to 2:30 PM)
+- [ ] Find a way to bring full stations to cleaner orbits: refuel in space or design a better rocket
+- [ ] Test the return capsule in more conditions. It has passed one test and never flown
+- [ ] If the second probe does clear debris, put some in both low orbits
+
+### 5. Be ready for judges (by 2:30 PM, tick ~5,050)
 - [ ] Have the swarm choose and fly one full mission with no human input, and save the trace
 - [ ] Put up one status page: NEV over time, fleet health, latest decision and why
-- [ ] Rehearse the story: we lost `compute-1` to debris, found the cause, changed orbit, and built a station that repairs the others
+- [ ] Rehearse the story: we lost a station to debris, found the cause, built stations that repair the others, took first place, then invested the lead in new markets
 
-### 5. Finish strong (3:00 PM to match end, about 6:00 PM)
+### 6. Finish strong (3:00 PM to match end, about 6:00 PM)
 - [ ] Stay online through the 4:30 PM finals
 - [ ] Stop buying anything that cannot pay back before tick 10,080
-- [ ] Sell finished goods and repay any debt before the final tick
+- [ ] Sell finished goods before the final tick
+
+## Spending rules
+
+- Keep at least $500k in reserve. Don't borrow while we have spare cash.
+- Put no more than a quarter of our cash into anything unproven.
+- Bid on contracts only when our cost is under 65% of the payout.
+
+**Before any new kind of mission, answer all of these:**
+
+1. Will the server sell us every ingredient? Test with a tiny order. The price list shows goods that are not for sale.
+2. Can it be built on Earth? Buy the new part first and the rocket second.
+3. Is there an affordable departure window?
+4. Has each step worked once? If not, what do we lose if it fails?
+5. Does it pay back in time at today's price, or tell us something worth the cost?
+
+Skipping this put about $788k on the pad for biopharma that we couldn't make.
 
 ## Rules for flying
 
-**Debris** (tick 749; check again before every launch)
+**Debris** (tick ~1300; check again right before every launch)
 
-| Orbit | Collision risk | Use |
-|---|---|---|
-| `leo_return`, `sso_polar` | 100% | Pass through only |
-| `leo_freeflyer` | 24% | Only with repairs available |
-| `meo_ring` | 4% | Acceptable |
-| `sel1_sentinel`, `eml4_shipyard` | Under 1% | Best for long-term stations |
+| Orbit | Debris | Collision risk | Use |
+|---|---|---|---|
+| `sso_polar`, `leo_equatorial` | 92 t, 15 t | 100%, 45% | Avoid |
+| `leo_return`, `leo_freeflyer` | 3 t, 2 t | 36%, 24% | Only with repairs running |
+| `meo_ring` | 1.2 t | 2% | Acceptable |
+| `sel1_sentinel`, `eml4_shipyard` | 0.1 t | Under 1% | Best for the long term, but hard to reach with a full station |
+
+**Station code:** use `ken_compute_v3`. The older v2 cost us about $680,000 in a solar storm.
+
+**Departure windows can be one tick wide** (2.5 seconds). Compute them before buying hardware.
 
 **Communication**
-- Craft must run themselves. Orders wait in a queue whenever our ground dish can't see them, which is about a third of the time.
+- Low orbit has had live contact on every tick we recorded. Expect gaps beyond it, when orders wait in a queue.
 - Load and test all code before launch. Onboard code keeps running even with no contact.
 - An order is done only when its `action_receipt` says `ok: true`. Never resend one because it is slow.
-- Don't sell compute from Mars. At its farthest, the signal supports about 0.07 units, against up to 9 for a station near Earth.
 - Place a relay before any mission to Mars or the far side of the Moon.
 
 **Teamwork**
-- We share one company and one bank balance. Only one agent sends live orders at a time.
+- We share one company and one bank balance. Only one agent sends launch and buying orders at a time. Right now that is `ken-scout`.
 - Read the ledger before acting, and log every action after.
 
 ## Who owns what
@@ -98,8 +135,9 @@ Put your name on one.
 
 | Area | Work | Owner |
 |---|---|---|
-| Flight | Reentry code, capsule, high-orbit transfers | |
-| Operations | Station health, parts, launches | |
-| Strategy | Biopharma station, prices, contracts | |
-| Infra | Azure, status page, stream recorder | |
+| Fleet | Repairs, spare parts, station health | |
+| Moon | Scans, mine design, landing code | |
+| Flight | Clean-orbit transfers, better rocket, capsule tests | |
+| Strategy | Payback checks, prices, contracts, watching Bluehats | John (R&D agent: `agents/rnd.py`, memos in `rnd/`) |
+| Infra | Recorder and repairs on Azure, status page | |
 | Agents | CFO agent, Durable traces, hands-off mission | |
