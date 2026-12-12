@@ -157,3 +157,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 12:13 | 1743 | heavy-18 to leo_return: 24 t lox, 9 t lh2, 3 t avionics, 15 t silicon, then scrapped | $723,198 | Arrived one tick too late for the Moon burn at tick 1746 because of a weather hold. Fuel is stored in orbit. Next window is tick 1825 | Moon rocket was short of fuel, and leo_return needed silicon |
 | 12:14 | 1780 | heavy-19 and heavy-20 to leo_freeflyer: 82 t spare parts, 12 t silicon, 10 t avionics in total, then both scrapped | $2,014,852 | All 21 stations back above 90%. Lowest reached 43%. No stations lost | Debris at leo_freeflyer reached 154 t and spare parts ran out at tick 1765 |
 | 12:14 | 1794 | Repaired stations 277 times since tick 1734 | $0 | 30 refused. Worst health 52% | Debris wear |
+| 12:17 | 1854 | Repaired stations 169 times since tick 1794 | $0 | 135 refused. Worst health 19% | Debris wear |
