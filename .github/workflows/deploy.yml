@@ -2,6 +2,8 @@
 # registry and update banjo-lake, banjo-ceo and the banjo-agent job, and nothing else (no secrets, no infra changes).
 #   - terminal code changed (lake/, agents/, deps)      -> rebuild and roll banjo-lake; roll back if /status fails
 #   - CEO container scripts changed                      -> rebuild and roll banjo-ceo and the banjo-agent job
+#   - a tool in infra/apps/<name>/ (or its "watch" paths) -> rebuild and roll banjo-<name> (image only; settings and
+#     secrets change only through infra/deploy-app.sh, run by a human)
 # Every deploy (and rollback) writes a row to ledger/deploy-bot.md.
 name: deploy
 on:
@@ -19,9 +21,14 @@ on:
       - "infra/ceo.Dockerfile"
       - "scripts/ceo-loop.sh"
       - "scripts/agent-job.sh"
+      - "infra/apps/**"
+      - "ops/**"
+      - "ground_segment/**"
+      - "dashboard/**"
+      - "strategy/**"
   workflow_dispatch:
     inputs:
-      target: { description: "lake, ceo or both", default: "lake" }
+      target: { description: "lake, ceo, both, or a tool name in infra/apps", default: "lake" }
 permissions:
   id-token: write
   contents: write
@@ -40,7 +47,8 @@ jobs:
         id: what
         run: |
           if [ "${{ github.event_name }}" = workflow_dispatch ]; then t="${{ inputs.target }}"
-            lake=$([ "$t" = ceo ] && echo false || echo true); ceo=$([ "$t" = lake ] && echo false || echo true)
+            lake=false; ceo=false
+            case "$t" in lake) lake=true;; ceo) ceo=true;; both) lake=true; ceo=true;; esac
           else
             files=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null || git ls-files)
             lake=false; ceo=false
@@ -87,6 +95,25 @@ jobs:
           az containerapp job update -g $RG -n banjo-agent --image "$S/$TAG" -o none
           az containerapp update -g $RG -n banjo-ceo --image "$S/$TAG" -o none
           echo "RESULT=${RESULT:-} ceo+agent job on $TAG" >> "$GITHUB_ENV"; echo "WHAT=${WHAT:-} ceo $TAG" >> "$GITHUB_ENV"
+      - name: Deploy tools in infra/apps
+        run: |
+          S=${{ steps.acr.outputs.server }}
+          files=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null || true)
+          for cfg in infra/apps/*/app.json; do
+            name=$(basename "$(dirname "$cfg")"); [ "$name" = _example ] && continue
+            hit=false
+            echo "$files" | grep -q "^infra/apps/$name/" && hit=true
+            for w in $(jq -r '.watch // [] | .[]' "$cfg"); do echo "$files" | grep -q "^$w" && hit=true; done
+            [ "${{ github.event_name }}" = workflow_dispatch ] && [ "${{ inputs.target }}" = "$name" ] && hit=true
+            $hit || continue
+            if ! az containerapp show -g $RG -n "banjo-$name" -o none 2>/dev/null; then
+              echo "::warning::banjo-$name is not deployed yet; run infra/deploy-app.sh $name once"; continue; fi
+            TAG="$name:gh-$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+            docker build --platform linux/amd64 -f "infra/apps/$name/Dockerfile" -t "$S/$TAG" . && docker push "$S/$TAG"
+            az containerapp update -g $RG -n "banjo-$name" --image "$S/$TAG" -o none
+            echo "RESULT=${RESULT:-} banjo-$name on $TAG;" >> "$GITHUB_ENV"; echo "WHAT=${WHAT:-} $name $TAG" >> "$GITHUB_ENV"
+            RESULT="${RESULT:-} banjo-$name on $TAG;"; WHAT="${WHAT:-} $name $TAG"
+          done
       - name: Ledger row
         if: always() && env.WHAT != ''
         run: |

@@ -35,6 +35,13 @@ Open **http://127.0.0.1:8090** and leave the terminal open (Ctrl+C stops it).
 - Claude Code users: the `nev-dashboard` skill (`.claude/skills/nev-dashboard/`) runs and reads it for you,
   and its `LESSONS.md` records what the advisor has learned.
 
+## Running tools in Azure (team infrastructure)
+
+All always-on services run as containers in Azure Container Apps (`hack-rg`, environment `banjo-env`) and are defined
+in this repo under `infra/`. To bring your own tool in, copy `infra/apps/_example` to `infra/apps/<tool>`, edit its
+`app.json` and `Dockerfile`, and run `infra/deploy-app.sh <tool>` once. After that, pushes to `main` redeploy it
+automatically. Full steps and the stability rules: the "Bring your tool into the IaC" section of `AGENTS.md`.
+
 ## Table of contents
 
 Follow these procedures in order. The original Azure trial owner completes Procedures 1 and 2; team members then use their assigned Entra accounts for Procedures 3 and 4.

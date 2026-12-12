@@ -437,6 +437,33 @@ curl $LAKE_PUBLIC_URL/admin/balances      -H "X-Admin-Token: $LAKE_ADMIN_TOKEN"
 
 Open question: the docs don't say when a `software_license` contract releases its payment. Check the first real contract on `/admin/balances` before trusting automatic crediting.
 
+## Bring your tool into the IaC (keep things stable)
+
+Anything that must keep running while laptops sleep belongs in Azure, defined in this repo. One folder per tool:
+
+1. `cp -r infra/apps/_example infra/apps/<tool>` and edit `app.json` (cpu, memory, port, command, plain `env`, the
+   names of `secrets` to read from your `.env`, `watch` paths, `replicas`) and the `Dockerfile` (build context is the
+   repo root; run as uid 1000).
+2. Test the image locally: `docker build --platform linux/amd64 -f infra/apps/<tool>/Dockerfile -t t . && docker run --env-file .env t`.
+3. Claim it in Discord and the ledger, then deploy once with your own Azure login:
+   `set -a; source .env; set +a; infra/deploy-app.sh <tool>`. It becomes Container App `banjo-<tool>` on the shared
+   environment, with secrets stored as Container App secrets and the shared file share at `/data` (use `/data/<tool>/`).
+4. **Stop your local copy as soon as the cloud copy is healthy.** Two copies of anything that sends orders will fight.
+   Hand over in this order: stop local, deploy, check logs, write a ledger row.
+5. From then on, every push to `main` that touches `infra/apps/<tool>/` or the `watch` paths rebuilds and rolls it
+   (`.github/workflows/deploy.yml`, logged in `ledger/deploy-bot.md`). Settings and secrets change only by rerunning
+   `infra/deploy-app.sh`. Logs: `az containerapp logs show -g hack-rg -n banjo-<tool> --follow --format text`.
+
+Rules that keep it stable:
+- `replicas` stays 1 for anything that sends game orders or writes shared state; that is the default.
+- Never bake secrets into images or commit them; list them under `secrets`.
+- Only the Container Apps consumption plan in `hack-rg`/`westus3`; no new environments, registries or clusters.
+- Durable state goes to `/data/<tool>/` or the terminal, not the container's disk (it is wiped on every deploy).
+- Spend game cash only through your own reviewed code path, with `why=` on every action, and log it in the ledger.
+- Today's apps: `banjo-lake` (terminal), `banjo-ceo` (CEO), `banjo-agent` (job, one container per agent task),
+  `banjo-cfo`. Not yet in Azure: Ken's live fleet operator (`ken-scout`) and repair watcher, which run on Ken's Mac.
+  They move only with Ken's OK, following step 4.
+
 ## Repo layout (keep to this)
 
 ```
@@ -448,7 +475,7 @@ Proc*.md             organizer Azure procedures (reference)
 lake/                Banjoberg Terminal: DuckDB collector, billing, query API
 agents/              Banjoberg (Fable sales agent) and its data-pass program
 ops/                 live mission code: flight programs, mission scripts, repair watcher
-infra/               Bicep, Dockerfile and deploy script for the terminal
+infra/               Bicep, Dockerfiles and deploy scripts; infra/apps/<tool>/ for each team tool (see above)
 docs/                banjoberg-internal.md: how teammates and agents use the terminal
 ```
 New code goes in top-level folders by track, for example `ground/` (ingestor and control loop), `gnc/` (sim, flight software, linter), `agents/` (Claude and Durable), and `strategy/`.
