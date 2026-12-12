@@ -20,6 +20,19 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 **Spending limits for this stretch:** keep at least $15M in cash until the first group has shown real income. After that, spend at most half of what we hold above $10M. Stop adding stations if the compute price falls below $250.
 
+## Deep-space probes (approved by Ken)
+
+The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
+
+| Probe | First launch | Burn (backups) | Arrives | Where |
+|---|---|---|---|---|
+| `deep-40` | tick 3400, about 1:21 PM | tick 3480 (3500, 3520) | about tick 4036, 1:48 PM | Low Mars orbit |
+| `deep-41` | tick 3905, about 1:43 PM | tick 3985 (3995, 4005, 4025) | about tick 4860, 2:22 PM | Landing on asteroid Ryugu, about 245 million km from Earth |
+
+- Budget: up to $4M for both. They earn almost nothing; this is for the judges.
+- Jupiter and the asteroid belt need more fuel than our tank holds. Earlier estimates saying otherwise were wrong, and `astro/lambert.py` is now fixed.
+- The landing code (`ken_descent_v1`) passed 400 local cases and 3 official runs.
+
 ## Competitive watch · ticks 1888–1896
 
 **Protect the cash lead and keep the surviving compute fleet earning.** At tick 1888 Banjo led by **$16.79M NEV** ($20.95M vs. $4.16M). At tick 1896 cash was **$19.04M** and the latest 20-tick compute average was **$18.17k/tick**. The runner-up was flat over the preceding ~200 ticks. The fastest observed rival, Starbound, gained ~$0.81k/tick from a much smaller base.
