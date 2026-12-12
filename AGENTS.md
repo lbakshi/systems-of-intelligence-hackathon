@@ -491,6 +491,9 @@ New code goes in top-level folders by track, for example `ground/` (ingestor and
 
 ## Agent rules
 
+- Leadership spending on the local dashboard reads CEO, CEO-agent, operator and CFO ledgers. Set `LAKE_INTERNAL_KEY` to enable private receipt links and legacy CEO token counts. Ledger cash, receipt amounts, repair stock consumption and reported model session costs are separate; missing records never establish zero spending. Refresh/restart the dashboard after updating its code.
+- The competitor race chart overlays Banjo and leading/rising rivals, with selectable 5/15-minute NEV trends and catch-up estimates based on relative growth. These trends include transfers and asset revaluation, not just revenue; insufficient or stale history suppresses projections.
+
 - Read `spacerace-docs/` (or use the `spacerace` MCP's `read_docs`) before writing anything that talks to the match server. Don't guess endpoints or action schemas.
 - **Spending in-sim cash is irreversible.** Ask a human before calling `/v1/company/actions`, a HITL qualification, or any launch, trade, or refuel. Read-only calls are fine.
 - Every action batch needs a unique `idempotency_key`. HTTP 200 only means "queued"; the real outcome arrives as `action_receipt` on the stream.

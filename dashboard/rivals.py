@@ -92,7 +92,8 @@ class RivalTracker:
         """Copies for dashboard.leaders.compare (includes our own row)."""
         with self.lock:
             return {"me_id": self.me_id, "last": {k: dict(v) for k, v in self.last.items()},
-                    "series": {k: list(v) for k, v in self.series.items()}, "listings": list(self.listings)}
+                    "series": {k: list(v) for k, v in self.series.items()}, "listings": list(self.listings),
+                    "changes": list(self.changes)}
 
     def add_comms(self, msgs: list[dict]) -> None:
         with self.lock:

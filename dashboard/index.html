@@ -132,6 +132,10 @@ details.tbl table td,details.tbl table th{padding:3px 6px}
   <section class="card span4"><details class="fold" id="fold-recs" open><summary><h2>What to do now</h2><span class="cnt" id="recs-cnt"></span></summary><div id="recs"></div></details></section>
   <section class="card span12 scroll"><details class="fold" id="fold-lead" open><summary><h2>Leadership agents: CEO, CEO operator, CFO (how and when they decide)</h2><span class="cnt" id="lead-cnt"></span></summary>
     <div class="lead" id="lead-cards"></div><table id="lead-tl"></table><div class="err" id="lead-err"></div></details></section>
+  <section class="card span12"><h2>Competitor race: who can catch us?</h2>
+    <label>Growth window <select id="race-window"><option value="15">15 minutes</option><option value="5">5 minutes</option></select></label>
+    <div id="race-teams" class="lg"></div><div id="c-race"></div><div id="race-rates" class="scroll"></div>
+  </section>
   <section class="card span6"><h2>Revenue and spending per tick</h2><div id="c-rev"></div></section>
   <section class="card span6"><h2>Compute supply per tick: ours vs rivals</h2><div id="c-supply"></div></section>
   <section class="card span6"><h2>Compute price ($ per PFLOP)</h2><div id="c-price"></div></section>
@@ -260,6 +264,25 @@ function render(s){
     <div class="sub" style="margin-top:6px">${esc(LD.note||"")}</div>`;
   const LDR=s.leadership;
   if(LDR){
+    let spendBox=$("lead-spending");
+    if(!spendBox){spendBox=document.createElement("div");spendBox.id="lead-spending";$("lead-tl").parentNode.appendChild(spendBox);}
+    const SP=LDR.spending;
+    if(SP){
+      spendBox.innerHTML=`<h3>Where CEO / CFO money goes</h3><p class="sub">Ticks ${num(SP.from_tick)}–${num(SP.to_tick)}. ${esc(SP.note)}</p>
+        <p class="sub">${esc(Object.values(SP.errors||{}).join(" · "))}</p>`+
+        Object.entries(SP.agents||{}).map(([name,a])=>`<h3>${esc(name)} · ${a.logged_cash_usd==null?"cash attribution unknown":usd(a.logged_cash_usd)+" ledger-reported cash"}</h3>
+          <p class="sub">${esc(a.explanation)} Model/API bill: unavailable; any reported session costs appear separately below.</p>
+          <table><tr><th>Tick</th><th>Activity</th><th>Ledger cash</th><th>Reported model cost</th><th>What / outcome</th></tr>
+          ${(a.activity||[]).slice(0,100).map(r=>`<tr><td>${num(r.tick)}</td><td>${esc(r.kind)}</td>
+            <td>${r.logged_cash_usd==null?"unknown / excluded":usd(r.logged_cash_usd)}</td>
+            <td>${r.model_reported_usd==null?"unavailable":usd(r.model_reported_usd)}</td>
+            <td style="white-space:normal">${esc(r.headline)}<div class="sub">${esc(r.result)} ${esc(r.why)}</div></td></tr>`).join("")}</table>
+          ${!(a.activity||[]).length?"<p>No ledger activity recorded in this window.</p>":""}
+          ${(a.linked_receipts||[]).length?`<details><summary>${a.linked_receipts.length} linked receipts (links may be heuristic; amounts are not added to ledger totals)</summary>
+            <table><tr><th>Tick</th><th>Amount in receipt</th><th>Link method</th><th>Result</th></tr>
+            ${a.linked_receipts.map(r=>`<tr><td>${num(r.tick)}</td><td>${r.cost_usd==null?"unavailable":usd(r.cost_usd)}</td><td>${esc(r.how||"unspecified")}</td><td style="white-space:normal">${esc(r.summary)}</td></tr>`).join("")}</table></details>`:"<p class='sub'>No linked receipt records available; this does not establish zero spending.</p>"}
+          ${(a.token_runs||[]).map(r=>`<div class="sub">Legacy CEO run ${num(r.id)}, started tick ${num(r.tick)}: ${num(r.input_tokens)} input / ${num(r.output_tokens)} output tokens. Dollar bill unavailable.</div>`).join("")}`).join("");
+    }
     const C=LDR.cards||{};
     const tk=v=>v==null?"–":num(v);
     $("lead-cards").innerHTML=Object.entries(C).map(([name,c])=>`<div class="ag"><h3>${esc(name)} <span class="sub">${esc(c.status)}</span></h3>
@@ -384,12 +407,38 @@ function bars(id,rows,o){const host=$(id);if(!host)return;if(!rows.length){host.
     ${(o.marks||[]).map(m=>`<i style="position:absolute;left:${m.v/mx*100}%;top:-3px;bottom:-3px;width:1px;background:var(--muted)" title="${esc(m.label)}"></i>`).join("")}</span>
     <span class="sub"><b style="color:var(--ink)">${esc(o.fmt(r.v))}</b> ${esc(r.note||"")}</span></div>`).join("")+(o.note?`<div class="cnote">${esc(o.note)}</div>`:"")}
 let TLZ="match",LAST=null;
+const RACE_HIDDEN=new Set();
+document.addEventListener("change",e=>{
+  if(e.target.id==="race-window"&&LAST)renderCharts(LAST);
+  if(e.target.dataset.raceTeam){
+    const id=e.target.dataset.raceTeam;
+    if(e.target.checked)RACE_HIDDEN.delete(id);else RACE_HIDDEN.add(id);
+    if(LAST)renderCharts(LAST);
+  }
+});
 document.addEventListener("click",e=>{const b=e.target.closest("#tl-zoom button");if(!b)return;TLZ=b.dataset.z;document.querySelectorAll("#tl-zoom button").forEach(x=>x.classList.toggle("on",x===b));if(LAST)renderCharts(LAST)});
 window.addEventListener("resize",()=>{if(LAST)renderCharts(LAST)});
 const COLORS=["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)"];
 const NODE_COLOR={};function nodeColor(n){if(!NODE_COLOR[n])NODE_COLOR[n]=COLORS[Object.keys(NODE_COLOR).length%5];return NODE_COLOR[n]}
 function renderCharts(s){
   LAST=s;const C=s.charts||{},m=s.metrics||{};
+  const race=s.race||{},window=$("race-window").value;
+  const raceTeams=race.teams||[],visible=raceTeams.filter(p=>p.ours||!RACE_HIDDEN.has(p.id));
+  $("race-teams").innerHTML=raceTeams.map((p,i)=>`<label><input type="checkbox" data-race-team="${esc(p.id)}" ${p.ours||!RACE_HIDDEN.has(p.id)?"checked":""} ${p.ours?"disabled":""}>
+    <span style="color:${COLORS[i%COLORS.length]}">${esc(p.name)}${p.ours?" (us)":""}</span></label>`).join("");
+  const raceEnd=Math.min(race.end_tick||10080,(race.tick||0)+600);
+  chart("c-race",{h:300,label:"Our NEV and rival NEV with growth projections",yfmt:usd,direct:false,
+    xmax:Math.max(race.tick||0,raceEnd),marks:[{tick:race.tick||0,label:"now",now:true}],
+    series:visible.flatMap(p=>{const color=COLORS[raceTeams.indexOf(p)%COLORS.length],rate=p.rates[window];
+      return [{name:p.name,color,pts:p.points,w:p.ours?3:2},
+        ...(rate!=null&&raceEnd>p.tick?[{name:p.name+" projected",color,pts:[[p.tick,p.nev],[raceEnd,p.nev+rate*(raceEnd-p.tick)]],dash:"6 5",w:1.5}]:[])];}),
+    note:race.note||"Waiting for leaderboard history."});
+  $("race-rates").innerHTML=`<table><tr><th>Team</th><th>NEV</th><th>Growth /tick (${esc(window)}m)</th><th>Closing on us /tick</th><th>Catch-up estimate</th><th>What they are doing (inferred)</th></tr>
+    ${visible.map(p=>{const c=p.catch[window],r=p.rates[window];
+      const eta=c.status==="closing"?`${num(c.minutes,1)} min · ${num(c.ticks)} ticks · at tick ${num(c.at_tick)}${c.at_tick>race.end_tick?" (after match end)":""}`:c.status;
+      return `<tr><td>${esc(p.name)}${p.ours?" (us)":""}</td><td>${usd(p.nev)}</td><td>${r==null?"insufficient history":usd(r)}</td>
+        <td>${p.ours?"—":c.closing_usd_per_tick==null?"unknown":usd(c.closing_usd_per_tick)}</td><td>${esc(eta)}</td>
+        <td style="white-space:normal">${esc(p.strategy||"")} · ${esc((p.latest_moves||[]).join("; "))}<div class="sub">${esc((p.evidence||[]).join("; "))}</div></td></tr>`;}).join("")}</table>`;
   const pts=s.series||[];
   chart("c-main",{h:200,label:"NEV, cash and revenue",yfmt:usd,series:[
     {name:"NEV",color:"var(--s1)",pts:pts.map(p=>[p.tick,p.nev]),w:2.5},

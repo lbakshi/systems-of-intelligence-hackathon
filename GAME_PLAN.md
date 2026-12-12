@@ -418,3 +418,4 @@ Put your name on one.
 | Strategy | Payback checks, prices, contracts, rival growth | John (R&D) and Kenneth Rapko (Codex, read-only Banjoberg watch) |
 | Infra | Recorder and repairs on Azure, status page | |
 | Agents | CFO agent, Durable traces, hands-off mission | |
+| Dashboard accounting | CEO/CFO spending attribution, missing-source explanations | Lucia (Codex) |
