@@ -400,6 +400,10 @@ Customers can read back only the last 16 ticks. The full history (`messages`, `c
 
 `agents/ceo.py` (`CEO_AGENT=1` in the same container) writes a strategy brief every 300 ticks: which resources and markets rivals need, and where a legal market move by us would slow them. Fable plans and writes; analyst subagents query the terminal and run backtested forecasts and regressions (`lake/forecast.py`). Each run is a checkpointed workflow (`ceo_runs`, `ceo_steps`) that resumes after a restart. **It cannot act or spend; the one thing it can change is the price of our own two products, inside fixed bounds.** Run it by hand on live data with `uv run python -m agents.ceo --remote`. It can also file up to two terminal feature requests per brief: each fires a `ceo-feature-request` repository event, and `.github/workflows/ceo-engineer.yml` runs an engineer agent (Claude Code) that implements it, runs the tests and opens a **draft PR**. Engineers cannot touch `.github/`, `infra/` or `.env*`, never get the game token or terminal key, and a human reviews and merges every PR. Requests are in the private `feature_requests` table. Read the latest with `uv run python -m lake.cli --private "SELECT tick, headline, brief FROM ceo_briefs ORDER BY run_id DESC LIMIT 1"`; details are in `docs/banjoberg-internal.md`. Acting on a play still needs a human's OK.
 
+### The CEO operator (live orders)
+
+`agents/operator.py` (`CEO_OPERATOR=1`, same container) pulses the live game every 40 ticks and places orders, so it **spends real cash**. Code limits it to market and contract moves: Earth spot buys, P2P limit orders, RFP bids, contract proposals, our own tariffs, non-terminal listings and cancelling its own. It cannot launch, build, move, repair, scrap or reprogram the fleet (that is `ken-scout`'s); it writes those ideas as PROPOSAL rows in `ledger/ceo-operator.md`. Caps: $200k estimated per pulse, $600k per 400 ticks. Every batch goes to `ledger/ceo-operator.md`, `alerts` and `decisions`. **Off switch:** `curl -X POST $LAKE_PUBLIC_URL/v1/ceo -H "X-API-Key: $LAKE_INTERNAL_KEY" -d '{"live": false}'` (`true` turns it back on).
+
 ### Operating it
 
 ```bash
@@ -421,6 +425,7 @@ curl $LAKE_PUBLIC_URL/admin/balances      -H "X-Admin-Token: $LAKE_ADMIN_TOKEN"
 | `lake/billing.py` | Keys, prepaid credit ledger, contract crediting, intel discounts, alerts. |
 | `lake/messenger.py` | Chats, membership, DM replies, opt-out and the relay batch for Banjoberg Messenger. |
 | `lake/lineage.py` | Decisions, receipt linking, the entity graph and the lineage views and macros. |
+| `agents/operator.py` | CEO operator: live pulses, scoped orders, spend caps, ledger rows. |
 | `agents/ceo.py`, `lake/forecast.py` | CEO strategy workflow with analyst subagents; pure-Python forecasting and regression with backtests. |
 | `lake/cli.py` | `uv run python -m lake.cli`: query, trace an id, list tables, record a decision. |
 | `lake/api.py` | The HTTP API. |

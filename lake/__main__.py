@@ -49,12 +49,17 @@ def main() -> None:
         from agents.ceo import CEO
         ceo = CEO(pub, priv)
         threading.Thread(target=ceo.run, name="ceo", daemon=True).start()
-    srv = serve(pub, priv, col, agent=agent, ceo=ceo)
+    operator = None
+    if os.environ.get("CEO_OPERATOR") == "1":
+        from agents.operator import Operator
+        operator = Operator(pub, priv)
+        threading.Thread(target=operator.run, name="operator", daemon=True).start()
+    srv = serve(pub, priv, col, agent=agent, ceo=ceo, operator=operator)
 
     def shutdown(*_):
         col.stop.set()
         stopping.set()
-        for a in (agent, ceo):
+        for a in (agent, ceo, operator):
             if a:
                 a.stop.set()
         threading.Thread(target=srv.shutdown, daemon=True).start()

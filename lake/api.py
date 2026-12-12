@@ -165,7 +165,7 @@ def _default(o):
     return str(o)
 
 
-def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
+def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, operator=None):
     admin_token = os.environ.get("LAKE_ADMIN_TOKEN", "")
 
     class H(BaseHTTPRequestHandler):
@@ -242,6 +242,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
                         "collector": collector.stats if collector else None,
                         "agent": agent.stats if agent else None,
                         "ceo": ceo.stats if ceo else None,
+                        "operator": operator.stats if operator else None,
                         "agent_trace": [dict(zip(("tick", "kind", "name", "input", "result"), r)) for r in priv.cursor().execute(
                             "SELECT tick, kind, name, CAST(input AS VARCHAR), left(result, 300) FROM agent_log "
                             "ORDER BY id DESC LIMIT 15").fetchall()] if agent else None,
@@ -294,7 +295,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
                         return self.send(200, {"company_id": co, "api_key": secret,
                                                "credits": billing.balance(priv, co)})
                     return self.send(404, {"error": "not_found"})
-                if path not in ("/v1/query", "/v1/intel", "/v1/lineage", "/v1/decisions", "/v1/messages", "/v1/chats", "/v1/prices"):
+                if path not in ("/v1/query", "/v1/intel", "/v1/lineage", "/v1/decisions", "/v1/messages", "/v1/chats", "/v1/prices", "/v1/ceo"):
                     return self.send(404, {"error": "not_found"})
                 co = self.company()
                 if not co:
@@ -319,6 +320,16 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
                         return self.send(400, {"error": str(e)})
                     return self.send(202, {"message_id": mid, "status": "recipient has opted out of relayed messages"
                                            if status == "blocked" else "queued for in-game delivery"})
+                if path == "/v1/ceo":                 # internal only: turn the CEO operator's live orders on or off
+                    if co != settings.INTERNAL_COMPANY:
+                        return self.send(403, {"error": "internal only"})
+                    if operator is None:
+                        return self.send(409, {"error": "operator not running in this container (CEO_OPERATOR=1)"})
+                    if isinstance(d.get("live"), bool):
+                        operator.set_live(d["live"])
+                        billing.alert(priv, "operator", None, f"CEO operator live orders turned {'ON' if d['live'] else 'OFF'} "
+                                      f"by {str(d.get('actor') or 'internal')[:40]}", tick=tick_now)
+                    return self.send(200, {"live": operator.live(), "stats": operator.stats})
                 if path == "/v1/prices":              # internal only: reprice our two products
                     if co != settings.INTERNAL_COMPANY:
                         return self.send(403, {"error": "internal only"})
@@ -394,9 +405,9 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
     return H
 
 
-def serve(pub: Store, priv: Store, collector=None, port: int | None = None, agent=None, ceo=None) -> ThreadingHTTPServer:
+def serve(pub: Store, priv: Store, collector=None, port: int | None = None, agent=None, ceo=None, operator=None) -> ThreadingHTTPServer:
     settings.load_prices(priv)
     srv = ThreadingHTTPServer(("0.0.0.0", settings.PORT if port is None else port),
-                              make_handler(pub, priv, collector, agent, ceo))
+                              make_handler(pub, priv, collector, agent, ceo, operator))
     srv.daemon_threads = True
     return srv
