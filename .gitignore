@@ -167,3 +167,8 @@ Desktop.ini
 *.db
 *.db-wal
 *.db-shm
+
+# Banjo Data Lake local DuckDB files (private.duckdb holds keys + our stream)
+data/lake/
+*.duckdb
+*.duckdb.wal

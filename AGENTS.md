@@ -270,6 +270,32 @@ uv run python -m daemon.control
 uv run python -m daemon.control --live --i-understand-this-spends-money   # HUMAN DECISION
 ```
 
+### Run the long-running ground segment
+
+`ground/supervisor.py` runs the ingestor, the control daemon and `/status` together as one process. **Only ONE copy should run live per team.** Several copies just ingesting is fine. Two copies posting actions will fight.
+
+**Local** (laptop must stay awake and online):
+```bash
+uv sync
+uv run python -m ground.supervisor          # DB at data/ground.db, status at http://localhost:8080/status
+# leave it running in a tmux/screen pane; Ctrl-C stops it cleanly
+```
+
+**Azure** (recommended: keeps running with the laptop closed, and judges get a public URL):
+```bash
+az login --tenant 54583146-2dd5-4ceb-88e6-ce8f74efa96f    # team or trial-owner account
+open -a Docker                                             # Docker Desktop must be running
+bash scripts/deploy-azure.sh                               # builds linux/amd64, pushes to ACR, deploys to hack-rg
+az containerapp logs show -n banjo-ground -g hack-rg --follow
+curl -s https://<fqdn printed by the script>/status | jq .
+bash scripts/deploy-azure.sh v2                            # redeploy after code changes (new tag)
+```
+The script deploys one replica (min=max=1), 1 vCPU / 2 GiB, external ingress on port 8080. The ACR pull uses a managed identity. The Space Race token is stored as a Container App secret. `ANTHROPIC_API_KEY` and `DURABLE_API_TOKEN` are added automatically if they're in `.env`.
+
+**Spending switch:** `DAEMON_LIVE=0` (the default) is dry-run. Going live (`DAEMON_LIVE=1 bash scripts/deploy-azure.sh`) is a **team decision**. Check first that no other agent or teammate is posting actions with the same token.
+
+**Caveat:** the container's `/data` is ephemeral, so the SQLite DB resets when the container restarts. The ingestor replays the last 16 ticks on boot. Anything older is only kept if someone runs a second ingestor locally.
+
 | Module | What it does |
 |---|---|
 | `ground/client.py` | HTTP client. Retries follow the protocol spec. `actions()` and `test_stand_*()` spend money and never auto-retry. |
@@ -281,9 +307,41 @@ uv run python -m daemon.control --live --i-understand-this-spends-money   # HUMA
 | `gnc/twin.py` | 0.5 s polar RK4 ascent twin following PHYSICS_SPEC §4: atmosphere, wind shear, drag, nozzle backpressure, Q/g/heating RUD rules, orbit criteria. |
 | `gnc/flight_sw/ascent_v1.py` | Starter Lifter ascent: gravity turn, Max-Q throttle bucket, 4 g cap, closed-loop radial guidance, explicit vis-viva SECO. **Twin: 50/50 seeds reach orbit (~175 x 245 km).** Not yet HITL-qualified. |
 | `gnc/lint_vm.py` | Static checker for the VM grammar. It also runs controllers locally using the VM's builtins. |
-| `daemon/control.py` | 1 s loop on the local DB. First-orbit plan: fuel, upload and bind `ascent_v1`, then launch to `leo_return` at 46.55° when weather is clear. It only advances when receipts confirm each step. |
+| `ground/supervisor.py` | Long-running entry point: ingestor, daemon and `/status` in one process (also used by the `Dockerfile`). |
+| `daemon/control.py` | 1 s loop on the local DB. **Out of date:** at tick 587 the starter lifter was scrapped by another operator, so this plan no longer applies. Keep it dry-run. First-orbit plan: fuel, upload and bind `ascent_v1`, then launch to `leo_return` at 46.55° when weather is clear. It only advances when receipts confirm each step. |
 
 **Next up (claim one in Discord):** first HITL run of `ascent_v1` ($2k, team decision), booster_landing software, Azure Container App deploy of the ingestor, Claude/Durable strategy agent over `data/ground.db`, and a market/RFP tracker.
+
+## Banjo Data Lake (OLAP store + pay-per-query API)
+
+A side business: we keep the public match history the server forgets after 16 ticks, in DuckDB, and sell SQL access to other teams.
+
+**Live:** https://banjo-lake.redpebble-74d184a2.westus3.azurecontainerapps.io (`GET /` explains everything; `GET /status` for judges). Runs as Container App `banjo-lake` in `hack-rg`, one replica, DuckDB files on the Azure Files share `lake-data`.
+
+```bash
+uv run python -m lake                 # collector + API locally on :8090 (data/lake/*.duckdb)
+uv run --group dev pytest -q tests/test_lake.py
+infra/deploy-lake.sh                  # build, push, deploy (needs LAKE_ADMIN_TOKEN in .env, Docker running)
+uv run python -m lake.listing         # dry run of the in-game listing + broadcast. --live is a HUMAN DECISION
+```
+
+| File | What it does |
+|---|---|
+| `lake/store.py` | Two DuckDB files. `lake.duckdb` holds public-feed data and is the only thing customer SQL can reach (external access off, config locked). `private.duckdb` holds our own stream, API keys and the credit ledger. |
+| `lake/collector.py` | Polls orderbook, trades, comms, leaderboard, listings, RFPs, macro and catalog spot prices. Public feeds are fetched **without** our token, so they don't use the team's rate limit. One commit per tick. |
+| `lake/billing.py` | Prepaid credits. A rival DMs us (topic `banjo-data-key`) the sha256 of a secret they chose; that secret becomes their API key with 20 free queries. A P2P contract they propose to us is credited at $25 per query once it shows as accepted. |
+| `lake/api.py` | `GET /`, `GET /v1/datasets` (free), `POST /v1/query` (1 credit, single SELECT, 5,000 rows, 10 s), `GET /v1/account`, `/admin/*` (`X-Admin-Token`). |
+| `lake/listing.py` | Builds the `publish_service_listing` + `send_comms` batch that advertises the service. |
+| `infra/lake.bicep`, `infra/lake.Dockerfile`, `infra/deploy-lake.sh` | All the Azure infrastructure as code: ACR, managed identity (AcrPull), storage + file share, Log Analytics, Container Apps environment and app. |
+
+Selling by hand (for example a deal made in Discord):
+```bash
+set -a; source .env; set +a
+curl -X POST $LAKE_PUBLIC_URL/admin/key   -H "X-Admin-Token: $LAKE_ADMIN_TOKEN" -d '{"company_id":"co-123"}'               # prints their key once
+curl -X POST $LAKE_PUBLIC_URL/admin/grant -H "X-Admin-Token: $LAKE_ADMIN_TOKEN" -d '{"company_id":"co-123","credits":100}'
+curl $LAKE_PUBLIC_URL/admin/balances      -H "X-Admin-Token: $LAKE_ADMIN_TOKEN"                                             # balances + contracts awaiting acceptance
+```
+Accepting a rival's contract (`accept_p2p_contract`) is an in-game action, so a human decides. The docs don't say which `P2pTerms` settle without physical delivery; check the first real contract before relying on automatic crediting.
 
 ## Repo layout (keep to this)
 
@@ -293,6 +351,8 @@ AGENTS.md            this guide (CLAUDE.md points here)
 scripts/             Azure bootstrap and register-team.sh
 spacerace-docs/      offline ICDs from /sdk/quickstart.sh (regenerate, don't hand-edit)
 Proc*.md             organizer Azure procedures (reference)
+lake/                Banjo Data Lake: DuckDB collector, billing, query API
+infra/               Bicep, Dockerfile and deploy script for the lake
 ```
 New code goes in top-level folders by track, for example `ground/` (ingestor and control loop), `gnc/` (sim, flight software, linter), `agents/` (Claude and Durable), and `strategy/`.
 
