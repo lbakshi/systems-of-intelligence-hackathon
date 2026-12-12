@@ -156,16 +156,44 @@ Deploy the ingestor and control loop as **one replica** (`--min-replicas 1 --max
 
 ---
 
-## Ground segment code (in progress)
+## Ground segment code
 
 ```bash
-uv sync                      # installs httpx + websockets into .venv
+uv sync --group dev                                   # httpx, websockets, pytest
+uv run --group dev pytest -q                          # unit tests (all $0)
+
+# 1. Stream ingestor: run 24/7 (or on Azure). SQLite WAL at data/ground.db
+uv run python -m ground.ingestor
+uv run python -m ground.status 8080                   # read-only JSON /status for judges
+
+# 2. Astrodynamics ($0, offline from data/catalog.json)
+uv run python -m astro.launch earth_uchinoura leo_return          # best azimuth: 46.55 deg -> inc 51.64
+uv run python -m astro.lambert leo_return llo_depot --tick 0:20:1 --tof 24:240:12   # porkchop -> tof_hours
+
+# 3. Flight software: lint, local RK4 twin, dispersion sweep, then (only then) the $2k HITL stand
+uv run python -m gnc.lint_vm gnc/flight_sw/ascent_v1.py step
+uv run python -m gnc.twin gnc/flight_sw/ascent_v1.py --az 46.55 --trace
+uv run python -m gnc.sweep gnc/flight_sw/ascent_v1.py --seeds 100 --shear 0:30
+
+# 4. Control daemon (dry run by default; prints the first-orbit plan)
+uv run python -m daemon.control
+uv run python -m daemon.control --live --i-understand-this-spends-money   # HUMAN DECISION
 ```
-- `ground/config.py`: loads `.env`.
-- `ground/client.py`: HTTP client with spec-correct retries. Calls to `actions()` and `test_stand_*()` spend money.
-- `ground/db.py`: SQLite WAL store keyed by `(stream_epoch, seq)`, plus derived tables.
-- `data/catalog.json`: snapshot of `/v1/catalog` taken at tick 0.
-- Coming next: `ground/ingestor.py` (WebSocket ingest), `astro/` (Kepler and Lambert), `gnc/` (RK4 twin, VM linter, `ascent_v1`), `daemon/control.py`.
+
+| Module | What it does |
+|---|---|
+| `ground/client.py` | HTTP client. Retries follow the protocol spec. `actions()` and `test_stand_*()` spend money and never auto-retry. |
+| `ground/db.py` | SQLite WAL. Raw packets keyed by `(stream_epoch, seq)`, plus derived tables: telemetry, receipts, flights, events, geoscan cells, order fills, DMs. |
+| `ground/ingestor.py` | Mints a ws-ticket, resumes with `after_seq`, handles epoch resets, eviction gaps and `stream_lagged` backfill, and reconnects with backoff. |
+| `astro/kepler.py` | J2000 Kepler propagation of catalog nodes. Validated against catalog `state_vector`s: median error ~7,000 km, Lagrange nodes approximate. Sim t=0 is J2000. |
+| `astro/lambert.py` | Universal-variable Lambert solver and porkchop search, giving a `tof_hours` estimate. The server does the authoritative burn math. |
+| `astro/launch.py` | Azimuth, inclination, rotational assist and plane-change cost for each Earth orbit shell. |
+| `gnc/twin.py` | 0.5 s polar RK4 ascent twin following PHYSICS_SPEC §4: atmosphere, wind shear, drag, nozzle backpressure, Q/g/heating RUD rules, orbit criteria. |
+| `gnc/flight_sw/ascent_v1.py` | Starter Lifter ascent: gravity turn, Max-Q throttle bucket, 4 g cap, closed-loop radial guidance, explicit vis-viva SECO. **Twin: 50/50 seeds reach orbit (~175 x 245 km).** Not yet HITL-qualified. |
+| `gnc/lint_vm.py` | Static checker for the VM grammar. It also runs controllers locally using the VM's builtins. |
+| `daemon/control.py` | 1 s loop on the local DB. First-orbit plan: fuel, upload and bind `ascent_v1`, then launch to `leo_return` at 46.55° when weather is clear. It only advances when receipts confirm each step. |
+
+**Next up (claim one in Discord):** first HITL run of `ascent_v1` ($2k, team decision), booster_landing software, Azure Container App deploy of the ingestor, Claude/Durable strategy agent over `data/ground.db`, and a market/RFP tracker.
 
 ## Repo layout (keep to this)
 
