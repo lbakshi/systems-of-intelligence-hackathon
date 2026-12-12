@@ -77,16 +77,13 @@ def act(g, d, *actions, id="o1", **kw):
 
 
 # -- spending limits ---------------------------------------------------------
-def test_cash_floor_order_limit_and_quarter_limit(g):
+def test_cash_floor_and_order_limit(g):
     g.pulse(101, cash=11_000_000)
     with pytest.raises(Refused, match="cash floor"):
         desk(g).commit("a", 1_000_001, "x")
     desk(g).commit("a", 1_000_000, "x")            # exactly down to the floor
     with pytest.raises(Refused, match="cash floor"):
         desk(g).commit("b", 1, "x")                # the first one may not have left our balance yet
-    g.pulse(400, cash=20_000_000)
-    with pytest.raises(Refused, match="quarter"):
-        desk(g).commit("c", 5_000_001, "x")
     g.pulse(800, cash=100_000_000)
     with pytest.raises(Refused, match="limit for one order"):
         desk(g).commit("d", 8_000_001, "x")
@@ -102,13 +99,15 @@ def test_below_the_floor_free_orders_work_but_borrowing_does_not(g):
     assert bad and "cash floor" in text and len(g.sent) == 1
 
 
-def test_a_big_bet_cannot_be_split_and_the_limit_survives_a_restart(g):
-    for i in range(5):
-        desk(g).commit(f"o{i}", 1_000_000, "x")   # a new desk each time, as after a restart
-    with pytest.raises(Refused, match="already used"):
-        desk(g).commit("o9", 1_500_000, "x")
-    g.pulse(100 + 241)
-    desk(g).commit("o9", 1_500_000, "x")          # ten minutes later it is fine
+def test_a_flight_still_spending_counts_against_the_floor_and_survives_a_restart(g):
+    desk(g).commit("f1", 8_000_000, "flight")
+    g.pulse(200)                                   # long after, but the flight hasn't spent it all
+    d = desk(g)                                    # a new desk, as after a restart
+    d.in_flight = lambda: {"f1"}
+    with pytest.raises(Refused, match="cash floor"):
+        d.commit("o2", 3_000_000, "x")
+    d.in_flight = set
+    d.commit("o2", 3_000_000, "x")                 # it finished, so our cash balance is the whole story
 
 
 def test_prices_buying_and_unknown_costs(g):
@@ -315,7 +314,8 @@ def test_stopped_flight_reports_its_log(g):
     assert done["state"] == "stopped early" and "STOP at launch" in done["result"]
 
 
-def test_one_flight_at_a_time_and_restart_is_reported_not_repeated(g):
+def test_flight_limit_and_restart_is_reported_not_repeated(g, monkeypatch):
+    monkeypatch.setattr("agents.flights.MAX_FLIGHTS", 1)
     f = fleet(g, script="import time; time.sleep(2)")
     f.start("c1", SUPPLY, "")
     with pytest.raises(Refused, match="under way"):
@@ -420,3 +420,31 @@ def test_geo_flight(g):
     assert a["args"][:3] == ["geo.py", "501", "5010"] and re.match(r"\d+:\d+", a["args"][3]) and 3_700_000 < a["usd"] < 4_000_000
     with pytest.raises(ValueError, match="no other fields"):
         f.start("c2", {"mission": "geo", "why": "x", "goods": {"silicon": 1}}, "")
+
+
+def test_digest_groups_routine_events_and_keeps_failures():
+    from agents import digest
+    P = lambda i, ok, text: {"seq": i, "tick": i, "kind": "action_receipt", "data": {"ok": ok, "summary": text}}
+    got = digest.events([P(i, True, f"robotic repair restored asm-{i} to 100% (+{i}%)") for i in range(300)] + [P(301, False, "insufficient lox")])
+    assert len(got) == 2 and "insufficient lox" in got[0] and "(x300, ticks 0 to 299)" in got[1]
+
+
+def test_digest_snapshot_and_plan_change(g):
+    from agents import digest
+    g.pulse(140, craft("beam-1", node="geo_ring", health=0.5), craft("beam-2", node="geo_ring"), cash=21e6)
+    text = digest.snapshot(g.open(), g)
+    assert "Cash $21,000,000" in text and "geo_ring: 2 beam. Weakest beam-1 50%" in text and "Cash change $25,000" in text
+    change = digest.plan_change("a\nb\nc", "a\nB\nc")
+    assert "+B" in change and "-b" in change and "\na" not in change
+
+
+def test_two_flights_at_once_but_not_three(g, monkeypatch):
+    f = fleet(g)
+    gate = threading.Event()
+    monkeypatch.setattr(f, "_fly", lambda x: gate.wait(5))
+    trip = {"mission": "beam", "why": "x", "count": 1}
+    f.start("a", trip, ""); f.start("b", trip, "")
+    assert [x["n"] for x in f.flying()] == [501, 502]
+    with pytest.raises(Refused, match="At most 2"):
+        f.start("c", trip, "")
+    gate.set()

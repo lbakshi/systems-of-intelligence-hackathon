@@ -3,22 +3,43 @@
   "cpu": "1.0",
   "memory": "2Gi",
   "port": 8080,
-  "command": ["/app/.venv/bin/python", "-m", "agents.main"],
+  "command": [
+    "/app/.venv/bin/python",
+    "-m",
+    "agents.main"
+  ],
   "env": {
     "AGENT_MODE": "advise",
     "AGENT_MAX_USD": "500",
-    "AGENT_INTERVAL_S": "60",
+    "AGENT_INTERVAL_S": "10",
     "SPACERACE_API_URL": "https://space-race.durableintel.com",
     "LAKE_PUBLIC_URL": "https://banjo-lake.redpebble-74d184a2.westus3.azurecontainerapps.io",
-    "ANTHROPIC_WORKSPACE_ID": "wrkspc_012J4L6ffDaabbq8t86qkwGT"
+    "ANTHROPIC_WORKSPACE_ID": "wrkspc_012J4L6ffDaabbq8t86qkwGT",
+    "AGENT_EFFORT": "medium"
   },
-  "secrets": ["SPACERACE_API_TOKEN", "ANTHROPIC_API_KEY", "CFO_GITHUB_TOKEN", "LAKE_INTERNAL_KEY"],
+  "secrets": [
+    "SPACERACE_API_TOKEN",
+    "ANTHROPIC_API_KEY",
+    "CFO_GITHUB_TOKEN",
+    "LAKE_INTERNAL_KEY"
+  ],
   "storage": "cfo-agent-data",
   "holdWhileLive": true,
   "watch": [
-    "agents/agent.py", "agents/tools.py", "agents/orders.py", "agents/guard.py", "agents/flights.py", "agents/workflows.py",
-    "agents/journal.py", "agents/team.py", "agents/main.py", "agents/missions/", "agents/manuals/",
-    "ground/", "ops/"
+    "agents/agent.py",
+    "agents/tools.py",
+    "agents/orders.py",
+    "agents/guard.py",
+    "agents/flights.py",
+    "agents/digest.py",
+    "agents/workflows.py",
+    "agents/journal.py",
+    "agents/team.py",
+    "agents/main.py",
+    "agents/missions/",
+    "agents/manuals/",
+    "ground/",
+    "ops/"
   ],
   "replicas": 1
 }

@@ -117,8 +117,8 @@ ACT = {
                    "Success here only means queued: the real outcome arrives later as an action_receipt event. "
                    "Receipts don't say who ordered them, so receipts_so_far can include teammates' orders. "
                    "Read /docs/actions for the exact fields of an action kind before first using it. "
-                   "Spending limits are enforced in code: cash never goes below $10M, at most $8M and at most a quarter of our cash goes into one order "
-                   "or into any 240 ticks, no borrowing while we have cash, nothing given to other companies. "
+                   "Spending limits are enforced in code: cash never goes below $10M, at most $8M goes into one order, "
+                   "no borrowing while we have cash, nothing given to other companies. "
                    "For whole flights use fly instead. "
                    "The team ledger is rechecked first. If a teammate logged something new, the order is held once and "
                    "you are shown it: send the order again only if it still makes sense.",

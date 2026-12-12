@@ -26,6 +26,7 @@ from .orders import BLUEPRINTS, Desk, Refused
 
 log = logging.getLogger("flights")
 
+MAX_FLIGHTS = 2
 MAX_LOAD_T = 52.0                 # heaviest load flown
 MASS = {"Compute-LEO-1": 13.2, "Compute-High-1": 12.3, "Compute-Fab-1": 12.4}
 GOODS = {"silicon": 2_600, "structural_parts": 5_900, "avionics": 36_000, "lox": 400, "lh2": 900}  # $/t, rounded up
@@ -42,7 +43,7 @@ FLY = {
     "name": "fly",
     "description": f"""\
 Buy, fuel and fly one Banjo-Heavy-A rocket with a mission script that handles all the timing. It runs in the \
-background for minutes and reports when it finishes or stops; you are woken. One flight at a time. Costs, \
+background for minutes and reports when it finishes or stops; you are woken. At most {MAX_FLIGHTS} at once. Costs, \
 load, debris and departure times are checked first. Never repeat a flight because it is slow, and after one that \
 stopped, read its log and the receipts, then finish the job with act: the rocket and cargo are usually still usable.
 
@@ -126,6 +127,7 @@ class Flights:
 
     def __init__(self, data: Path, desk: Desk, wake: threading.Event):
         self.desk, self.wake = desk, wake
+        desk.in_flight = lambda: {f["id"] for f in self.flying()}
         self.dir = data / "flights"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.mutex = threading.Lock()
@@ -145,8 +147,8 @@ class Flights:
         tmp.replace(self.dir / f"{f['n']}.json")
         self.flights[f["id"]] = f
 
-    def flying(self) -> dict | None:
-        return next((f for f in self.flights.values() if f["state"] == "flying"), None)
+    def flying(self) -> list[dict]:
+        return [f for f in list(self.flights.values()) if f["state"] == "flying"]
 
     # -- checks ------------------------------------------------------------
     def check_launch_code(self, script: str) -> None:
@@ -249,8 +251,8 @@ class Flights:
         with self.mutex:
             if f := self.flights.get(id):
                 return f"Flight {f['n']} was already ordered by this call. State: {f['state']}."
-            if f := self.flying():
-                raise Refused(f"flight {f['n']} is still under way. One at a time.")
+            if len(busy := self.flying()) >= MAX_FLIGHTS:
+                raise Refused(f"flights {', '.join(str(f['n']) for f in busy)} are still under way. At most {MAX_FLIGHTS} at once.")
             args, cost = self.prepare(a)
             n = self._number(used)
             args = [x.replace("{n}", str(n)) for x in args]

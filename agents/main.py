@@ -140,7 +140,7 @@ def ingest_forever() -> None:
 
 
 def run(mode: str, data: Path, lock: Lock) -> None:
-    interval = float(os.environ.get("AGENT_INTERVAL_S", "60"))
+    interval = float(os.environ.get("AGENT_INTERVAL_S", "10"))
     budget = float(os.environ.get("AGENT_MAX_USD", "500"))
     token = os.environ.get("CFO_GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN", "")
     while not token:  # never run blind to what teammates are doing
@@ -163,7 +163,7 @@ def run(mode: str, data: Path, lock: Lock) -> None:
         LIVE_STATUS["workflows"] = lambda: agent.workflows.counts()
         threading.Thread(target=agent.workflows.run, daemon=True).start()
     STREAM["open"] = agent.open_db
-    LIVE_STATUS["flight"] = lambda: (f := agent.flights.flying()) and f"{f['n']} {f['mission']}"
+    LIVE_STATUS["flight"] = lambda: ", ".join(f"{f['n']} {f['mission']}" for f in agent.flights.flying()) or None
     if mode != "dry_run":  # it only reads, so run it in advise too: problems show before we depend on it
         LIVE_STATUS["flight_recorder_age_s"] = flights.recorder_age
         threading.Thread(target=flights.ops_recorder, daemon=True).start()

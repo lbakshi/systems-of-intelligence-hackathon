@@ -3,8 +3,6 @@
 GAME_PLAN.md's spending rules, enforced in code so no model can talk itself past them:
 - never spend our cash below $10M
 - commit at most $8M to one order or flight
-- commit at most a quarter of our cash to one order or flight, and at most a quarter over any
-  10 minutes, so a big bet can't be split up to get around the limit
 - no borrowing while we have spare cash
 - nothing is given away to another company, and no real program is licensed out
 
@@ -28,8 +26,6 @@ from ground.client import Client
 RESERVE = 10_000_000
 MAX_ORDER = 8_000_000
 BORROW_BELOW = 500_000  # separate from RESERVE, so raising the floor never makes borrowing easier
-SHARE = 0.25
-WINDOW_TICKS = 240   # 10 minutes
 SETTLING_TICKS = 40  # a commitment may not have left our cash balance yet
 STALE_S = 60
 ASK_MARKUP = 1.35    # buying moves the price; the worst of our real fills was about 1.3x the listed one
@@ -53,6 +49,7 @@ class Desk:
         self.lock_path = os.environ.setdefault("ACT_LOCK", "/tmp/banjo-act.lock")
         self.mutex = threading.RLock()
         self.commitments: dict[str, dict] = {}
+        self.in_flight: Callable[[], set[str]] = set  # flights still spending what they committed
         self._catalog: tuple[float, dict] = (0.0, {})
         if self.path.exists():
             for line in self.path.read_text().splitlines():
@@ -167,19 +164,15 @@ class Desk:
             tick, p = self.pulse()
             if usd > 0:
                 cash = p["cash"]
-                recent = [c for c in self.commitments.values() if c["tick"] > tick - WINDOW_TICKS]
-                spent = sum(c["usd"] for c in recent)
-                settling = sum(c["usd"] for c in recent if c["tick"] > tick - SETTLING_TICKS)
+                flying = self.in_flight()
+                settling = sum(c["usd"] for c in self.commitments.values()
+                               if c["tick"] > tick - SETTLING_TICKS or c["id"] in flying)
                 if usd > MAX_ORDER:
                     raise Refused(f"${usd:,.0f} is over the ${MAX_ORDER:,} limit for one order or flight. "
                                   "Put it in the plan as a proposal instead of splitting it up.")
                 if cash - settling - usd < RESERVE:
                     raise Refused(f"${usd:,.0f} would take us below the ${RESERVE:,} cash floor. Cash is ${cash:,.0f}, "
-                                  f"and ${settling:,.0f} was committed in the last {SETTLING_TICKS} ticks.")
-                limit = SHARE * (cash + spent)
-                if spent + usd > limit:
-                    raise Refused(f"${usd:,.0f} is over the limit. We may commit a quarter of our cash (${limit:,.0f}) in any "
-                                  f"{WINDOW_TICKS} ticks, and ${spent:,.0f} is already used.")
+                                  f"and ${settling:,.0f} is already committed and may not have been spent yet.")
             self._save({"id": id, "tick": tick, "usd": round(usd, 2), "what": what})
 
     def release(self, id: str) -> None:

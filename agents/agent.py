@@ -20,7 +20,7 @@ import anthropic
 
 from ground.client import Client
 
-from . import flights, tools
+from . import digest, flights, tools
 from .journal import EMPTY, Journal
 from .orders import Desk, Refused
 from .team import AGENT, TeamRepo
@@ -36,8 +36,8 @@ PRICES = {  # USD per million tokens
                        "cache_read_input_tokens": 0.10, "cache_creation_input_tokens": 2.5},
 }
 BETAS = ["compact-2026-01-12", "server-side-fallback-2026-07-01"]
-EVENT_CHARS = 1500
-FIRST_LEDGER_ROWS = 40
+FIRST_LEDGER_ROWS = 10
+ROW_CHARS = 600
 MAX_SPECIALISTS = 4
 MODES = ("dry_run", "advise", "live")
 ADVICE = "ADVICE ONLY, no order sent: "
@@ -262,12 +262,14 @@ class CFO(Agent):
         # Separate histories: a rehearsal never leaks into the real run.
         mode = "live" if live else "advise" if publish else "dry_run"
         self.mode, self.publish = mode, live or publish
-        # Going live is not a fresh start: bring what the advisory run had concluded.
-        advised_at, note = last_note(data / "journal-advise.jsonl") if live else (0.0, "")
-        self.handover = note if advised_at > last_note(data / "journal-live.jsonl")[0] else ""
+        # Going live, or a new version of this code, is not a fresh start: bring what the last run had concluded.
+        notes = [last_note(data / f"journal-{m}.jsonl") for m in (("advise", "live") if live else ())]
+        self.handover = max(notes, default=(0.0, ""))[1]
         super().__init__("CFO", Journal(data / f"journal-{mode}.jsonl", fingerprint(CFO_MODEL, CFO_SYSTEM, CFO_TOOLS)),
                          world, open_db(), llm, live=live, model=CFO_MODEL, system=CFO_SYSTEM, toolset=CFO_TOOLS,
                          effort=os.environ.get("AGENT_EFFORT", "high"))
+        if self.j.messages and not (live and last_note(data / "journal-advise.jsonl")[0] > last_note(data / "journal-live.jsonl")[0]):
+            self.handover = ""  # same version as before, so the history is already here
         self.repo, self.held = repo, False
         self.team_dir, self.open_db, self.budget_usd = data / f"team-{mode}", open_db, budget_usd
         self.other_runs_usd = sum(saved_bill(data, m) for m in MODES if m != mode)  # one cap covers all
@@ -323,7 +325,7 @@ class CFO(Agent):
             counts[who] = len(rows)
             new = rows[-FIRST_LEDGER_ROWS:] if seen is None else [] if who == AGENT else rows[seen.get(who, 0):]
             if new:
-                lines.append(f"Ledger of {who} (time, tick, action, cost, result, why):\n" + "\n".join(new))
+                lines.append(f"Ledger of {who} (time, tick, action, cost, result, why):\n" + "\n".join(r if len(r) <= ROW_CHARS else r[:ROW_CHARS] + " [cut]" for r in new))
         return lines, counts
 
     def run_tool(self, call: dict) -> tuple[str, bool]:
@@ -334,7 +336,7 @@ class CFO(Agent):
             news, counts = self._news()
             plan = self.repo.plan()
             if plan != self.j.plan:
-                news.append(f"GAME_PLAN.md just changed; this replaces the old one:\n{plan}")
+                news.append(digest.plan_change(self.j.plan, plan))
             if news and not self.held:
                 self.held = True  # once, or a busy ledger could hold us forever
                 self.j.append(rows_seen=counts, plan=plan)
@@ -424,14 +426,10 @@ class CFO(Agent):
         pulses = [p for p in packets if p["kind"] == "telemetry_pulse"]
         shown = [p for p in packets if p["kind"] != "telemetry_pulse"] + pulses[-1:]
         lines = [f"Tick {tick}. {time.strftime('%H:%M UTC', time.gmtime())}. Mode: {MODE_NOTES[self.mode]}"]
-        lines += notes + [f"{len(shown)} new event(s):"]
-        for p in shown:
-            text = json.dumps(p)
-            if len(text) > EVENT_CHARS:
-                text = text[:EVENT_CHARS] + f" [cut; full event: events seq={p['seq']}]"
-            lines.append(text)
+        lines += notes + ["\nWHERE WE STAND\n" + digest.snapshot(self.db, self.world), f"\n{len(shown)} new event(s), like ones grouped:"]
+        lines += digest.events(p for p in shown if p["kind"] != "telemetry_pulse")
         if self.handover:
-            lines.append("\nYou have just gone live. You have been advising until now. Your last note was below. Build on it and on the "
+            lines.append("\nYou were just restarted with your orders on. Your last note is below. Build on it and on the "
                          f"plan; don't repeat the research. Decide first whether anything needs an order now.\n{self.handover}")
         if alarms := self.alarms():
             lines.append("\nALARM FROM OUR GUARD:\n" + "\n".join(alarms))
@@ -439,8 +437,7 @@ class CFO(Agent):
             lines.append("\nRockets in progress, by anyone on the team, from server packets:\n" + active)
         landed = self.flights.news()
         lines += [f"\nFlight {f['n']} ({f['mission']}) {f['state']}. End of its log:\n{f['result']}" for f in landed]
-        if f := self.flights.flying():
-            lines.append(f"\nFlight {f['n']} ({f['mission']}) is still under way.")
+        lines += [f"\nFlight {f['n']} ({f['mission']}) is still under way." for f in self.flights.flying()]
         reports = {i: s for i, s in self.team.items() if s.done()}
         lines += [f"\nReport from {s.name}:\n{s.report()}" for s in reports.values()]
         if busy := self.working():
@@ -449,7 +446,7 @@ class CFO(Agent):
         lines += ["\n" + n for n in news]
         plan = self.repo.plan()
         if plan != self.j.plan:
-            lines.append(f"\nGAME_PLAN.md ({'current' if self.j.plan is None else 'just changed; this replaces the old one'}):\n{plan}")
+            lines.append("\n" + digest.plan_change(self.j.plan, plan))
         if self.j.orders:
             lines.append("\nOrders you have not logged yet: " + "; ".join(f"{i} ({r})" for i, r in self.j.orders.items()))
         rec: dict = {"messages": [{"role": "user", "content": "\n".join(lines)}], "cursor": [epoch, seq],

@@ -35,7 +35,6 @@ Within about two minutes of going live, `order_check` should be `ok`. That's one
 
 - No order may take our cash below $10M. Below that, free orders and repairs still work, but supply flights are refused too.
 - At most $8M goes into one order or flight.
-- At most a quarter of our cash goes into one order or flight, and at most a quarter in any 240 ticks (10 minutes).
 - No borrowing while we have spare cash. Nothing is given to other companies.
 - No rocket is bought if the server has stopped providing a value our launch code reads. That mistake cost us heavy-27.
 - No spending when our live feed is more than 60 seconds old.
