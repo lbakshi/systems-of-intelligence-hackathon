@@ -102,3 +102,29 @@ def test_launch_orders_ignore_another_agents_repairs():
     refused = "off-Earth robotic repair at 'leo_return' requires 1.19t structural_parts (have 0.15t)"
     assert not ours(refused, [{"kind": "spot_trade"}]) and ours(refused, [{"kind": "repair_assembly"}])
     assert ours("bought 42.02t lox", [{"kind": "spot_trade"}])
+
+
+def test_geo_reuses_idle_paid_beam_kits(ops, tmp_path, monkeypatch):
+    from tools import geo
+    R = [(4721, "packed payload kit 'ceo-beam-kit-1' (kit-43413, blueprint Beam-O1, 7.8t) at earth_uchinoura for $101010"),
+         (4721, "packed payload kit 'ceo-beam-kit-2' (kit-43414, blueprint Beam-O1, 7.8t) at earth_uchinoura for $101010"),
+         (4724, "packed payload kit 'geo-kit-116' (kit-43426, blueprint Beam-O1, 7.8t) at earth_uchinoura for $101010"),
+         (4752, "deployed kit kit-43426 as 'beam-116' (asm-43487) at geo_ring"),
+         (5334, "repacked 'beam-10' (asm-40849) into kit kit-45140 (7.8t) at leo_return"),
+         (5612, "packed payload kit 'geo-kit-5020' (kit-46348, blueprint Beam-O1, 7.8t) at earth_uchinoura for $101010"),
+         (5612, "packed payload kit 'mine-kit-9' (kit-46000, blueprint Ryugu-Mine-2, 9.0t) at earth_uchinoura for $1")]
+    # only the two CEO kits: geo-kit-116 was deployed, kit-45140 is at leo_return, geo-kit-5020 belongs to a flight under way
+    assert geo.idle_beam_kits(R, 5650) == ["ceo-beam-kit-1", "ceo-beam-kit-2"]
+    gone = R + [(5700, "deployed kit kit-43413 as 'beam-9' (asm-1) at geo_ring")]
+    assert geo.idle_beam_kits(gone, 5800) == ["ceo-beam-kit-2", "geo-kit-5020"]
+    slots = [f"geo-kit-{k}" for k in range(600, 606)]
+    plan = geo.reuse_plan(600, slots, 5650, R, {})
+    assert plan == {"geo-kit-600": "ceo-beam-kit-1", "geo-kit-601": "ceo-beam-kit-2"}
+    assert geo.reuse_plan(601, slots, 5900, R, {"600": plan}) == {"geo-kit-600": "geo-kit-5020"}   # no kit flies twice
+    assert geo.reuse_plan(600, slots, 5900, [], {"600": plan}) == plan                              # RESUME keeps its kits
+
+    monkeypatch.setattr(geo, "REUSE_FILE", tmp_path / "geo_reuse.json")
+    monkeypatch.setattr(geo, "DB_PATH", str(tmp_path / "missing.db"))     # lookup fails: build new kits as before
+    assert geo.plan_kits(600, slots, False) == {}
+    monkeypatch.setenv("GEO_REUSE", "0")
+    assert geo.plan_kits(600, slots, False) == {}
