@@ -35,6 +35,22 @@ Open http://127.0.0.1:8090 for the human view.
 | **stable / growing** | Every ~24 ticks, snapshot the pattern: revenue per tick and per station, price, our share, stations by orbit, health, repairs, debris, dodged conjunctions, plus *drivers* (what changed since the last snapshot) | `data/patterns.jsonl`, dashboard "recorded patterns" |
 | **dropping** | Opens an incident when 1-min revenue < 80% of baseline for 3 updates (or stations get damaged/lost). Collects evidence (shocks, debris strikes at our orbits, damage, lost assets, overheats, price moves, failed receipts, brownouts, downlink), diagnoses causes, and lists **Now** (quick actions) and **Prevent** (future fixes). Closes after 5 updates back above 95% of baseline, with duration and revenue lost | `data/incidents.jsonl`, dashboard "incident" panel |
 
+### Early warning by orbit (`dashboard/early_warning.py`, lesson from the tick-1893 fleet loss)
+
+Read `early_warning` from `/api/state` (one row per orbit we occupy); its alerts lead `recommendations`.
+
+| Alert | Fires when |
+|---|---|
+| Orbit alarm / warning | catalog collision risk >= 90% (critical) or >= 50% (warn), or debris >= 20 t and still growing over 60 ticks |
+| No / single repair station | no live fabricator at the orbit (critical if stations there wear or risk >= 50%), or only one |
+| Repair-station battery / heat | battery below ~16.5 kWh (one full repair) or < 35 kWh or empty within 40 ticks; bus > 345 K / > 380 K |
+| Parts / avionics countdown | runway < 60 ticks (critical) or < 120 (warn), from `data/parts_stock.json` minus repairs since |
+| Repairs refused | a failed repair receipt in the last 30 ticks (names avionics / parts / power when the text does) |
+
+Free data has no parts inventory. After each supply flight, whoever knows the stock writes
+`data/parts_stock.json` (gitignored), e.g. `{"leo_return": {"tick": 1990, "parts_t": 40.0, "avionics_t": 5.0}}`.
+Repair stations: `compute-6`, any `compute-<n>f`, or a label with `fab` (override with `DASHBOARD_REPAIRERS`).
+
 When reporting, read `regime` from `/api/state`: `state`, `reason`, open `incident.diagnosis`, last `patterns`.
 After an incident closes, check whether its diagnosis was right and add a lesson.
 

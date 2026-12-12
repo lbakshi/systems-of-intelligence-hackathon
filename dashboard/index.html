@@ -61,6 +61,7 @@ svg{width:100%;height:140px;display:block}.legend{font-size:12px;color:var(--mut
   <section class="card span6"><h2>When it's stable: recorded patterns</h2><div class="ev" id="patterns"></div></section>
   <section class="card span6"><h2>Analysis: trend by window</h2><div id="analysis"></div></section>
   <section class="card span6"><h2>What changed (tick by tick)</h2><div class="ev" id="changes"></div></section>
+  <section class="card span12 scroll"><h2>Early warning by orbit: debris risk, repair cover, parts countdown</h2><table id="ew"></table></section>
   <section class="card span12 scroll"><h2>Fleet</h2><table id="fleet"></table></section>
   <section class="card span6"><h2>Markets &amp; marginal value</h2><div id="market"></div></section>
   <section class="card span6"><h2>Launch economics (one more compute kit)</h2><div id="launch"></div></section>
@@ -102,6 +103,16 @@ function render(s){
     $("chart").innerHTML=line(pts,"cash",mn,mx,"var(--muted)",1.5)+line(pts,"rev",mn,mx,"var(--spark2)")+line(pts,"nev",mn,mx,"var(--spark)",2.5);}
   $("recs").innerHTML=(s.recommendations||[]).map(r=>`<div class="rec ${r.level}"><b><span class="tag">${r.level}</span>${esc(r.title)}</b><span>${esc(r.detail)}</span></div>`).join("")||"<span class='sub'>No issues.</span>";
   const th={ok:"var(--ok)",warn:"var(--warn)",critical:"var(--crit)",unknown:"var(--muted)"};
+  const lvlc=(v,w,c)=>v==null?"":v>=c?"var(--crit)":v>=w?"var(--warn)":"var(--ok)";
+  $("ew").innerHTML=`<tr><th>Orbit</th><th>Stations</th><th>Debris</th><th>Trend /tick</th><th>Collision risk</th><th>Hits (100 t)</th><th>Repair stations (health · battery · temp)</th><th>Repairs (60 t)</th><th>Parts use /tick</th><th>Parts left · runway</th><th>Refused</th></tr>`+
+    (s.early_warning||[]).map(o=>{const rs=o.repairers||[];
+    const rtxt=rs.length?rs.map(r=>`${esc(r.label)} ${num((r.health||0)*100)}% · ${num(r.battery_kwh)} kWh${r.battery_ticks_left!=null?` (empty ~${num(r.battery_ticks_left)} t)`:""} · ${num(r.temp_k)} K`).join("<br>"):"<span class='neg'>none: no repairs possible</span>";
+    const run=o.parts_left_t!=null?`${num(o.parts_left_t,1)} t · ${o.runway_ticks!=null?num(o.runway_ticks)+" ticks":"–"}`:"<span class='sub'>no stock recorded</span>";
+    return `<tr><td>${esc(o.node)}</td><td>${o.stations}</td><td>${num(o.debris_t,1)} t</td>
+    <td class="${(o.debris_trend||0)>0.05?"neg":""}">${o.debris_trend!=null?(o.debris_trend>=0?"+":"")+num(o.debris_trend,2):"–"}</td>
+    <td style="color:${lvlc(o.risk_pct,50,90)}">${num(o.risk_pct)}%</td><td>${o.collisions||0}</td>
+    <td style="color:${rs.length>1?"inherit":"var(--crit)"}">${rtxt}</td><td>${o.repairs_60??"–"}</td><td>${num(o.parts_rate,2)} t</td><td>${run}</td>
+    <td class="${o.refusals?"neg":""}">${o.refusals||0}</td></tr>`}).join("")||"<tr><td class='sub'>No stations in orbit.</td></tr>";
   $("fleet").innerHTML=`<tr><th>Asset</th><th>Node</th><th>Health</th><th>Trend /tick</th><th>Wreck in</th><th>Bus temp</th><th>Power</th><th>Debris at node</th></tr>`+
     (s.assemblies||[]).map(a=>{const h=a.health??0,hc=h>.8?"var(--ok)":h>.5?"var(--warn)":"var(--crit)";
     return `<tr><td>${esc(a.label)}${a.vehicle?" <span class='sub'>vehicle</span>":""}${a.fault?" <span class='neg'>fault</span>":""}</td>

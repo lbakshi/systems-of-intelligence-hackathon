@@ -87,3 +87,12 @@ $41.8k -> $18.4k/tick, NEV ~$23.8M -> ~$21M (ledger/ken-scout.md). The advisor d
 leo_freeflyer", debris > 20 t, upkeep cost) but had no signal for parts running out. *Fix (todo):* track refused
 repairs in the stream ("requires"/"refused" receipts) and the per-orbit debris slope; raise critical when refusals
 appear or debris doubles while most stations share that orbit, and recommend moving/stopping before the cliff.
+
+**Tick 1834-1893: lost all 21 leo_freeflyer stations.** Not an attack: catalog `recent_impacts` are
+`orbital_collision` / `debris_strike` events with `affected_company_id: null` (environment, anyone at the node),
+and the docs list no hostile actions. Chain: Kessler collision at 1624 (+84.6 t) -> 100% risk, 2.5-3%/tick wear ->
+parts out at 1834 -> the only fabricator there (compute-6) ran its battery flat at 1852 and overheated (369 K) ->
+wrecked by 1873 -> no repairs allowed -> wrecks one by one; ken-scout scrapped the last 18 wrecks at 1893 (NEV +$40k
+that tick, so 1893 is the scrap, not the loss). *Advisor missed:* single-fabricator-per-orbit and fabricator
+battery/heat as fleet-wide single points of failure. *Fix (done, dashboard/early_warning.py):* orbit alarm, single/no fabricator,
+fabricator battery and heat, parts countdown from data/parts_stock.json, refused-repair receipts.

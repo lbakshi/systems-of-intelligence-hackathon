@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from dashboard.early_warning import assess as early_warning
+
 MATCH_TICKS = 10080
 WRECK_HEALTH = 0.05
 CLUSTER_PFLOP = 4.5            # compute_cluster nominal (PHYSICS_SPEC §5)
@@ -174,13 +176,16 @@ def analyze(state: dict, now: datetime | None = None, deadline: datetime | None 
         ttw = None
         if health is not None and h_slope is not None and h_slope < -1e-6:
             ttw = max(0.0, (health - WRECK_HEALTH) / -h_slope)
+        kwh = a.get("battery_kwh")
+        b_slope = slope(hist[-20:], lambda s, lab=label: ((s.get("assemblies") or {}).get(lab) or {}).get("battery"))
+        b_left = (kwh / -b_slope) if (kwh is not None and b_slope is not None and b_slope < -1e-6) else None
         band, band_txt = thermal_band(a.get("bus_temp_k"))
         node = nodes.get(a.get("node_id") or "", {})
         assemblies.append({
             "label": label, "id": a.get("assembly_id"), "node": a.get("node_id"),
             "health": health, "health_slope": h_slope, "ticks_to_wreck": ttw,
             "temp_k": a.get("bus_temp_k"), "thermal": band, "thermal_txt": band_txt,
-            "power_ratio": a.get("power_ratio"), "fault": a.get("has_fault"), "link": a.get("link_tier"),
+            "power_ratio": a.get("power_ratio"), "battery_kwh": kwh, "battery_ticks_left": b_left, "fault": a.get("has_fault"), "link": a.get("link_tier"),
             "in_transit": a.get("in_transit"), "fuel_t": a.get("fuel_t"),
             "vehicle": is_vehicle(label), "node_debris_t": node.get("debris_t"),
             "node_risk_pct": node.get("risk_pct"),
@@ -262,8 +267,14 @@ def analyze(state: dict, now: datetime | None = None, deadline: datetime | None 
 
     metrics["shocks"] = [sh for sh in (state.get("shocks") or []) if (sh.get("end_tick") or 0) >= tick]
     recs = recommend(metrics, assemblies, market, launch, nodes, pulse, cash, debt, dsn_rate)
+    # Early warning (lesson, tick 1893): orbit risk, repair cover, repair-station power/heat, parts countdown.
+    ew_table, ew_alerts = early_warning(assemblies, hist, nodes, state.get("impacts") or [],
+                                        state.get("events") or [], tick, state.get("parts_stock"))
+    order = {"critical": 0, "warn": 1, "action": 2, "info": 3}
+    recs = sorted(ew_alerts + recs, key=lambda r: order[r["level"]])
     return {"metrics": metrics, "assemblies": assemblies, "market": market,
-            "launch": launch, "lowest_debris": lowest_debris, "recommendations": recs}
+            "launch": launch, "lowest_debris": lowest_debris, "recommendations": recs,
+            "early_warning": ew_table}
 
 
 # ---------------------------------------------------------------- rules

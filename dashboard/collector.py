@@ -20,6 +20,7 @@ from ground.config import ROOT
 HISTORY_FILE = ROOT / "data" / "dashboard_history.jsonl"
 CHANGES_FILE = ROOT / "data" / "dashboard_changes.jsonl"     # what changed, tick by tick
 DECISIONS_FILE = ROOT / "data" / "advisor_decisions.jsonl"   # when each recommendation appeared/cleared
+PARTS_STOCK_FILE = ROOT / "data" / "parts_stock.json"        # hand-recorded parts stock per orbit (not in free data)
 MAX_HISTORY = 3000
 
 
@@ -174,6 +175,12 @@ class Collector:
             except Exception as e:  # noqa: BLE001
                 errors.append(f"catalog: {e}")
 
+        try:
+            if PARTS_STOCK_FILE.exists():
+                upd["parts_stock"] = json.loads(PARTS_STOCK_FILE.read_text())
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"parts_stock.json: {e}")
+
         with self.lock:
             self.state.update(upd)
             self.state["events"] = list(self._events)
@@ -191,8 +198,13 @@ class Collector:
                     "p_compute": ((self.state.get("macro") or {}).get("sectors") or {}).get("orbital_compute", {}).get("clearing_price_usd"),
                     "sat_compute": ((self.state.get("macro") or {}).get("sectors") or {}).get("orbital_compute", {}).get("saturation_ratio"),
                     "assemblies": {a.get("label") or a.get("assembly_id"):
-                                   {"health": a.get("health"), "temp": a.get("bus_temp_k"), "node": a.get("node_id")}
+                                   {"health": a.get("health"), "temp": a.get("bus_temp_k"), "node": a.get("node_id"),
+                                    "battery": a.get("battery_kwh")}
                                    for a in pulse.get("assemblies") or []},
+                    # Debris at the orbits we occupy, so the advisor can see whether it grows or decays.
+                    "debris": {nid: (self.state.get("nodes") or {}).get(nid, {}).get("debris_t")
+                               for nid in {a.get("node_id") for a in pulse.get("assemblies") or []}
+                               if nid in (self.state.get("nodes") or {})},
                 })
             self.state["history"] = list(self._history)
             self.state["changes"] = list(self._changes)
