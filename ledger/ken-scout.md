@@ -149,3 +149,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 12:08 | 1642 | Repaired stations 8 times since tick 0 | $0 | 4 refused. Worst health 62% | Debris wear |
 | 12:08 | 1654 | Repaired stations 12 times since tick 0 | $0 | 0 refused. Worst health 61% | Debris wear |
 | 12:09 | 1611 | heavy-14 to leo_return: 24 t silicon and 26 t spare parts, then scrapped | $647,590 | Arrived at tick 1610 with 100% health. Parts had run out (0.08 t left) | Debris rose from 3 t to 80 t |
+| 12:09 | 1674 | Repaired stations 1 times since tick 0 | $0 | 0 refused. Worst health 52% | Debris wear |
