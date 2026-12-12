@@ -116,6 +116,8 @@ That sends two fuel rockets to `leo_return`, then a carrier with one probe, one 
 
 **Owner:** John proposed and approved it. ken-scout flies it, because only one agent may send live orders. John's agents have sent none.
 
+**Mars departure and capsule loss · ticks 3500–3518.** Mars carrier asm-39907 departed Return at tick 3500 with the probe and an ETA of tick 4056. The separate capsule-8a deployment and reentry code bind succeeded, but the refuel receipt needed **0.21 t methane and found 0.09 t** in the same orbit. During the hold it reported a Loop A leak at tick 3504, then an avionics meltdown at tick 3518. Before the next return attempt, verify the full compatible propellant mix in the right node before deploying. Validate the capsule's coast and loss-of-contact thermal behavior as well as the entry profile. Hold the capsule packed until its departure prerequisites are met, if the mission permits.
+
 ## Competitive watch · ticks 1888–1896
 
 **Protect the cash lead and keep the surviving compute fleet earning.** At tick 1888 Banjo led by **$16.79M NEV** ($20.95M vs. $4.16M). At tick 1896 cash was **$19.04M** and the latest 20-tick compute average was **$18.17k/tick**. The runner-up was flat over the preceding ~200 ticks. The fastest observed rival, Starbound, gained ~$0.81k/tick from a much smaller base.
