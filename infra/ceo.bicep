@@ -18,6 +18,8 @@ param githubRepo string = 'lbakshi/systems-of-intelligence-hackathon'
 param spaceraceApiUrl string = 'https://space-race.durableintel.com'
 @description('Seconds between CEO cycles.')
 param cycleSeconds string = '600'
+@description('Branch the CEO checks out each cycle.')
+param branch string = 'main'
 
 var suffix = uniqueString(resourceGroup().id)
 
@@ -58,6 +60,7 @@ resource ceo 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'CEO_REPO', value: '/work/repo' }
             { name: 'CEO_DATA_DIR', value: '/data/ceo' }
             { name: 'CEO_CYCLE_SECONDS', value: cycleSeconds }
+            { name: 'CEO_BRANCH', value: branch }
           ]
           volumeMounts: [ { volumeName: 'data', mountPath: '/data' } ]
         }

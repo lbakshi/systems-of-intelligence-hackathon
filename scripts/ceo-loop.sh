@@ -5,6 +5,7 @@ set -uo pipefail
 export HOME=/data/ceo/home
 mkdir -p "$HOME" /data/ceo/logs /work/wt
 REPO=/work/repo
+BRANCH="${CEO_BRANCH:-main}"
 CYCLE="${CEO_CYCLE_SECONDS:-600}"
 MAX_TURNS="${CEO_MAX_TURNS:-120}"
 git config --global user.name "banjo-ceo"
@@ -20,7 +21,7 @@ chmod 600 "$CEO_MCP_CONFIG"
 MCP_FREE="mcp__spacerace__get_event_info,mcp__spacerace__get_catalog,mcp__spacerace__get_flight_computer_spec,mcp__spacerace__get_company_whoami,mcp__spacerace__poll_company_stream,mcp__spacerace__get_orderbook,mcp__spacerace__get_rfps,mcp__spacerace__get_p2p_market,mcp__spacerace__get_leaderboard,mcp__spacerace__get_submission"
 first=1
 while true; do
-  git -C "$REPO" fetch -q origin && git -C "$REPO" checkout -q main && git -C "$REPO" reset -q --hard origin/main
+  git -C "$REPO" fetch -q origin && git -C "$REPO" checkout -q -B "$BRANCH" "origin/$BRANCH" && git -C "$REPO" reset -q --hard "origin/$BRANCH"
   log="/data/ceo/logs/$(date -u +%Y%m%d-%H%M%S).jsonl"
   args=(-p "$(cat "$REPO/ceo/CYCLE.md")" --model claude-fable-5-2 --append-system-prompt-file "$REPO/ceo/MISSION.md"
         --allowedTools "Read,Glob,Grep,Write,Edit,Bash(uv run:*),Bash(curl:*),Bash(git pull:*),Bash(git -C:*),Bash(git log:*),Bash(git status:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(ls:*),Bash(cat:*),Bash(tail:*),Bash(jq:*),$MCP_FREE"
