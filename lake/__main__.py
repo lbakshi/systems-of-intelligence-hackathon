@@ -44,13 +44,19 @@ def main() -> None:
         from agents.banjoberg import Banjoberg
         agent = Banjoberg(pub, priv)
         threading.Thread(target=agent.run, name="banjoberg", daemon=True).start()
-    srv = serve(pub, priv, col, agent=agent)
+    ceo = None
+    if os.environ.get("CEO_AGENT") == "1":
+        from agents.ceo import CEO
+        ceo = CEO(pub, priv)
+        threading.Thread(target=ceo.run, name="ceo", daemon=True).start()
+    srv = serve(pub, priv, col, agent=agent, ceo=ceo)
 
     def shutdown(*_):
         col.stop.set()
         stopping.set()
-        if agent:
-            agent.stop.set()
+        for a in (agent, ceo):
+            if a:
+                a.stop.set()
         threading.Thread(target=srv.shutdown, daemon=True).start()
 
     signal.signal(signal.SIGINT, shutdown)

@@ -165,7 +165,7 @@ def _default(o):
     return str(o)
 
 
-def make_handler(pub: Store, priv: Store, collector=None, agent=None):
+def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
     admin_token = os.environ.get("LAKE_ADMIN_TOKEN", "")
 
     class H(BaseHTTPRequestHandler):
@@ -241,6 +241,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None):
                         "ok": True, "service": "Banjoberg Terminal",
                         "collector": collector.stats if collector else None,
                         "agent": agent.stats if agent else None,
+                        "ceo": ceo.stats if ceo else None,
                         "agent_trace": [dict(zip(("tick", "kind", "name", "input", "result"), r)) for r in priv.cursor().execute(
                             "SELECT tick, kind, name, CAST(input AS VARCHAR), left(result, 300) FROM agent_log "
                             "ORDER BY id DESC LIMIT 15").fetchall()] if agent else None,
@@ -382,8 +383,8 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None):
     return H
 
 
-def serve(pub: Store, priv: Store, collector=None, port: int | None = None, agent=None) -> ThreadingHTTPServer:
+def serve(pub: Store, priv: Store, collector=None, port: int | None = None, agent=None, ceo=None) -> ThreadingHTTPServer:
     srv = ThreadingHTTPServer(("0.0.0.0", settings.PORT if port is None else port),
-                              make_handler(pub, priv, collector, agent))
+                              make_handler(pub, priv, collector, agent, ceo))
     srv.daemon_threads = True
     return srv

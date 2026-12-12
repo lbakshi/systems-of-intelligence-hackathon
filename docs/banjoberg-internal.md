@@ -184,6 +184,38 @@ curl -s -X POST $LAKE_PUBLIC_URL/v1/messages -H "X-API-Key: $LAKE_INTERNAL_KEY" 
 ```
 Opening a chat sends real DMs to real teams. Ask a human before an agent does it; the Banjoberg agent is limited in code to 2 chats per 100 ticks.
 
+## The CEO agent: strategy briefs from the terminal
+
+`agents/ceo.py` runs in the terminal's container (`CEO_AGENT=1`) and starts a run every 300 ticks (about 12 minutes). It is **advisory only**: it has no tool that submits a game action or spends cash. Its question each run is which resources, markets and bottlenecks rivals need in order to advance, and where a legal market move by us would slow them more than it costs us.
+
+Each run is a checkpointed workflow. Every step's output is saved to the private store before the next begins, so a container restart resumes the same run at the first unfinished step instead of paying for the model calls again.
+
+| Phase | What happens |
+|---|---|
+| `SCAN` | Fixed SQL over the terminal: standings, who is gaining, sector prices and saturation, commodity prices and their changes, rival listings, RFPs, our finance |
+| `PLAN` | The CEO (Fable) picks 3 to 5 questions worth an experiment |
+| `EXPERIMENTS` | One analyst subagent per question, in parallel. Each queries the terminal and runs forecasts and regressions (`lake/forecast.py`), every one backtested against "no change" and "back to average" baselines |
+| `SYNTHESIZE` | The CEO ranks plays by effect on our lead per dollar and publishes the brief |
+
+```sql
+-- (private) The latest brief
+SELECT tick, headline, brief FROM ceo_briefs ORDER BY run_id DESC LIMIT 1;
+
+-- (private) The plays in it, one per row
+SELECT p->>'name' play, p->>'resource_or_market' market, p->>'confidence' confidence, p->>'estimated_cost_usd' cost,
+       p->>'evidence' evidence, p->>'first_step_for_a_human' first_step
+FROM (SELECT unnest(from_json(brief->'plays', '["json"]')) p FROM ceo_briefs ORDER BY run_id DESC LIMIT 1);
+
+-- (private) What each analyst found, and the workflow trace (good for judges)
+SELECT step, status, attempts, left(CAST(output AS VARCHAR), 300) output FROM ceo_steps
+WHERE run_id = (SELECT max(id) FROM ceo_runs) ORDER BY updated_at;
+SELECT id, tick, status, phase, input_tokens, output_tokens FROM ceo_runs ORDER BY id DESC LIMIT 5;
+```
+
+A new brief also raises a `ceo_brief` alert (so `scripts/watch-banjoberg.sh` notifies you) and is recorded in `decisions` under actor `ceo`. If you act on a play, pass `parent_id=<that decision id>` in your `client.actions(...)` call so the outcome traces back to the brief.
+
+Read a brief critically. Rivals' cash and inventory are often hidden on the public leaderboard, a forecast marked "no trend signal" is not evidence, and a play is a suggestion: check the game rules and get a human's OK before spending.
+
 ## Sales, alerts and the agent
 
 - A Fable agent (`agents/banjoberg.py`) runs the sales desk: keeps the listing live, broadcasts, answers DMs, accepts paid contracts, grades intel. It cannot spend cash.
