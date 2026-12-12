@@ -242,3 +242,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:31 | 5026 | Repaired stations 31 times since tick 0 | $0 | 28 refused. Worst health 58% | Debris wear |
 | 14:34 | 5086 | Repaired stations 341 times since tick 5026 | $0 | 1205 refused. Worst health 7% | Debris wear |
 | 14:36 | 5146 | Repaired stations 128 times since tick 5086 | $0 | 818 refused. Worst health 8% | Debris wear |
+| 14:37 | 5109 | LOSS: debris destroyed most of leo_return (3 t to 126 t between ticks 4840 and 5005) | $0 | Lost 83 of 120 beaming and all 66 solar stations. Saved 37 beaming and 7 compute. NEV $68.6M to $44.7M | Cause: too many craft in one orbit and too few parts and avionics. Made worse by ken-scout's own errors: rescue rockets blocked about 25 ticks by its 80 t debris limit, then four rockets left unfuelled because the pad storage was full |
