@@ -16,12 +16,15 @@ def fuel_needed(dv_kms, payload):
 
 def main(n, first, wins, tankers=4):
     ship = f"heavy-{n}"; kits = [(f"geo-kit-{k}", f"beam-{k}") for k in range(first, first + 6)]; pay = KIT * 6
-    check(3_800_000)
-    for k in "abcdef"[:tankers]: supply(f"{n}{k}", LOX, LH2)
+    resume = bool(os.environ.get("RESUME"))          # carrier already at leo_return with its kits: just refuel if needed and go
+    if not resume: check(3_800_000)
+    for k in "abcdef"[:0 if resume else tankers]: supply(f"{n}{k}", LOX, LH2)
     new = [k for k, _ in kits if not built(k)]
-    if new: ok(act(f"geo-{n}-kits", [{"kind": "build_assembly", "blueprint_id": "Beam-O1", "node_id": "earth_uchinoura", "packed": True, "label": k} for k in new], 30), len(new), "kits")
-    up(n, [k for k, _ in kits], {})
-    fill(f"geo-{n}", ship, LOX * tankers, min(LH2 * tankers, 28.0))      # the hydrogen tank holds 31.46 t in all
+    if new and not resume: ok(act(f"geo-{n}-kits", [{"kind": "build_assembly", "blueprint_id": "Beam-O1", "node_id": "earth_uchinoura", "packed": True, "label": k} for k in new], 30), len(new), "kits")
+    if not resume: up(n, [k for k, _ in kits], {})
+    if ((craft(ship) or {}).get("fuel_t") or 0) < 100: fill(f"geo-{n}{'-r' if resume else ''}", ship, LOX * tankers, min(LH2 * tankers, 28.0))      # the hydrogen tank holds 31.46 t in all
+    end = time.time() + 15
+    while time.time() < end and ((craft(ship) or {}).get("fuel_t") or 0) < 100: time.sleep(.3)      # the fuel reading lags the receipt by a tick or two
     for depart, tof in wins:
         need = fuel_needed(transfer_dv("leo_return", DST, depart, tof)["dv_total_kms"], pay); have = (craft(ship) or {}).get("fuel_t") or 0
         print("fuel", round(have, 1), "need", round(need, 1), "for", depart, flush=True)
