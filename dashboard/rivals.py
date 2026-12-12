@@ -62,7 +62,9 @@ class RivalTracker:
     def __init__(self, path: Path = RIVAL_FILE):
         self.path = path
         self.last: dict[str, dict] = {}                  # company_id -> last score row
-        self.series: dict[str, deque] = {}               # company_id -> (tick, nev, revenue)
+        self.series: dict[str, deque] = {}               # company_id -> (tick, nev, revenue, off-Earth assets)
+        self.me_id: str | None = None
+        self.listings: list[dict] = []                   # public P2P listings (all companies)
         self.changes: deque = deque(self._tail(200), maxlen=200)
         self.comms: list[dict] = []
         self.lock = threading.RLock()  # collector thread writes, HTTP thread reads
@@ -82,22 +84,37 @@ class RivalTracker:
         with self.lock:
             self._update(tick, rows, me_id)
 
+    def set_listings(self, listings: list[dict]) -> None:
+        with self.lock:
+            self.listings = list(listings)
+
+    def raw(self) -> dict:
+        """Copies for dashboard.leaders.compare (includes our own row)."""
+        with self.lock:
+            return {"me_id": self.me_id, "last": {k: dict(v) for k, v in self.last.items()},
+                    "series": {k: list(v) for k, v in self.series.items()}, "listings": list(self.listings)}
+
     def add_comms(self, msgs: list[dict]) -> None:
         with self.lock:
             self.comms = (self.comms + msgs)[-100:]
 
     def _update(self, tick: int, rows: list[dict], me_id: str | None) -> None:
+        self.me_id = me_id or self.me_id
         for r in rows:
             sc = r.get("score") or {}
             cid = sc.get("company_id")
-            if not cid or cid == me_id:
+            if not cid:
                 continue
             cur = {k: sc.get(k) for k in FIELDS} | {"name": sc.get("name"), "rank": r.get("rank")}
             ser = self.series.setdefault(cid, deque())
             if not ser or ser[-1][0] != tick:
-                ser.append((tick, cur["net_economic_value"] or 0.0, revenue(cur)))
+                ser.append((tick, cur["net_economic_value"] or 0.0, revenue(cur),
+                            cur.get("physical_off_earth_assets_value") or 0.0))
             while ser and ser[0][0] < tick - KEEP_TICKS:
                 ser.popleft()
+            if cid == me_id:            # kept for the leaders comparison, not reported as a rival move
+                self.last[cid] = cur
+                continue
             prev = self.last.get(cid)
             if prev:
                 moves = describe(prev, cur)
@@ -126,6 +143,8 @@ class RivalTracker:
     def _view(self, top: int) -> dict:
         movers = []
         for cid, ser in self.series.items():
+            if cid == self.me_id:
+                continue
             cur = self.last.get(cid) or {}
             d1, d5 = self._delta(ser, 24, 1), self._delta(ser, 120, 1)
             r5 = self._delta(ser, 120, 2)

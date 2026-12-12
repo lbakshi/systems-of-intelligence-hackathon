@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from dashboard.advisor import analyze
+from dashboard.leaders import compare as compare_leaders
 from dashboard.collector import Collector
 from dashboard.regime import RegimeTracker
 
@@ -49,6 +50,7 @@ def make_handler(col: Collector, regime: RegimeTracker):
             out.update({
                 "regime": regime.view(),
                 "rivals": col.rivals.view(),
+                "leaders": compare_leaders(col.rivals.raw(), out.get("market")),
                 "changes": (s.get("changes") or [])[-40:][::-1],
                 "decisions": (s.get("decisions") or [])[-30:][::-1],
                 "updated_at": s.get("updated_at"), "errors": s.get("errors"),

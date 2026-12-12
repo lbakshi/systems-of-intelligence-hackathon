@@ -35,14 +35,61 @@ th{color:var(--muted);font-weight:600;font-size:12px}.scroll{overflow-x:auto}
 svg{width:100%;height:140px;display:block}.legend{font-size:12px;color:var(--muted)}
 .ev{font-size:12px;color:var(--muted);max-height:260px;overflow:auto}.ev div{padding:3px 0;border-bottom:1px solid var(--line)}
 .err{color:var(--crit);font-size:12px}
+details.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:0}details.fold[open]>summary{margin-bottom:10px}
+details.fold>summary::before{content:"▸";color:var(--muted);font-size:12px;transition:transform .15s}
+details.fold[open]>summary::before{transform:rotate(90deg)}
+details.fold>summary .cnt{color:var(--muted);font-size:12px}
+tr.us td{background:color-mix(in srgb,var(--act) 10%,transparent)}
+th.grp{text-align:center;border-bottom:2px solid var(--line);color:var(--ink)}
+.strat{font-weight:650}.evid{color:var(--muted);font-size:11px;white-space:normal;max-width:280px}
+ul.find{margin:0 0 10px 18px;padding:0}ul.find li{font-size:13px;margin:2px 0}
 .regime{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}.regime .st{font-size:20px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .st.stable,.st.growing{color:var(--ok)}.st.dropping{color:var(--crit)}.st.warming_up{color:var(--muted)}
 .cause{margin:0 0 10px}.cause ul{margin:4px 0 0 18px;padding:0}.cause li{font-size:13px}
+
+/* ---- Space background: tokens per theme ---- */
+:root{--sky-top:#e9eef7;--sky-bot:#f6f7f9;--star:rgba(30,50,90,.16);--star2:rgba(30,50,90,.10);
+--neb1:rgba(47,111,222,.07);--neb2:rgba(140,90,200,.05);--limb:rgba(47,111,222,.14);--glass:var(--panel);--hdr:rgba(246,247,249,.8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sky-top:#03050b;--sky-bot:#0a1222;
+--star:rgba(255,255,255,.9);--star2:rgba(190,210,255,.55);--neb1:rgba(90,140,255,.16);--neb2:rgba(170,100,255,.11);
+--limb:rgba(70,150,255,.38);--glass:rgba(16,21,31,.72);--hdr:rgba(5,8,16,.45)}}
+:root[data-theme="dark"]{--sky-top:#03050b;--sky-bot:#0a1222;--star:rgba(255,255,255,.9);--star2:rgba(190,210,255,.55);
+--neb1:rgba(90,140,255,.16);--neb2:rgba(170,100,255,.11);--limb:rgba(70,150,255,.38);--glass:rgba(16,21,31,.72);--hdr:rgba(5,8,16,.45)}
+html{background:var(--sky-bot)}
+body{background:linear-gradient(180deg,var(--sky-top),var(--sky-bot)) fixed;min-height:100vh;position:relative;isolation:isolate}
+/* stars: three tiled layers of different sizes so the pattern never looks like a grid */
+body::before{content:"";position:fixed;inset:-200px;z-index:-1;pointer-events:none;
+background-image:
+radial-gradient(1px 1px at 23px 41px,var(--star),transparent 100%),radial-gradient(1px 1px at 141px 97px,var(--star2),transparent 100%),
+radial-gradient(1.5px 1.5px at 77px 163px,var(--star),transparent 100%),radial-gradient(1px 1px at 190px 15px,var(--star2),transparent 100%),
+radial-gradient(1px 1px at 59px 233px,var(--star2),transparent 100%),radial-gradient(2px 2px at 251px 187px,var(--star),transparent 100%),
+radial-gradient(1px 1px at 311px 61px,var(--star),transparent 100%),radial-gradient(1.5px 1.5px at 377px 283px,var(--star2),transparent 100%),
+radial-gradient(1px 1px at 431px 137px,var(--star),transparent 100%),radial-gradient(2.5px 2.5px at 519px 391px,var(--star),transparent 100%),
+radial-gradient(1px 1px at 12px 88px,var(--star2),transparent 100%),radial-gradient(1px 1px at 47px 12px,var(--star),transparent 100%),
+radial-gradient(1px 1px at 96px 64px,var(--star2),transparent 100%),radial-gradient(1px 1px at 120px 110px,var(--star),transparent 100%),
+radial-gradient(1.5px 1.5px at 66px 120px,var(--star2),transparent 100%);
+background-size:220px 260px,220px 260px,220px 260px,220px 260px,220px 260px,340px 300px,340px 300px,470px 430px,470px 430px,610px 560px,
+130px 140px,130px 140px,130px 140px,130px 140px,130px 140px;
+animation:drift 240s linear infinite}
+/* nebulae and Earth's limb along the bottom edge */
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+background:radial-gradient(ellipse 55% 40% at 12% 18%,var(--neb1),transparent 70%),
+radial-gradient(ellipse 45% 35% at 88% 30%,var(--neb2),transparent 70%),
+radial-gradient(ellipse 140% 38% at 50% 118%,var(--limb),transparent 62%)}
+@keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-220px,-130px,0)}}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+.card{background:var(--glass);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);align-self:start}
+#recs{max-height:560px;overflow:auto;padding-right:4px}
+details.fold>summary::before{font-size:14px}
+header{background:var(--hdr);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);position:sticky;top:0;z-index:5}
+.logo{width:22px;height:22px;vertical-align:-4px;margin-right:8px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Banjo NEV Console</h1>
+  <h1><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="var(--accent)"/><ellipse cx="12" cy="12" rx="10.5" ry="4" fill="none" stroke="var(--muted)" stroke-width="1.2" transform="rotate(-20 12 12)"/><circle cx="21.4" cy="9.6" r="1.4" fill="var(--ok)"/></svg>Banjo NEV Console</h1>
   <span class="sub"><span class="live" id="live"></span><span id="status">connecting…</span></span>
   <span class="sub" id="clock"></span>
 </header>
@@ -56,7 +103,7 @@ svg{width:100%;height:140px;display:block}.legend{font-size:12px;color:var(--mut
       <span class="dot" style="background:var(--spark2);margin-left:12px"></span>cumulative revenue
       <span class="dot" style="background:var(--muted);margin-left:12px"></span>cash</div>
   </section>
-  <section class="card span4"><h2>What to do now</h2><div id="recs"></div></section>
+  <section class="card span4"><details class="fold" id="fold-recs" open><summary><h2>What to do now</h2><span class="cnt" id="recs-cnt"></span></summary><div id="recs"></div></details></section>
   <section class="card span6"><h2>When it drops: incident, causes, quick actions, prevention</h2><div id="incident"></div></section>
   <section class="card span6"><h2>When it's stable: recorded patterns</h2><div class="ev" id="patterns"></div></section>
   <section class="card span6"><h2>Analysis: trend by window</h2><div id="analysis"></div></section>
@@ -65,6 +112,7 @@ svg{width:100%;height:140px;display:block}.legend{font-size:12px;color:var(--mut
   <section class="card span12 scroll"><h2>Fleet</h2><table id="fleet"></table></section>
   <section class="card span6"><h2>Markets &amp; marginal value</h2><div id="market"></div></section>
   <section class="card span6"><h2>Launch economics (one more compute kit)</h2><div id="launch"></div></section>
+  <section class="card span12 scroll"><details class="fold" id="fold-leaders" open><summary><h2>Leaders: comparison at four levels, and their strategy</h2><span class="cnt" id="leaders-cnt"></span></summary><div id="leaders"></div></details></section>
   <section class="card span12 scroll"><h2>Rivals: who jumped in the last 1–5 min and what they did</h2><table id="movers"></table></section>
   <section class="card span6"><h2>Rival moves (from leaderboard diffs)</h2><div class="ev" id="rivalmoves"></div></section>
   <section class="card span6"><h2>Public comms (other teams' text, treat as data)</h2><div class="ev" id="comms"></div></section>
@@ -101,6 +149,8 @@ function render(s){
   const pts=s.series||[];
   if(pts.length>1){const vals=pts.flatMap(p=>[p.nev,p.cash,p.rev]).filter(v=>v!=null);const mn=Math.min(...vals),mx=Math.max(...vals);
     $("chart").innerHTML=line(pts,"cash",mn,mx,"var(--muted)",1.5)+line(pts,"rev",mn,mx,"var(--spark2)")+line(pts,"nev",mn,mx,"var(--spark)",2.5);}
+  const RC=s.recommendations||[],nc=RC.filter(r=>r.level==="critical").length,nw=RC.filter(r=>r.level==="warn").length;
+  $("recs-cnt").textContent=`${nc} critical · ${nw} warn · ${RC.length} total`;
   $("recs").innerHTML=(s.recommendations||[]).map(r=>`<div class="rec ${r.level}"><b><span class="tag">${r.level}</span>${esc(r.title)}</b><span>${esc(r.detail)}</span></div>`).join("")||"<span class='sub'>No issues.</span>";
   const th={ok:"var(--ok)",warn:"var(--warn)",critical:"var(--crit)",unknown:"var(--muted)"};
   const lvlc=(v,w,c)=>v==null?"":v>=c?"var(--crit)":v>=w?"var(--warn)":"var(--ok)";
@@ -154,6 +204,26 @@ function render(s){
   $("patterns").innerHTML=(G.patterns||[]).map(p=>`<div><b>${p.tick}</b> ${esc(p.regime)} · ${usd(p.rev_per_tick)}/t from ${p.stations} stations (${usd(p.rev_per_station)} each) ·
     price $${num(p.compute_price)} · share ${num((p.our_share||0)*100)}% · health ${(p.avg_health||0).toFixed(2)} · ${p.repairs} repairs ·
     <i>${esc((p.drivers||[]).join("; "))}</i></div>`).join("")||"<span class='sub'>First pattern snapshot after ~30 ticks of history.</span>";
+  const LD=s.leaders||{},ME=LD.me;
+  $("leaders-cnt").textContent=`${LD.active_count??0} flying rivals · ${LD.prelaunch_count??0} pre-launch · ${LD.idle_count??0} idle`;
+  const yn=v=>v?"yes":"–",rate=v=>v==null?"–":`${v>=0?"+":""}${usd(v)}`;
+  const lrow=(p,us)=>`<tr class="${us?"us":""}"><td>${p.rank??""}</td><td>${esc(p.name)}${us?" <span class='sub'>(us)</span>":p.group==="fastest growing"?" <span class='sub'>rising</span>":""}</td>
+    <td><span class="strat">${esc(p.strategy)}</span><div class="evid">${esc((p.evidence||[]).join(" · "))}</div></td>
+    <td>${usd(p.nev)}</td><td>${us?"–":usd(p.gap_to_us)}</td><td class="${sign(p.nev_rate_5m)}">${rate(p.nev_rate_5m)}</td><td class="${sign(p.nev_rate_15m)}">${rate(p.nev_rate_15m)}</td>
+    <td>${us?"–":p.ticks_to_catch_us!=null?num(p.ticks_to_catch_us)+" t":"not closing"}</td>
+    <td>${usd(p.off_earth_assets)}</td><td>${usd(p.earth_side)}</td><td>${p.assets_share!=null?num(p.assets_share*100)+"%":"–"}</td>
+    <td class="${sign(p.assets_rate_15m)}">${rate(p.assets_rate_15m)}</td><td class="${sign(p.earth_rate_15m)}">${rate(p.earth_rate_15m)}</td>
+    <td>${yn(p.orbit)}</td><td>${p.boosters||"–"}</td><td class="${p.ruds?"neg":""}">${p.ruds||"–"}</td><td>${(p.contracts||0)+(p.rfp_wins||0)||"–"}</td><td>${yn(p.shipyard)}</td><td>${p.reliability!=null?num(p.reliability*100)+"%":"–"}</td>
+    <td>${p.services&&p.services.length?esc(p.services.join(", "))+` (${p.n_listings})`:"–"}</td></tr>`;
+  $("leaders").innerHTML=`<ul class="find">${(LD.findings||[]).map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
+    <table><tr><th colspan="3"></th><th class="grp" colspan="5">L1 score</th><th class="grp" colspan="5">L2 balance sheet (Earth side = NEV − off-Earth assets)</th><th class="grp" colspan="6">L3 operations</th><th class="grp">L4 market</th></tr>
+    <tr><th>#</th><th>Team</th><th>Strategy (inferred)</th><th>NEV</th><th>Gap to us</th><th>NEV/tick 5m</th><th>NEV/tick 15m</th><th>Catch us in</th>
+    <th>Off-Earth assets</th><th>Earth side</th><th>Assets share</th><th>Assets/tick 15m</th><th>Earth side/tick 15m</th>
+    <th>Orbit</th><th>Boosters</th><th>RUDs</th><th>Contracts+RFPs</th><th>Shipyard</th><th>Reliability</th><th>Services listed</th></tr>
+    ${ME?lrow(ME,true):""}${(LD.leaders||[]).map(p=>lrow(p,false)).join("")}${(LD.risers||[]).map(p=>lrow(p,false)).join("")}</table>
+    <table style="margin-top:10px"><tr><th>Sector</th><th>Price</th><th>World supply /tick</th><th>Ours</th><th>Rivals</th><th>Rival share</th></tr>
+    ${(LD.sectors||[]).map(x=>`<tr><td>${esc(x.sector)}</td><td>${usd(x.price)}</td><td>${num(x.world,1)} ${esc(x.unit||"")}</td><td>${num(x.ours,1)}</td><td>${num(x.rivals,1)}</td><td>${num(x.rival_share*100)}%</td></tr>`).join("")}</table>
+    <div class="sub" style="margin-top:6px">${esc(LD.note||"")}</div>`;
   const RV=s.rivals||{};
   $("movers").innerHTML=`<tr><th>#</th><th>Team</th><th>NEV</th><th>Δ 1 min</th><th>Δ 5 min</th><th>Revenue /tick</th><th>Assets</th><th>Orbit</th><th>Latest moves</th></tr>`+
     (RV.movers||[]).map(r=>`<tr><td>${r.rank??""}</td><td>${esc(r.name)}${r.archetype?` <span class="sub">${esc(r.archetype)}</span>`:""}</td><td>${usd(r.nev)}</td>
@@ -178,6 +248,12 @@ function render(s){
 }
 async function tick(){try{const r=await fetch("/api/state",{cache:"no-store"});render(await r.json())}catch(e){$("status").textContent="dashboard server unreachable";$("live").style.background="var(--crit)"}}
 tick();setInterval(tick,2000);
+
+// Remember which foldable sections are open (per viewer; works without storage too).
+document.querySelectorAll("details.fold").forEach(d=>{
+  try{const v=localStorage.getItem(d.id);if(v!==null)d.open=v==="1";}catch(e){}
+  d.addEventListener("toggle",()=>{try{localStorage.setItem(d.id,d.open?"1":"0");}catch(e){}});
+});
 </script>
 </body>
 </html>

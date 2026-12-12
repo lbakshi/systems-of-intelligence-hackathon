@@ -36,7 +36,7 @@ class Collector:
         self._events: deque = deque(maxlen=80)
         self._cursor = 0
         self._epoch = None
-        self._last = {"macro": 0.0, "catalog": 0.0, "comms": 0.0}
+        self._last = {"macro": 0.0, "catalog": 0.0, "comms": 0.0, "listings": 0.0}
         self.rivals = RivalTracker()
         self._comms_seen: set = set()
         self.changes_file, self.decisions_file = changes_file, decisions_file
@@ -164,6 +164,13 @@ class Collector:
                 self._last["comms"] = now
             except Exception as e:  # noqa: BLE001
                 errors.append(f"comms: {e}")
+        if now - self._last["listings"] > 60:      # public P2P listings: what rivals sell
+            try:
+                lst = self.client.get("/v1/p2p/listings") or {}
+                self.rivals.set_listings(lst.get("listings", lst) if isinstance(lst, dict) else lst)
+                self._last["listings"] = now
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"listings: {e}")
         if now - self._last["catalog"] > 30:
             try:
                 c = self.client.catalog()

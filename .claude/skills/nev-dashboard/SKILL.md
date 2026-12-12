@@ -51,6 +51,15 @@ Free data has no parts inventory. After each supply flight, whoever knows the st
 `data/parts_stock.json` (gitignored), e.g. `{"leo_return": {"tick": 1990, "parts_t": 40.0, "avionics_t": 5.0}}`.
 Repair stations: `compute-6`, any `compute-<n>f`, or a label with `fab` (override with `DASHBOARD_REPAIRERS`).
 
+### Leaders (`dashboard/leaders.py`): us vs the teams that matter
+
+`leaders` in `/api/state`: our row, the top flying rivals by NEV, and the three fastest growing, measured at
+L1 score (NEV, gap, NEV/tick 5m and 15m, ticks to catch us), L2 balance sheet (off-Earth assets vs Earth side =
+NEV − off-Earth assets), L3 operations (orbit, boosters, RUDs, contracts, shipyard, reliability) and L4 market
+(public listings; sector supply that isn't ours). Strategy labels (Earning, Building, Earning + building,
+Burned cash, Holding, Pre-launch, Idle) are **inferred**: rivals' cash, revenue and asset counts are redacted.
+Idle (exactly $4,159,271) and pre-launch teams are counted, not compared.
+
 When reporting, read `regime` from `/api/state`: `state`, `reason`, open `incident.diagnosis`, last `patterns`.
 After an incident closes, check whether its diagnosis was right and add a lesson.
 
