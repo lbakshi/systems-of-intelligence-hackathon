@@ -228,3 +228,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:21 | 4768 | STARTING heavy-81: silicon and avionics to leo_return, then solar stations | $0 | In progress | Repair stock is low; also adds off-Earth assets |
 | 14:21 | 4753 | First geo_ring beaming batch: heavy-73, beam-116 to beam-121, four fuel rockets | $3,746,333 | All six running at 291 K. Beaming $26,950 to $29,500 per tick, as estimated. First burn skipped by a bug (stale fuel reading), fixed in ops/tools/geo.py | Ioannis's R&D agent proposed GEO; cleaner orbit, about 3x the power per station |
 | 14:21 | 4758 | SERVER ROLLBACK from tick 4758 to 4736 | $0 | GEO batch survived. Supply rocket heavy-80 and solar-57, solar-58 were undone; the runner will fly supplies again | Check state after any rollback before resending |
+| 14:21 | 4780 | Repaired stations 250 times since tick 4720 | $0 | 1 refused. Worst health 91% | Debris wear |
