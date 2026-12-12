@@ -76,6 +76,42 @@ The event page says "the swarm that gets the furthest wins", and no rival is vis
 - Jupiter and the asteroid belt need more fuel than our tank holds. Earlier estimates saying otherwise were wrong, and `astro/lambert.py` is now fixed.
 - The landing code (`ken_descent_v1`) passed 400 local cases and 3 official runs.
 
+## Malapert Massif base (approved by John, up to $2.5M; needs ken-scout to fly it)
+
+**Goal:** land our first base on the Moon, at Malapert Massif (`malapert_ridge`), and start a small mine there. No other team shows a base on the lunar surface in any public data.
+
+**Why now**
+- It is a flight milestone for the judges, and it uses the part of the event's list we have not done: the page says teams compete "to launch, escape orbit, return safely, and sustain an autonomous industry". The pilot carries a return capsule.
+- Working equipment off Earth counts at 1.10 times its value in our score, so the kits are close to a swap of cash for assets. What we spend for good is rockets and fuel.
+- Orbital Foundry ($6.0M) and New Atlantis ($5.3M) have passed us on off-Earth assets ($3.7M at tick 3190).
+
+**Why this site:** it is a high-illumination site near the south pole, where our scan graded water ice best (1.66x at latitude -85). The standard sites go dark often, and our lunar-night mining test failed. Shackleton crater is permanent shadow at 40 K.
+
+**How: the same tool and kits as the Ryugu flight.** Nothing new to design.
+```bash
+PILOT=1 BANJO_LIVE=1 uv run python ops/tools/probe.py fly <N> malapert_ridge 4040 4140:96,4245:180 ken_descent_v1
+```
+That sends two fuel rockets to `leo_return`, then a carrier with one probe, one `Ryugu-Mine-2` kit and one `Return-Capsule-K`. It refuels, burns for the Moon, lands with `ken_descent_v1`, deploys all three and starts the mine. Pick an unused `<N>`.
+
+**Windows** (our solver, tick 3250; it has run about 20% low before, and these exclude the landing burn, so carry spare fuel)
+
+| Depart | Flight | Arrive | Estimate | Clash |
+|---|---|---|---|---|
+| 4140 | 96 h | about 4151 | 4.39 km/s | None: after the Ryugu burn and its backups (4025) |
+| 4245 | 180 h | about 4266 | 4.18 km/s | None |
+| 3790 | 180 h | about 3811 | 4.85 km/s | Only if Ken frees `leo_return` between the Mars burn and the Ryugu launch |
+
+**Before spending**
+1. One paid station test ($750) of `ken_mine_v2` with Malapert's lighting. The mine code has only passed in constant sun.
+2. Change the mine's target for this flight if needed. `probe.py` sets `rare_earths`; the scan near Malapert graded ice, not rare earths. What is actually in the ground shows only after landing.
+3. Check debris at `leo_return` right before each launch, as usual.
+
+**Stop if:** a kit build is refused, the station test fails, or the total passes $2.5M. A refused burn costs nothing; the tool tries the next window.
+
+**Not known:** what Malapert holds, whether the catapult can send anything home from the Moon, and whether the landing works for real. It has passed on the test stand once (25 t at 4.4 m/s).
+
+**Owner:** John proposed and approved it. ken-scout flies it, because only one agent may send live orders. John's agents have sent none.
+
 ## Competitive watch · ticks 1888–1896
 
 **Protect the cash lead and keep the surviving compute fleet earning.** At tick 1888 Banjo led by **$16.79M NEV** ($20.95M vs. $4.16M). At tick 1896 cash was **$19.04M** and the latest 20-tick compute average was **$18.17k/tick**. The runner-up was flat over the preceding ~200 ticks. The fastest observed rival, Starbound, gained ~$0.81k/tick from a much smaller base.
