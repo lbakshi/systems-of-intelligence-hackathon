@@ -6,7 +6,8 @@
 
 It plans the long view (what to build next, what a second business would take)
 and writes proposals. It cannot act: this file has no order-sending code, only
-GET requests to free endpoints.
+GET requests to free endpoints, plus read-only SQL sent to our own data lake
+(Banjoberg) when BANJOBERG_API_KEY is set.
 
 Cost control lives in code, as in agents/banjoberg.py:
 - Plain code decides when to wake: GAME_PLAN.md, HANDOFF.md or missions/ changed, a ledger
@@ -43,6 +44,9 @@ E = os.environ.get
 AGENT = E("RND_LEDGER_AGENT", "ioannis-rnd")
 API = E("SPACERACE_API_URL", "https://space-race.durableintel.com").rstrip("/")
 COMPANY = E("SPACERACE_COMPANY_ID", "co-36927")
+LAKE = E("LAKE_PUBLIC_URL", "")
+if not LAKE.startswith("https://") or "<" in LAKE:      # unset, local or an unfilled .env placeholder
+    LAKE = "https://banjo-lake.redpebble-74d184a2.westus3.azurecontainerapps.io"
 POLL_S = float(E("RND_POLL_S", "60"))
 IDLE_WAKE_TICKS = int(E("RND_IDLE_WAKE_TICKS", "500"))      # about 21 minutes
 MIN_GAP_TICKS = int(E("RND_MIN_GAP_TICKS", "120"))          # never wake more often than this
@@ -122,6 +126,12 @@ TOOLS = [
          "depart_ticks": {"type": "string", "description": "from:to:step, e.g. 1300:1900:20"},
          "tof_hours": {"type": "string", "description": "from:to:step, e.g. 24:480:24"}},
          "required": ["src", "dst", "depart_ticks", "tof_hours"]}},
+    {"name": "lake_query", "description": "Run one read-only DuckDB SELECT on Banjoberg, our own store of the whole "
+     "match history (the server itself forgets after 16 ticks). Use it for trends: any company's NEV, cash or fleet "
+     "over time, export prices and supply over time, past spot prices, broadcasts, listings and RFPs. The tables and "
+     "columns are listed in your observation under lake_tables. Returns up to 60 rows, cut at 6,000 characters, so "
+     "aggregate or sample by tick instead of selecting every row.",
+     "input_schema": {"type": "object", "properties": {"sql": {"type": "string"}}, "required": ["sql"]}},
     {"name": "read_ledger", "description": "Search every agent's ledger rows with a case-insensitive regular "
      "expression. Returns the newest matches, up to 25.",
      "input_schema": {"type": "object", "properties": {"pattern": {"type": "string"}}, "required": ["pattern"]}},
@@ -298,6 +308,19 @@ class Office:
                 return "error: grid too large; use at most 4,000 points"
             best = lambert.porkchop(str(a["src"]), str(a["dst"]), ticks, tofs)
             return json.dumps(best) if best else "no solution on that grid"
+        if name == "lake_query":
+            sql = str(a.get("sql", "")).strip()[:8000]
+            if not E("BANJOBERG_API_KEY"):
+                return "error: the data lake key is not set for this run"
+            if not re.match(r"(?is)^(select|with)\b", sql) or ";" in sql.rstrip(";"):
+                return "error: one SELECT statement only"
+            r = self.http.post(f"{LAKE}/v1/query", headers={"X-API-Key": E("BANJOBERG_API_KEY")},
+                               json={"sql": sql}, timeout=30.0)
+            d = r.json()
+            if r.status_code >= 400:
+                return f"error: {json.dumps(d)[:400]}"
+            return json.dumps({"columns": d.get("columns"), "rows": d.get("rows", [])[:60], "row_count": d.get("row_count"),
+                               "as_of_tick": d.get("as_of_tick")}, default=str)[:6000]
         if name == "read_ledger":
             pat = re.compile(str(a.get("pattern", ""))[:200], re.I)
             rows = [f"{f.stem} {l[:500]}" for f in sorted((self.root / "ledger").glob("*.md"))
@@ -317,8 +340,18 @@ class Office:
         return f"error: unknown tool {name}"
 
     # -- one wake ----------------------------------------------------------
+    def lake_tables(self) -> dict | None:
+        if not E("BANJOBERG_API_KEY"):
+            return None
+        try:
+            ds = self.http.get(f"{LAKE}/v1/datasets", timeout=20.0).json().get("datasets", {})
+        except (httpx.HTTPError, ValueError):
+            return None
+        return {k: {"columns": list(v.get("columns", {})), "rows": v.get("rows"), "ticks": [v.get("first_tick"), v.get("last_tick")]}
+                for k, v in ds.items()}
+
     def observe(self, tick: int, rows: list[str]) -> dict:
-        return {"tick": tick, "ticks_left": 10080 - tick, "company": self.our_row(),
+        return {"tick": tick, "lake_tables": self.lake_tables(), "ticks_left": 10080 - tick, "company": self.our_row(),
                 "export_markets": self.feed(FEEDS["macro"]).get("sectors"),
                 "new_ledger_rows_from_other_agents": rows[-40:],
                 "your_earlier_memos": self.state.get("memos", [])[-8:],

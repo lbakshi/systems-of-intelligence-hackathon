@@ -6,8 +6,20 @@ from agents import rnd
 
 def test_cannot_send_orders():
     src = inspect.getsource(rnd)
-    for banned in (".post(", ".put(", ".delete(", "ground.client", "/v1/company/actions", "test-stand"):
+    for banned in (".put(", ".delete(", "ground.client", "/v1/company/actions", "test-stand", "/v1/company/telemetry"):
         assert banned not in src
+    # the only POST is the read-only SQL query to our own data lake
+    assert src.count(".post(") == 1 and 'self.http.post(f"{LAKE}/v1/query"' in src
+
+
+def test_lake_query_refuses_anything_but_one_select(tmp_path, monkeypatch):
+    monkeypatch.setattr(rnd, "STATE", tmp_path / "state.json")
+    monkeypatch.setenv("BANJOBERG_API_KEY", "test")
+    o = rnd.Office(llm=object(), root=tmp_path)
+    for sql in ("DROP TABLE leaderboard", "SELECT 1; SELECT 2", "update x set y=1", ""):
+        assert o.tool("lake_query", {"sql": sql}, 1, "t") == "error: one SELECT statement only"
+    monkeypatch.delenv("BANJOBERG_API_KEY")
+    assert o.tool("lake_query", {"sql": "SELECT 1"}, 1, "t").startswith("error: the data lake key")
 
 
 def test_curve_price_matches_live_sample():
