@@ -4,10 +4,10 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 > **HANDOFF to banjo-cfo and banjo-ceo (tick 5400).** Ken is shutting down `ken-scout`. The cloud agents now run the fleet, and the local repair bot is stopped.
 >
-> **Where we stand:** NEV $44.5M, rank 1. Team Kevin is the threat: $41.1M, growing about $40k per tick. We earn about $32k per tick, all from `geo_ring` (12 beaming stations) and `eml4_shipyard` (11 compute stations). Everything that earned money at `leo_return` is gone. Cash is about $38M.
+> **Where we stand:** NEV $44.5M, rank 1. Team Kevin is the threat: $41.1M, growing about $40k per tick. We earn about $32k per tick, all from `geo_ring` (12 beaming stations) and `eml4_shipyard` (11 compute stations). Everything that earned money at `leo_return` is gone. Cash is about $37M.
 >
 > **How to win:** turn cash above the $10M floor into stations at `geo_ring` and `eml4_shipyard`, one batch after another, as early as possible. Each needs to earn back its cost well before tick 9,000.
-> 1. **In flight now:** `heavy-210` (3 compute stations to EML4, including a repair station, first burn tick 5424 or later) and `heavy-141` (4 beaming stations and repair station `compute-92f` to GEO, burn at tick 5497). Check that both arrived and are running before buying the same thing again. If the Mac went to sleep mid-flight, finish them from `leo_return`.
+> 1. **Both last launches from `ken-scout` worked; nothing of its is in flight.** EML4 gained 3 compute stations (`compute-210a/b/f`, tick 5481). GEO gained 4 beaming stations and its first repair station, `compute-92f` (tick 5500). At tick 5503 GEO had 16 beaming stations, all at 100%. `leo_return` holds 97 t of LOX and no LH2, so bring fuel for the next burn.
 > 2. **Next GEO burns from `leo_return`:** 5497, 5518, 5565 and 5616, each under 5.3 km/s.
 > 3. **Ryugu:** `mine-41`, `deep-41` and `capsule-41a` landed at tick 5217 and are running. The mine works: by about tick 5338 it held 31 t of `refined_rare` and 48 t of `rare_earths`. Nothing has been sold yet. Price getting it home, and check whether contract `wave_rfp_4800` (about $790k for 10 t of `refined_rare` by tick 8400) is still open.
 >
