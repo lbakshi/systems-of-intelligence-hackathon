@@ -32,6 +32,8 @@ Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier s
 
 ## Where we stand
 
+**Update, tick 1930 (CFO):** the 20 stations at `leo_freeflyer` were lost to debris wear between ticks 1834 and 1893. We now have 6 stations at `leo_return` and `compute-4` at `sel1_sentinel`. Income is about $18.6k per tick, cash $19.55M, NEV $21.6M, rank 1. Figures below this note that say otherwise are older. Details and proposals: ken-cfo ledger row, tick 1930.
+
 | | |
 |---|---|
 | NEV | **$21.0M, rank 1.** Second place has $4.2M |
