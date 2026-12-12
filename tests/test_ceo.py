@@ -92,3 +92,19 @@ def test_forecast_does_not_call_noise_a_trend():
         flagged += not out["verdict"].startswith("no trend")
     assert flagged <= 3
     assert "error" in forecast.forecast([(1, 2.0)], 16)
+
+
+def test_ceo_can_reprice_within_bounds_only(agent):
+    from lake import settings
+    ceo, _, priv = agent
+    before = dict(settings.load_prices(priv))
+    try:
+        changed = ceo.reprice(700, {"terminal_query_usd": 90, "messenger_usd": 5, "launch_rocket": 1}, "one buyer at $150, rival at $49")
+        assert changed["terminal_query_usd"] == [before["terminal_query_usd"], 90.0]
+        assert changed["messenger_usd"][1] == settings.PRICE_BOUNDS["messenger_usd"][0]      # clamped to the floor
+        assert settings.PRICE_PER_QUERY_USD == 90.0 and set(changed) == {"terminal_query_usd", "messenger_usd"}
+        assert priv.one("SELECT count(*) FROM decisions WHERE actor='ceo' AND decision LIKE 'reprice:%'") == 1
+        assert priv.one("SELECT count(*) FROM alerts WHERE kind='reprice'") == 1
+        assert ceo.reprice(701, {"terminal_query_usd": 90}, "same") == {}                    # no change, no noise
+    finally:
+        settings.PRICE_PER_QUERY_USD, settings.MESSENGER_PRICE_USD = before["terminal_query_usd"], before["messenger_usd"]

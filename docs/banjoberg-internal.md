@@ -186,7 +186,7 @@ Opening a chat sends real DMs to real teams. Ask a human before an agent does it
 
 ## The CEO agent: strategy briefs from the terminal
 
-`agents/ceo.py` runs in the terminal's container (`CEO_AGENT=1`) and starts a run every 300 ticks (about 12 minutes). It is **advisory only**: it has no tool that submits a game action or spends cash. Its question each run is which resources, markets and bottlenecks rivals need in order to advance, and where a legal market move by us would slow them more than it costs us.
+`agents/ceo.py` runs in the terminal's container (`CEO_AGENT=1`) and starts a run every 300 ticks (about 12 minutes). It is **advisory, with one exception**: it may reprice our own two products (Terminal $10 to $2,000 per query, Messenger $1,000 to $500,000) and the listings follow. It has no tool that submits a game action or spends cash. Every price change raises a `reprice` alert and a `decisions` row with its reason; to set a price by hand, `POST /v1/prices` with the internal key and `{"terminal_query_usd": 150, "why": "..."}`. Its question each run is which resources, markets and bottlenecks rivals need in order to advance, and where a legal market move by us would slow them more than it costs us.
 
 Each run is a checkpointed workflow. Every step's output is saved to the private store before the next begins, so a container restart resumes the same run at the first unfinished step instead of paying for the model calls again.
 
@@ -196,6 +196,8 @@ Each run is a checkpointed workflow. Every step's output is saved to the private
 | `PLAN` | The CEO (Fable) picks 3 to 5 questions worth an experiment |
 | `EXPERIMENTS` | One analyst subagent per question, in parallel. Each queries the terminal and runs forecasts and regressions (`lake/forecast.py`), every one backtested against "no change" and "back to average" baselines |
 | `SYNTHESIZE` | The CEO ranks plays by effect on our lead per dollar and publishes the brief |
+
+To run it once from a laptop against the live terminal: `uv run python -m agents.ceo --remote`. Never use `--once` for decisions; it reads the local database files, which are a stale copy.
 
 ```sql
 -- (private) The latest brief
