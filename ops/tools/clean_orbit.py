@@ -30,7 +30,7 @@ def up(n, kits, cargo):
           for c, q in (("lox", 500.0), ("lox", 195.6), ("lch4", 143.0), ("lh2", 31.5))]
     ok(act(f"co-{n}-rocket", b, 30), len(b), "rocket")
     ok(act(f"co-{n}-prep", [{"kind": "refuel_assembly", "assembly_id": ship, "lox_tonnes": 695.53, "lch4_tonnes": 143.0, "lh2_tonnes": 31.45},
-        {"kind": "bind_flight_software", "assembly_id": ship, "phase": "ascent", "program_id": "ken_ascent_heavy_v1"}], 30), 2, "prep")
+        {"kind": "bind_flight_software", "assembly_id": ship, "phase": "ascent", "program_id": "ken_ascent_heavy_v2"}], 30), 2, "prep")
     end = time.time() + 300
     while pulse()[1]["home_weather"]["clearance"] != "clear":
         if time.time() > end: raise SystemExit("weather hold, rocket is fuelled on the pad")

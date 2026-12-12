@@ -23,7 +23,7 @@ def main(n):
     ok(act(f"ken-x{n}-build", acts), len(acts), "build")
     ok(act(f"ken-x{n}-prep", [
         {"kind": "refuel_assembly", "assembly_id": ship, "lox_tonnes": 695.53, "lch4_tonnes": 143.0, "lh2_tonnes": 31.45},
-        {"kind": "bind_flight_software", "assembly_id": ship, "phase": "ascent", "program_id": "ken_ascent_heavy_v1"}]), 2, "prep")
+        {"kind": "bind_flight_software", "assembly_id": ship, "phase": "ascent", "program_id": "ken_ascent_heavy_v2"}]), 2, "prep")
     haul.main(f"x{n}", ship, [f"{k}={l}={b}:stock" for k, l, b in kits], node=node, az=AZ[node])
 
 if __name__ == "__main__": main(int(sys.argv[1]))

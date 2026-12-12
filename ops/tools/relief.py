@@ -20,7 +20,7 @@ def main(specs):
     p = []
     for ship, _, _ in jobs:
         p += [{"kind": "refuel_assembly", "assembly_id": ship, "lox_tonnes": 695.53, "lch4_tonnes": 143.0, "lh2_tonnes": 31.45},
-              {"kind": "bind_flight_software", "assembly_id": ship, "phase": "ascent", "program_id": "ken_ascent_heavy_v1"}]
+              {"kind": "bind_flight_software", "assembly_id": ship, "phase": "ascent", "program_id": "ken_ascent_heavy_v2"}]
     ok(act(f"{key}-prep", p, 30), len(p), "prep")
     ok(act(f"{key}-launch-{pulse()[0]}", [{"kind": "launch_transit", "assembly_id": ship, "destination_node": node,
         "launch_azimuth_deg": AZ[node], "kits": [], "cargo": {"avionics": q}} for ship, node, q in jobs], 30), len(jobs), "launch")
