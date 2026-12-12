@@ -2,7 +2,7 @@
 // Scope: resource group hack-rg. Deploy with infra/deploy-lake.sh (two passes: registry, then app).
 //
 // - Image pulls use a user-assigned managed identity (AcrPull); the registry admin user is off.
-// - DuckDB files live on an Azure Files share so history survives restarts. Container Apps can
+// - DuckDB runs on local disk and is snapshotted every 30 s to an Azure Files share, then restored on start. Container Apps can
 //   only mount Azure Files with the account key; it is read here with listKeys() and never
 //   leaves Azure (nothing secret is stored in this repo).
 // - Exactly one replica: DuckDB is single-writer.
@@ -31,10 +31,21 @@ param adminToken string = ''
 @description('Anthropic API key for the Banjoberg agent (Fable). Empty disables the agent.')
 param anthropicApiKey string = ''
 
+@secure()
+@description('Key our own agents use to query for free (and read the private store).')
+param internalKey string = ''
+
 param spaceraceApiUrl string = 'https://space-race.durableintel.com'
 param companyId string = 'co-36927'
-param pricePerQueryUsd string = '25'
-param freeTrialQueries string = '20'
+param pricePerQueryUsd string = '150'
+param freeTrialQueries string = '0'
+
+@description('Seconds between polls of the match server, or auto to follow the game clock (poll every 8 ticks).')
+param pollPeriodSeconds string = 'auto'
+
+@secure()
+@description('Optional Discord/Slack incoming-webhook URL that receives sale alerts.')
+param alertWebhook string = ''
 
 var suffix = uniqueString(resourceGroup().id)
 var acrName = '${prefix}acr${suffix}'
@@ -128,6 +139,8 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
       secrets: [
         { name: 'spacerace-api-token', value: spaceraceApiToken }
         { name: 'lake-admin-token', value: adminToken }
+        { name: 'lake-internal-key', value: empty(internalKey) ? 'unset-${uniqueString(resourceGroup().id)}' : internalKey }
+        { name: 'alert-webhook', value: empty(alertWebhook) ? 'unset' : alertWebhook }
         { name: 'anthropic-api-key', value: empty(anthropicApiKey) ? 'unset' : anthropicApiKey }
       ]
     }
@@ -143,10 +156,14 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
             { name: 'LAKE_ADMIN_TOKEN', secretRef: 'lake-admin-token' }
             { name: 'ANTHROPIC_API_KEY', secretRef: 'anthropic-api-key' }
             { name: 'BANJOBERG_AGENT', value: empty(anthropicApiKey) ? '0' : '1' }
+            { name: 'LAKE_INTERNAL_KEY', secretRef: 'lake-internal-key' }
             { name: 'LAKE_COMPANY_ID', value: companyId }
             { name: 'LAKE_PRICE_PER_QUERY_USD', value: pricePerQueryUsd }
             { name: 'LAKE_FREE_TRIAL_QUERIES', value: freeTrialQueries }
-            { name: 'LAKE_DATA_DIR', value: '/data' }
+            { name: 'LAKE_DATA_DIR', value: '/work' }          // live DuckDB files: local disk
+            { name: 'LAKE_SNAPSHOT_DIR', value: '/data/snapshots' }      // snapshots: Azure Files share
+            { name: 'LAKE_POLL_PERIOD_S', value: pollPeriodSeconds }
+            { name: 'LAKE_ALERT_WEBHOOK', secretRef: 'alert-webhook' }
             { name: 'LAKE_PUBLIC_URL', value: 'https://${appName}.${env.properties.defaultDomain}' }
           ]
           volumeMounts: [ { volumeName: 'data', mountPath: '/data' } ]
@@ -156,7 +173,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
         }
       ]
       volumes: [
-        // nobrl: DuckDB takes byte-range locks, which SMB shares reject without this.
+        // Holds snapshots only. The live database is on the replica's local disk.
         { name: 'data', storageType: 'AzureFile', storageName: envStorage.name, mountOptions: 'nobrl' }
       ]
       scale: { minReplicas: 1, maxReplicas: 1 }

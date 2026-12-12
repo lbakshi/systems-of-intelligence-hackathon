@@ -21,36 +21,21 @@ LISTING_VERSION = "v1"   # bump to publish a changed listing (it feeds the idemp
 
 
 def actions(node_id: str = "earth") -> list[dict]:
-    u, p, n = settings.PUBLIC_URL, settings.PRICE_PER_QUERY_USD, settings.FREE_TRIAL_QUERIES
+    """The fixed fallback copy. In production the Banjoberg agent writes its own (agents/banjoberg.py)."""
+    u, p = settings.PUBLIC_URL, settings.PRICE_PER_QUERY_USD
+    pitch = (f"BANJOBERG TERMINAL, Bloomberg for space: full telemetry history of every company plus all market "
+             f"data as SQL over HTTPS. The server forgets after 16 ticks; we keep it. ${p:g}/query prepaid by P2P "
+             f"contract, no ingestor or DB to run.")
     return [
-        {
-            "kind": "publish_service_listing",
-            "service_kind": "survey_intel",
-            "node_id": node_id,
-            "unit_price": p,
-            "capacity": 100000.0,
-            "description": (
-                f"BANJO DATA LAKE: full match history as SQL, ${p:g}/query, {n} free. The server forgets after "
-                f"16 ticks; we keep the whole match: leaderboard/NEV history, macro + spot prices, orderbook, trades, "
-                f"broadcasts, listings, RFPs. No ingestor or DB to run. Docs + signup: GET {u}/"
-            ),
-        },
-        {
-            "kind": "send_comms",
-            "recipient_id": None,
-            "topic": "banjo-data-lake",
-            "body": (
-                f"Skip the ingestor. Banjo Data Lake keeps the whole match of public data (leaderboard/NEV history, "
-                f"prices, orderbook, trades, comms, listings, RFPs) queryable with SQL over HTTPS. {n} free queries, "
-                f"then ${p:g}/query paid by P2P contract to {settings.OUR_COMPANY_ID}. Start: GET {u}/"
-            ),
-        },
+        {"kind": "publish_service_listing", "service_kind": "survey_intel", "node_id": node_id, "unit_price": p,
+         "capacity": 100000.0, "description": f"{pitch} Docs: GET {u}/"},
+        {"kind": "send_comms", "recipient_id": None, "topic": "banjoberg", "body": f"{pitch} How to buy: GET {u}/"},
     ]
 
 
 def main(argv: list[str]) -> None:
     batch = actions()
-    key = f"banjo-lake-listing-{LISTING_VERSION}"
+    key = f"banjoberg-listing-{LISTING_VERSION}"
     print(json.dumps({"idempotency_key": key, "actions": batch}, indent=2))
     if "--live" not in argv or "--i-understand-this-is-public" not in argv:
         print("\nDRY RUN. Nothing sent. Add --live --i-understand-this-is-public to publish.")

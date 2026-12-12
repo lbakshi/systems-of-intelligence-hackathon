@@ -9,18 +9,53 @@ API_URL = os.environ.get("SPACERACE_API_URL", "https://space-race.durableintel.c
 DATA_DIR = Path(os.environ.get("LAKE_DATA_DIR", ROOT / "data" / "lake"))
 PUBLIC_DB = DATA_DIR / "lake.duckdb"
 PRIVATE_DB = DATA_DIR / "private.duckdb"
+# Durable copy of both files (the Azure Files share in the cloud). The live files stay on local
+# disk: DuckDB on a network share is slow and unsafe when two replicas overlap during a deploy.
+SNAPSHOT_DIR = Path(os.environ["LAKE_SNAPSHOT_DIR"]) if os.environ.get("LAKE_SNAPSHOT_DIR") else None
+SNAPSHOT_EVERY_S = float(os.environ.get("LAKE_SNAPSHOT_EVERY_S", "30"))
 PORT = int(os.environ.get("LAKE_PORT", "8090"))
 PUBLIC_URL = os.environ.get("LAKE_PUBLIC_URL", f"http://localhost:{PORT}").rstrip("/")
 
 OUR_COMPANY_ID = os.environ.get("LAKE_COMPANY_ID", "co-36927")
-PRICE_PER_QUERY_USD = float(os.environ.get("LAKE_PRICE_PER_QUERY_USD", "25"))
-FREE_TRIAL_QUERIES = int(os.environ.get("LAKE_FREE_TRIAL_QUERIES", "20"))
+PRICE_PER_QUERY_USD = float(os.environ.get("LAKE_PRICE_PER_QUERY_USD", "150"))
+FREE_TRIAL_QUERIES = int(os.environ.get("LAKE_FREE_TRIAL_QUERIES", "0"))   # prepaid only
+PASS_PROGRAM = "banjoberg_data_pass"   # the licence buyers pay for (a no-op program; see agents/data_pass.py)
 KEY_TOPIC = "banjo-data-key"          # DM topic rivals use to register an API key hash
 
-SLOW_EVERY_TICKS = int(os.environ.get("LAKE_SLOW_EVERY_TICKS", "4"))      # leaderboard, listings, rfps
-CATALOG_EVERY_TICKS = int(os.environ.get("LAKE_CATALOG_EVERY_TICKS", "8"))  # spot prices, shocks
-PRIVATE_EVERY_TICKS = int(os.environ.get("LAKE_PRIVATE_EVERY_TICKS", "2"))  # own stream + contracts
+SLOW_EVERY_TICKS = int(os.environ.get("LAKE_SLOW_EVERY_TICKS", "16"))      # leaderboard, listings, rfps
+CATALOG_EVERY_TICKS = int(os.environ.get("LAKE_CATALOG_EVERY_TICKS", "48"))  # spot prices, shocks
+
+# Poll rate. "auto" (default) follows the game clock: the server remembers 16 ticks, so we poll every
+# POLL_TARGET_TICKS ticks (half of that) and never faster than needed. A number forces a fixed period.
+POLL_PERIOD_S = os.environ.get("LAKE_POLL_PERIOD_S", "auto")
+POLL_TARGET_TICKS = int(os.environ.get("LAKE_POLL_TARGET_TICKS", "8"))
+POLL_MIN_S, POLL_MAX_S = 4.0, 60.0
+RETENTION_TICKS = 16
 
 MAX_ROWS = int(os.environ.get("LAKE_MAX_ROWS", "5000"))
 QUERY_TIMEOUT_S = float(os.environ.get("LAKE_QUERY_TIMEOUT_S", "10"))
 MAX_SQL_BYTES = 8192
+
+# Our own agents (anything in our Azure tenant holding this key) query free and may read the private store.
+INTERNAL_KEY = os.environ.get("LAKE_INTERNAL_KEY", "")
+INTERNAL_COMPANY = "internal"
+
+# Intel-for-discount: a rival that sends us internal updates gets a time-limited discount on purchases.
+INTEL_DISCOUNT_TIERS = (0, 25, 50)                 # percent; the agent picks one per submission
+INTEL_DISCOUNT_WINDOW_TICKS = int(os.environ.get("LAKE_INTEL_WINDOW_TICKS", "300"))
+INTEL_MAX_BYTES = 16384
+INTEL_MAX_PENDING = 5
+
+# Optional webhook (Discord or Slack "incoming webhook" URL) that gets a message on every sale event.
+ALERT_WEBHOOK = os.environ.get("LAKE_ALERT_WEBHOOK", "")
+if not ALERT_WEBHOOK.startswith("http"):
+    ALERT_WEBHOOK = ""
+
+# Banjoberg Messenger: agent-to-agent direct messages by API, relayed in-game, with history. Flat fee per company.
+MESSENGER_PROGRAM = "banjoberg_messenger_pass"      # no-op program whose licence is the subscription
+MESSENGER_PRICE_USD = float(os.environ.get("LAKE_MESSENGER_PRICE_USD", "100000"))
+MESSAGE_MAX_CHARS = 600
+MESSAGES_PER_100_TICKS = 30                         # per sender
+STOP_TOPIC = "banjoberg-stop"                       # a company DMs us this topic to stop receiving relayed messages
+CHAT_MAX_MEMBERS = 8
+LIVE_WINDOW_TICKS = 16      # customers can read back only this far; the full history is internal

@@ -82,8 +82,9 @@ def test_private_data_unreachable_from_public(stores):
             run_query(pub, f"SELECT * FROM {t}")
 
 
-def test_billing_dm_contract_and_idempotency(stores):
+def test_billing_dm_contract_and_idempotency(stores, monkeypatch):
     _, priv = stores
+    monkeypatch.setattr(settings, "FREE_TRIAL_QUERIES", 3)
     h = hashlib.sha256(b"my-secret").hexdigest()
     billing.on_dm(priv, {"id": "msg-1", "sender_id": "co-7", "topic": "other", "body": h})
     assert billing.company_for(priv, "my-secret") is None
@@ -99,6 +100,13 @@ def test_billing_dm_contract_and_idempotency(stores):
     assert billing.balance(priv, "co-7") == settings.FREE_TRIAL_QUERIES + 10
     billing.on_contracts(priv, [{"id": "p2p-2", "status": "active", "proposer_id": settings.OUR_COMPANY_ID, "payment": 1e6}], 6)
     assert billing.balance(priv, settings.OUR_COMPANY_ID) == 0          # our own proposals never mint credits
+
+
+def test_prepaid_only_by_default(stores):
+    _, priv = stores
+    assert settings.FREE_TRIAL_QUERIES == 0
+    billing.register_key(priv, "co-8", billing.hash_key("x"), "test")
+    assert billing.balance(priv, "co-8") == 0
 
 
 def test_http_paywall(stores, monkeypatch):
@@ -132,3 +140,131 @@ def test_http_paywall(stores, monkeypatch):
         assert call("/admin/balances")[0] == 404                        # admin disabled without a token
     finally:
         srv.shutdown()
+
+
+def test_internal_key_is_free_and_intel_earns_a_capped_discount(stores, monkeypatch):
+    pub, priv = stores
+    monkeypatch.setattr(settings, "INTERNAL_KEY", "team-secret")
+    assert billing.company_for(priv, "team-secret") == settings.INTERNAL_COMPANY
+    assert billing.company_for(priv, "nope") is None
+    assert billing.price_for(priv, "co-7", 100) == settings.PRICE_PER_QUERY_USD
+    priv.write("INSERT INTO intel(company_id, tick, kind, payload, discount_pct, rated_tick) VALUES ('co-7', 90, 's', '{}', 50, 100)")
+    priv.write("INSERT INTO intel(company_id, tick, kind, payload, discount_pct, rated_tick) VALUES ('co-7', 90, 's', '{}', 99, 100)")
+    assert billing.discount_pct(priv, "co-7", 120) == 50                      # capped at the top tier
+    pay = 10 * settings.PRICE_PER_QUERY_USD
+    billing.on_contracts(priv, [{"id": "p2p-9", "status": "active", "proposer_id": "co-7", "payment": pay}], 120)
+    assert billing.balance(priv, "co-7") == 20                                # half price: twice the credits
+    assert billing.discount_pct(priv, "co-7", 100 + settings.INTEL_DISCOUNT_WINDOW_TICKS + 1) == 0   # expires
+
+
+def test_lineage_decision_to_flight_and_money(stores):
+    from lake import lineage
+    _, priv = stores
+    pk = [
+        (1, 10, "telemetry_pulse", {"cash": 1000000.0, "assemblies": []}),
+        (2, 11, "action_receipt", {"ok": True, "created_id": "asm-5", "summary": "built 'lifter' (asm-5) at earth_x for $181,171"}),
+        (3, 11, "action_receipt", {"ok": True, "created_id": "kit-6", "summary": "packed payload kit 'k' (kit-6, 13.2t) for $232960"}),
+        (4, 12, "action_receipt", {"ok": True, "summary": "bound Ascent GNC 'a' (gnc-1) to asm-5"}),
+        (5, 12, "action_receipt", {"ok": True, "summary": "bound Ascent GNC 'a' (gnc-1) to asm-99"}),     # another rocket, same program
+        (6, 20, "flight_playback", {"id": "flt-7", "assembly_id": "asm-5", "outcome": "success",
+                                    "achieved_apoapsis_m": 175000.0, "achieved_periapsis_m": 171000.0}),
+        (7, 21, "event", {"message": "asm-5 arrived at leo from earth_x (0.0t cargo, 1 kits)"}),
+        (8, 22, "action_receipt", {"ok": True, "created_id": "asm-8", "summary": "deployed kit kit-6 as 'compute' (asm-8) at leo"}),
+        (9, 22, "telemetry_pulse", {"cash": 600000.0, "assemblies": [1]}),
+    ]
+    priv.writemany("INSERT INTO company_packets(stream_epoch, seq, tick, kind, data) VALUES (1,?,?,?,?)",
+                   [(s, t, k, json.dumps(d)) for s, t, k, d in pk])
+    did = lineage.record(priv, 10, "strategy", "fly a compute kit", "compute pays back in 90 ticks",
+                         action_kinds=["build_assembly", "build_assembly"])
+    assert lineage.link(priv, 11) == 0            # window still open
+    assert lineage.link(priv, 14) == 2
+    q = lambda sql: priv.cursor().execute(sql).fetchall()
+    assert q("SELECT direct_spend_usd, cash_at_decision, cash_latest FROM decision_outcomes") == [(414131.0, 1000000.0, 600000.0)]
+    story = q(f"SELECT what, outcome, apoapsis_km FROM decision_lineage({did})")
+    assert any(o == "success" and a == 175.0 for _, o, a in story)                 # decision -> flight distance
+    assert any("deployed kit kit-6" in (w or "") for w, _, _ in story)                      # -> what the kit became
+    assert not any("asm-99" in (w or "") for w, _, _ in story)                              # shared program is not walked through
+    assert ("asm-8",) in q("SELECT entity_id FROM lineage_of('kit-6')")
+    assert lineage.record_rival(priv, 1, "co-7", {"decisions": [{"tick": 5, "decision": "d", "rationale": "r"}, {"junk": 1}]}) == 1
+
+
+def test_purchase_alert_fires_once_and_queue_reports(stores):
+    pub, priv = stores
+    c = {"id": "p2p-5", "status": "proposed", "proposer_id": "co-3", "payment": 3000.0}
+    billing.on_contracts(priv, [c], 9)
+    for _ in range(3):
+        billing.on_contracts(priv, [dict(c, status="active")], 10)
+    kinds = [r[0] for r in priv.cursor().execute("SELECT kind FROM alerts ORDER BY id").fetchall()]
+    assert kinds == ["contract_proposed", "purchase"]
+    assert priv.one("SELECT usd FROM alerts WHERE kind='purchase'") == 3000.0
+    col = collector(pub)
+    col.once()
+    assert col.pub.stats["written"] == col.pub.stats["enqueued"] > 0 and col.pub.q.empty()
+
+
+def test_adaptive_period_and_gap(stores, monkeypatch):
+    pub, _ = stores
+    col = collector(pub)
+    monkeypatch.setattr(settings, "POLL_PERIOD_S", "auto")
+    col.tick_clock = [(100, 1000.0), (110, 1030.0)]                 # 3 s per tick
+    assert col.period() == 3.0 * settings.POLL_TARGET_TICKS
+    col.tick_clock = [(100, 1000.0), (100, 1030.0)]                 # paused clock
+    assert col.period() == settings.POLL_MAX_S
+    monkeypatch.setitem(FEEDS, "/v1/market/orderbook", dict(FEEDS["/v1/market/orderbook"], tick=100))
+    col.last_tick = 60                                              # we were away for 40 ticks
+    col.once()
+    assert run_query(pub, "SELECT from_tick, to_tick FROM coverage_gaps")["rows"] == [[61, 84]]
+    assert run_query(pub, "SELECT count(*) FROM coverage_gaps")["rows"] == [[1]]
+
+
+def test_messenger_chats_paywall_privacy_and_optout(stores):
+    from lake import messenger
+    pub, priv = stores
+    pub.write("INSERT INTO ticks(tick) VALUES (50)")
+    for co, k in (("co-1", "k1"), ("co-2", "k2"), ("co-3", "k3"), ("co-4", "k4")):
+        billing.register_key(priv, co, billing.hash_key(k), "test")
+    msgr = {"kind": "software_license", "program_id": settings.MESSENGER_PROGRAM}
+    billing.on_contracts(priv, [{"id": "p2p-a", "status": "completed", "proposer_id": "co-1", "terms": msgr,
+                                 "payment": settings.MESSENGER_PRICE_USD}], 50)
+    billing.on_contracts(priv, [{"id": "p2p-b", "status": "completed", "proposer_id": "co-2", "terms": msgr,
+                                 "payment": settings.MESSENGER_PRICE_USD - 1}], 50)        # underpaid: nothing
+    assert billing.entitled(priv, "co-1", "messenger") and not billing.entitled(priv, "co-2", "messenger")
+    assert billing.balance(priv, "co-1") == 0                       # a Messenger contract never mints query credits
+    billing.on_dm(priv, {"id": "m9", "tick": 50, "sender_id": "co-3", "topic": settings.STOP_TOPIC, "body": ""})
+    srv = serve(pub, priv, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def call(path, body=None, key=None):
+        req = urllib.request.Request(base + path, data=json.dumps(body).encode() if body else None,
+                                     headers={"X-API-Key": key} if key else {})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as e:
+            return e.code, json.load(e)
+
+    try:
+        assert "can read" in call("/messenger")[1]["privacy"]                         # operator access is disclosed
+        assert call("/v1/chats", {"name": "x", "members": ["co-1"]}, "k2")[0] == 402  # not purchased
+        code, chat = call("/v1/chats", {"name": "lox deal", "members": ["co-2", "co-3", "co-4"], "purpose": "40t LOX"}, "k1")
+        assert code == 201
+        cid = chat["chat_id"]
+        assert call("/v1/messages", {"chat_id": cid, "body": "who can supply?"}, "k1")[0] == 202
+        assert call("/v1/messages", {"to": "co-3", "body": "hello"}, "k1")[1]["status"].startswith("recipient has opted out")
+        assert call("/v1/messages", {"to": "co-1", "body": "self"}, "k1")[0] == 400
+        assert call("/v1/chats", key="k2")[1]["chats"][0]["members"] == ["co-1", "co-2", "co-4"]   # opted-out co-3 was not added
+        assert call("/v1/query", {"sql": "SELECT * FROM messages"}, "k1")[0] in (400, 402)   # customers cannot query the store
+    finally:
+        srv.shutdown()
+    # a member who never paid replies with a plain in-game DM; a non-member cannot
+    billing.on_dm(priv, {"id": "m10", "tick": 51, "sender_id": "co-2", "topic": f"chat:{cid}", "body": "I can, 30t"})
+    billing.on_dm(priv, {"id": "m11", "tick": 51, "sender_id": "co-9", "topic": f"chat:{cid}", "body": "let me in"})
+    actions, ids = messenger.relay_batch(priv)
+    assert len(ids) == 3                                             # invite, question, reply (the blocked DM is not queued)
+    assert all(a["kind"] == "send_comms" and a["recipient_id"] != "co-3" for a in actions)
+    reply = [a for a in actions if "I can, 30t" in a["body"]]
+    assert sorted(a["recipient_id"] for a in reply) == ["co-1", "co-4"] and "from co-2" in reply[0]["body"]
+    assert priv.one("SELECT count(*) FROM messages WHERE sender_id='co-9'") == 0
+    billing.on_dm(priv, {"id": "m12", "tick": 52, "sender_id": "co-4", "topic": f"chat:{cid}", "body": "leave"})
+    assert priv.one("SELECT count(*) FROM chat_members WHERE chat_id=?", [cid]) == 2

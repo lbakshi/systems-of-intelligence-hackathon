@@ -11,7 +11,12 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
+import os
+import queue
+import shutil
 import threading
+import time
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -48,6 +53,11 @@ CREATE TABLE IF NOT EXISTS spot_prices (
   tick BIGINT NOT NULL, hub VARCHAR NOT NULL, commodity VARCHAR NOT NULL,
   price DOUBLE, detail JSON,
   PRIMARY KEY (tick, hub, commodity)
+);
+-- Honest coverage: stretches where we could not have seen every event (poll gap wider than the server's memory).
+CREATE TABLE IF NOT EXISTS coverage_gaps (
+  source VARCHAR NOT NULL, from_tick BIGINT NOT NULL, to_tick BIGINT NOT NULL, note VARCHAR,
+  PRIMARY KEY (source, from_tick)
 );
 CREATE OR REPLACE VIEW orders AS
   SELECT tick, item_id AS order_id, payload->>'company_id' AS company_id,
@@ -104,6 +114,44 @@ CREATE TABLE IF NOT EXISTS contracts_seen (
   contract_id VARCHAR PRIMARY KEY, status VARCHAR, proposer_id VARCHAR,
   payment DOUBLE, first_tick BIGINT, last_tick BIGINT, payload JSON
 );
+CREATE SEQUENCE IF NOT EXISTS intel_seq;
+-- Internal updates rivals send us in exchange for a discount. UNVERIFIED: treat as claims, not facts.
+CREATE TABLE IF NOT EXISTS intel (
+  id BIGINT PRIMARY KEY DEFAULT nextval('intel_seq'), company_id VARCHAR NOT NULL, tick BIGINT,
+  kind VARCHAR, payload JSON, discount_pct INTEGER, rated_tick BIGINT, reason VARCHAR,
+  created_at TIMESTAMP DEFAULT now()
+);
+CREATE SEQUENCE IF NOT EXISTS alert_seq;
+-- Things a human wants to hear about at once: purchases, contract proposals, signups, intel.
+CREATE TABLE IF NOT EXISTS alerts (
+  id BIGINT PRIMARY KEY DEFAULT nextval('alert_seq'), tick BIGINT, kind VARCHAR NOT NULL, company_id VARCHAR,
+  message VARCHAR NOT NULL, usd DOUBLE, ref VARCHAR, delivered BOOLEAN DEFAULT false, created_at TIMESTAMP DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS alerts_ref ON alerts(kind, ref);
+-- Banjoberg Messenger. PRIVATE: only our internal key can query these. Customers see only their own
+-- messages through the API.
+CREATE SEQUENCE IF NOT EXISTS message_seq;
+CREATE TABLE IF NOT EXISTS messages (
+  id BIGINT PRIMARY KEY DEFAULT nextval('message_seq'), tick BIGINT, sender_id VARCHAR NOT NULL,
+  recipient_id VARCHAR NOT NULL, topic VARCHAR, body VARCHAR NOT NULL,
+  status VARCHAR DEFAULT 'queued',          -- queued | relayed | blocked | failed
+  relayed_tick BIGINT, created_at TIMESTAMP DEFAULT now()
+);
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS chat_id BIGINT;       -- set for chat messages (recipient_id = 'chat')
+CREATE SEQUENCE IF NOT EXISTS chat_seq;
+CREATE TABLE IF NOT EXISTS chats (
+  id BIGINT PRIMARY KEY DEFAULT nextval('chat_seq'), name VARCHAR NOT NULL, purpose VARCHAR,
+  created_by VARCHAR NOT NULL, tick BIGINT, created_at TIMESTAMP DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS chat_members (
+  chat_id BIGINT NOT NULL, company_id VARCHAR NOT NULL, added_by VARCHAR, tick BIGINT,
+  PRIMARY KEY (chat_id, company_id)
+);
+CREATE TABLE IF NOT EXISTS entitlements (
+  company_id VARCHAR NOT NULL, product VARCHAR NOT NULL, contract_id VARCHAR, tick BIGINT, usd DOUBLE,
+  PRIMARY KEY (company_id, product)
+);
+CREATE TABLE IF NOT EXISTS relay_blocklist (company_id VARCHAR PRIMARY KEY, tick BIGINT);
 CREATE TABLE IF NOT EXISTS query_log (
   created_at TIMESTAMP DEFAULT now(), company_id VARCHAR, sql VARCHAR, ok BOOLEAN,
   rows BIGINT, ms DOUBLE, error VARCHAR
@@ -124,6 +172,7 @@ DATASETS = {
     "consortiums": "Consortium proposals, snapshotted per sampled tick (payload JSON).",
     "public_utilities": "Public utility tariffs, snapshotted per sampled tick (payload JSON).",
     "shocks": "Active macro shocks / recent impacts from the catalog (payload JSON).",
+    "coverage_gaps": "Tick ranges where our polling could have missed events. Empty means nothing was missed.",
     "raw_events": "Verbatim JSON of every item above, keyed by (source, tick, item_id).",
 }
 
@@ -163,7 +212,8 @@ class Store:
                 yield
                 cur.execute("COMMIT")
             except BaseException:
-                cur.execute("ROLLBACK")
+                with contextlib.suppress(duckdb.Error):
+                    cur.execute("ROLLBACK")
                 raise
             finally:
                 self._tx = None
@@ -192,7 +242,8 @@ def open_public(path: Path | str) -> Store:
 
 
 def open_private(path: Path | str) -> Store:
-    return Store(path, PRIVATE_SCHEMA)
+    from .lineage import LINEAGE_SCHEMA
+    return Store(path, PRIVATE_SCHEMA + LINEAGE_SCHEMA, sandbox=True)   # internal agents run SQL here too: no file/network access
 
 
 def put_raw(store: Store, source: str, tick: int, items: list[tuple[str, Any]]) -> None:
@@ -200,3 +251,93 @@ def put_raw(store: Store, source: str, tick: int, items: list[tuple[str, Any]]) 
         "INSERT OR IGNORE INTO raw_events(source, tick, item_id, payload) VALUES (?,?,?,?)",
         [(source, tick, str(i), json.dumps(p)) for i, p in items],
     )
+
+
+def restore(live: Path, snapshot_dir: Path | None) -> str:
+    """Before opening: bring back the last snapshot if this replica has no live file yet."""
+    live.parent.mkdir(parents=True, exist_ok=True)
+    snap = snapshot_dir / live.name if snapshot_dir else None
+    if live.exists() or not (snap and snap.exists()):
+        return "kept live file" if live.exists() else "fresh database"
+    shutil.copyfile(snap, live)
+    try:
+        duckdb.connect(str(live), read_only=True).close()
+        return f"restored {snap} ({snap.stat().st_size} bytes)"
+    except duckdb.Error as e:          # never let a bad snapshot stop the service
+        live.rename(live.with_suffix(f".corrupt-{int(time.time())}"))
+        return f"snapshot unreadable ({e}); starting fresh"
+
+
+def snapshot(store: Store, live: Path, snapshot_dir: Path) -> None:
+    """Copy the database file to durable storage. Holding the write lock makes the copy consistent."""
+    snapshot_dir.mkdir(parents=True, exist_ok=True)
+    tmp = snapshot_dir / f"{live.name}.tmp-{os.getpid()}"
+    with store.lock:
+        try:
+            store.conn.cursor().execute("CHECKPOINT")
+        except duckdb.Error:
+            pass                        # a reader is mid-query; the file is still consistent as of the last checkpoint
+        shutil.copyfile(live, tmp)
+    os.replace(tmp, snapshot_dir / live.name)
+
+
+class WriteQueue:
+    """Event queue between the fetchers and the database.
+
+    Fetchers enqueue write operations and return at once; one writer drains them in batches, one
+    commit per batch. A slow disk or a long customer query can no longer delay the next poll, and
+    nothing is dropped: when the queue is full the fetcher waits (counted as backpressure).
+    Same write()/writemany() interface as Store, so feed code does not care which it is given.
+    """
+
+    def __init__(self, store: Store, maxsize: int = 20000):
+        self.store, self.q = store, queue.Queue(maxsize=maxsize)
+        self.stats = {"enqueued": 0, "written": 0, "batches": 0, "max_depth": 0, "backpressure": 0, "errors": 0}
+
+    def _put(self, op) -> None:
+        try:
+            self.q.put_nowait(op)
+        except queue.Full:
+            self.stats["backpressure"] += 1
+            self.q.put(op)
+        self.stats["enqueued"] += 1
+        self.stats["max_depth"] = max(self.stats["max_depth"], self.q.qsize())
+
+    def write(self, sql: str, params: Iterable[Any] | None = None) -> None:
+        self._put((sql, [tuple(params)] if params is not None else [()]))
+
+    def writemany(self, sql: str, rows: list[tuple]) -> None:
+        if rows:
+            self._put((sql, rows))
+
+    def drain(self, wait_s: float = 0.0) -> int:
+        """Write everything queued right now as one transaction. Returns operations written."""
+        ops = []
+        try:
+            ops.append(self.q.get(timeout=wait_s) if wait_s else self.q.get_nowait())
+            while len(ops) < 5000:
+                ops.append(self.q.get_nowait())
+        except queue.Empty:
+            pass
+        if not ops:
+            return 0
+        try:
+            with self.store.transaction():
+                for sql, rows in ops:
+                    self.store._tx.executemany(sql, rows)
+            self.stats["written"] += len(ops)
+            self.stats["batches"] += 1
+        except Exception:
+            self.stats["errors"] += 1
+            raise
+        finally:
+            for _ in ops:
+                self.q.task_done()
+        return len(ops)
+
+    def run(self, stop: threading.Event) -> None:
+        while not stop.is_set() or not self.q.empty():
+            try:
+                self.drain(wait_s=0.5)
+            except Exception as e:   # keep the writer alive; the failed batch is counted in stats
+                logging.getLogger("lake.writer").warning("batch failed: %r", e)
