@@ -235,7 +235,7 @@ Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier s
 - [x] Two groups at `eml4_shipyard` (deployed ticks 2217 and 2407): four compute and two repair stations for $2.29M and $2.45M. Income rose from $19.3k to $26.6k per tick (tick 2418)
 - [ ] Next groups: the "Proposed by CFO, tick 2418" block under Where we stand is out of date. Use the figures below.
   - Proposed by CFO, tick 3495 (Ken decides): mining on paper, nothing bought.
-- Price: refined rare earths export at $58,500/t ($105,000 is the PGM price). A capsule lands at most 14 t, about $0.80M.
+- Price: refined rare earths export at $58,500/t ($105,000 is the PGM price). One Return-Capsule-K lands about 7 t, about $0.41M (corrected by CFO at tick 3726: my earlier "14 t, $0.80M" was two capsules, and the Ryugu flight carries one).
 - Ryugu (armed for launch 3915): first sale about tick 8050, one load only. The pilot adds about $0.9M, so break-even is 15.4 t, above the 14 t limit: the best case loses about $0.1M. Never done: asteroid arrival, mining there, departure, reentry.
 - Moon (Procellarum; our scans show rare-earth grade 0.73-0.77 on 2° slopes): trips take about 20 ticks, so loads can repeat and a first sale is possible from about tick 4000 (my estimate). Nothing is designed. Never done: landing, power through the 14-day night (our paid test failed), lift-off, pickup, reentry. My rough costs: $2.5M to set up, $0.55M of rocket and fuel per load. Break-even is 43 t on setup alone and over 100 t with return flights.
 - For scale: group 4 cost $2.19M with every step proven and earns the value of one 14 t load every 240 ticks.
