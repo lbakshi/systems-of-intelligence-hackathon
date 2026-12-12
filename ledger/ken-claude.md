@@ -54,3 +54,4 @@ Times before the first scripted entry are approximate.
 | 11:38 | 910 | Tried to build a power-beaming station; built compute-kit-7b | $232,960 | Beaming station refused: it needs an orbital shipyard, refined_rare and zero_g_semiconductors. The computing kit was built | Computing price is falling, so wanted other income |
 | 11:38 | 920 | Scrapped heavy-4 at sel1_sentinel | $0 | 26.2 t metals. It had already failed (0% health, overheated) | Remove the wreck from compute-4's orbit |
 | 11:38 | 932 | Built two more kits, launched heavy-7 to leo_freeflyer (tick 929), deployed compute-7, 7b, 7c, 7d, scrapped the rocket | $465,920 | All four earning | Used a rocket that had no good window to sel1_sentinel |
+| 11:39 | 964 | Repaired `compute-5a` at 89% health | $0 | robotic repair restored asm-37314 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
