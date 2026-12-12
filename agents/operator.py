@@ -46,6 +46,13 @@ MAX_ACTIONS = 8
 BUDGET_FRACTION = float(os.environ.get("CEO_BUDGET_FRACTION", "0.30"))
 BATCH_FRACTION = float(os.environ.get("CEO_BATCH_FRACTION", "0.05"))
 BUCKETS = ("experiment", "scale")
+# Graduation (humans, tick ~4750): the scale budget funds only strategies that graduated from an experiment. A strategy
+# graduates when its experiment orders were sent, their receipts came back, it has been observed for at least
+# GRAD_MIN_TICKS, it earns a measured positive return, and it pays back its experiment cost before the match ends.
+# One strategy may take at most STRATEGY_SCALE_SHARE of the scale budget, so scaling stays diversified.
+GRAD_MIN_TICKS = int(os.environ.get("CEO_GRAD_MIN_TICKS", "100"))
+STRATEGY_SCALE_SHARE = float(os.environ.get("CEO_STRATEGY_SCALE_SHARE", "0.5"))
+MATCH_END_TICK = int(os.environ.get("MATCH_END_TICK", "10080"))
 TURNS = 8
 LEDGER_PATH = "ledger/ceo-operator.md"
 LEDGER_OTHERS = ["ken-scout", "ken-cfo", "john-crisis", "ioannis-claude", "john-intern"]
@@ -78,9 +85,15 @@ CREATE TABLE IF NOT EXISTS operator_actions (
   est_cost_usd DOUBLE, why VARCHAR, status VARCHAR, detail VARCHAR, decision_id BIGINT, created_at TIMESTAMP DEFAULT now()
 );
 ALTER TABLE operator_actions ADD COLUMN IF NOT EXISTS bucket VARCHAR;
+ALTER TABLE operator_actions ADD COLUMN IF NOT EXISTS strategy VARCHAR;
+-- Experiments that may graduate into committed strategies (which alone can spend the scale budget).
+CREATE TABLE IF NOT EXISTS strategies (
+  name VARCHAR PRIMARY KEY, status VARCHAR, hypothesis VARCHAR, opened_tick BIGINT, graduated_tick BIGINT,
+  measured_usd_per_tick DOUBLE, evidence VARCHAR, closed_reason VARCHAR, updated_at TIMESTAMP DEFAULT now()
+);
 -- Attribution: every investment with its bucket, cost, reason, and what its receipts say happened.
 CREATE OR REPLACE VIEW investments AS
-  SELECT o.id, o.tick, o.bucket, o.est_cost_usd, o.status, o.why, o.decision_id, d.expected,
+  SELECT o.id, o.tick, o.bucket, o.strategy, o.est_cost_usd, o.status, o.why, o.decision_id, d.expected,
          (SELECT count(*) FROM decision_links l WHERE l.decision_id = o.decision_id) AS receipts_linked,
          (SELECT string_agg(r.summary, ' | ') FROM decision_links l JOIN receipts r ON r.stream_epoch = l.stream_epoch
             AND r.seq = l.seq WHERE l.decision_id = o.decision_id) AS outcomes
@@ -169,6 +182,88 @@ class Operator:
             out[b] = {"cap_usd": round(BUDGET_FRACTION * nev), "used_usd": round(used),
                       "left_usd": round(BUDGET_FRACTION * nev - used)}
         return out
+
+    # ---- strategies: experiment -> graduated -> (retired) ---------------------------------------------------
+    def strategies(self, tick: int) -> list[dict]:
+        rows = self.priv.cursor().execute(
+            "SELECT s.name, s.status, s.hypothesis, s.opened_tick, s.graduated_tick, s.measured_usd_per_tick, s.evidence, "
+            "s.closed_reason, "
+            "COALESCE(sum(CASE WHEN o.bucket='experiment' AND o.status='sent' THEN o.est_cost_usd END), 0), "
+            "COALESCE(sum(CASE WHEN o.bucket='scale' AND o.status='sent' THEN o.est_cost_usd END), 0), "
+            "min(CASE WHEN o.bucket='experiment' AND o.status='sent' THEN o.tick END) "
+            "FROM strategies s LEFT JOIN operator_actions o ON o.strategy = s.name GROUP BY ALL ORDER BY s.opened_tick").fetchall()
+        cap = STRATEGY_SCALE_SHARE * BUDGET_FRACTION * self.nev()
+        return [{"name": r[0], "status": r[1], "hypothesis": r[2], "opened_tick": r[3], "graduated_tick": r[4],
+                 "measured_usd_per_tick": r[5], "evidence": r[6], "closed_reason": r[7], "experiment_usd": round(r[8]),
+                 "scale_usd": round(r[9]), "first_experiment_tick": r[10],
+                 "scale_left_usd": round(cap - r[9]) if r[1] == "graduated" else 0} for r in rows]
+
+    def strategy(self, tick: int, d: dict) -> dict:
+        """POST /v1/ceo/strategy: {"action": "list" | "open" | "graduate" | "retire", "name": ..., ...}."""
+        act, name = d.get("action", "list"), str(d.get("name") or "").strip()[:60]
+        if act == "list":
+            return {"strategies": self.strategies(tick), "rules": {"min_observed_ticks": GRAD_MIN_TICKS,
+                    "scale_share_per_strategy": STRATEGY_SCALE_SHARE, "match_end_tick": MATCH_END_TICK}}
+        if not name:
+            return {"error": "name is required"}
+        cur = {s["name"]: s for s in self.strategies(tick)}.get(name)
+        if act == "open":
+            if cur:
+                return {"error": f"strategy {name} already exists ({cur['status']})"}
+            self.priv.write("INSERT INTO strategies(name, status, hypothesis, opened_tick) VALUES (?,?,?,?)",
+                            [name, "experiment", str(d.get("hypothesis") or "")[:1000], tick])
+            adopt = [int(i) for i in d.get("adopt") or [] if str(i).isdigit()]
+            if adopt:                                    # attach earlier experiment orders that had no strategy
+                self.priv.write(f"UPDATE operator_actions SET strategy=? WHERE bucket='experiment' AND strategy IS NULL "
+                                f"AND id IN ({','.join('?' * len(adopt))})", [name, *adopt])
+            self.ledger(tick, f"STRATEGY OPENED (experiment): {name}", 0, f"adopted orders {adopt}" if adopt else "open",
+                        str(d.get("hypothesis") or "")[:300])
+            return {"ok": True, "strategy": {s["name"]: s for s in self.strategies(tick)}[name]}
+        if not cur:
+            return {"error": f"no strategy {name}; open it first"}
+        if act == "retire":
+            reason = str(d.get("reason") or "").strip()
+            if not reason:
+                return {"error": "retire needs a reason (what the experiment taught us)"}
+            self.priv.write("UPDATE strategies SET status='retired', closed_reason=?, updated_at=now() WHERE name=?", [reason[:1000], name])
+            self.ledger(tick, f"STRATEGY RETIRED: {name}", 0, reason[:300], "experiment did not earn its place, or has run its course")
+            return {"ok": True}
+        if act != "graduate":
+            return {"error": "action must be list, open, graduate or retire"}
+        if cur["status"] != "experiment":
+            return {"error": f"{name} is {cur['status']}, only experiments graduate"}
+        problems = []
+        try:
+            measured = float(d.get("measured_usd_per_tick"))
+        except (TypeError, ValueError):
+            measured = 0.0
+        evidence = str(d.get("evidence") or "").strip()
+        if cur["experiment_usd"] <= 0:
+            problems.append("no experiment orders were sent for it")
+        first = cur["first_experiment_tick"]
+        if first is not None and tick - first < GRAD_MIN_TICKS:
+            problems.append(f"observed {tick - first} ticks; needs {GRAD_MIN_TICKS} since its first experiment order")
+        linked = self.priv.one("SELECT count(*) FROM operator_actions o JOIN decision_links l ON l.decision_id = o.decision_id "
+                               "WHERE o.strategy = ? AND o.status = 'sent'", [name]) or 0
+        if not linked:
+            problems.append("no game receipts are linked to its orders yet, so nothing confirms it happened")
+        if measured <= 0:
+            problems.append("measured_usd_per_tick must be a positive measured return (from receipts or finance), not a forecast")
+        elif cur["experiment_usd"] / measured > MATCH_END_TICK - tick:
+            problems.append(f"payback {cur['experiment_usd'] / measured:,.0f} ticks is later than the match end ({MATCH_END_TICK - tick} ticks left)")
+        if len(evidence) < 20:
+            problems.append("evidence must say how the return was measured (queries, receipts, ticks)")
+        if problems:
+            self.ledger(tick, f"GRADUATION REFUSED: {name}", 0, "; ".join(problems)[:380], "graduation rules in agents/operator.py")
+            return {"error": "not graduated", "problems": problems}
+        self.priv.write("UPDATE strategies SET status='graduated', graduated_tick=?, measured_usd_per_tick=?, evidence=?, "
+                        "updated_at=now() WHERE name=?", [tick, measured, evidence[:2000], name])
+        lineage.record(self.priv, tick, "ceo-operator", f"graduated strategy {name}", evidence[:2000],
+                       action_kinds=[], inputs={"strategy": name, "measured_usd_per_tick": measured}, expected=None)
+        self.ledger(tick, f"STRATEGY GRADUATED: {name} (now eligible for the scale budget)", 0,
+                    f"measured ${measured:,.0f}/tick on ${cur['experiment_usd']:,.0f} of experiments; scale cap for it "
+                    f"${STRATEGY_SCALE_SHARE * BUDGET_FRACTION * self.nev():,.0f}", evidence[:300])
+        return {"ok": True, "strategy": {s["name"]: s for s in self.strategies(tick)}[name]}
 
     def owned(self) -> set:
         """Ids the CEO's own orders created or touched (from receipts linked to its decisions)."""
@@ -282,7 +377,7 @@ class Operator:
         return 0.0
 
     def check(self, orders: list, tick: int, protected: set, bucket: str | None = None,
-              declared: float = 0.0) -> tuple[list[dict], float, list[str]]:
+              declared: float = 0.0, strategy: str | None = None) -> tuple[list[dict], float, list[str]]:
         ok, problems, total = [], [], 0.0
         owned = None
         for a in orders[:MAX_ACTIONS]:
@@ -322,6 +417,18 @@ class Operator:
             ok.append(a)
         total = max(total, declared)
         if bucket in BUCKETS:                       # investment budgets replace the small pulse caps
+            if not strategy:
+                return [], total, problems + [f"{bucket} orders need \"strategy\": the name of the experiment or graduated strategy they serve"]
+            st = {x["name"]: x for x in self.strategies(tick)}.get(strategy)
+            if bucket == "scale":
+                if not st or st["status"] != "graduated":
+                    return [], total, problems + [f"scale budget funds only graduated strategies; {strategy} is "
+                                                  f"{st['status'] if st else 'unknown'} (POST /v1/ceo/strategy action=graduate)"]
+                if total > st["scale_left_usd"]:
+                    return [], total, problems + [f"strategy {strategy} has ${st['scale_left_usd']:,.0f} of scale budget left "
+                                                  f"({STRATEGY_SCALE_SHARE:.0%} of the scale budget per strategy)"]
+            elif st and st["status"] != "experiment":
+                return [], total, problems + [f"{strategy} is {st['status']}; experiment orders need an open experiment"]
             bud = self.budget(tick)
             if total > bud["batch_cap_usd"]:
                 return [], total, problems + [f"estimated ${total:,.0f} exceeds one batch's cap of ${bud['batch_cap_usd']:,.0f} ({BATCH_FRACTION:.0%} of NEV)"]
@@ -336,10 +443,14 @@ class Operator:
 
     # ---- actions -------------------------------------------------------------------------------------------
     def send(self, tick: int, orders: list, why: str, expected: str | None, protected: set, bucket: str | None = None,
-             declared: float = 0.0) -> str:
-        ok, cost, problems = self.check(orders, tick, protected, bucket, declared)
+             declared: float = 0.0, strategy: str | None = None) -> str:
+        strategy = str(strategy).strip()[:60] if strategy else None
+        ok, cost, problems = self.check(orders, tick, protected, bucket, declared, strategy)
         if not ok:
             return "error: nothing sent. " + "; ".join(problems)
+        if bucket == "experiment" and strategy and self.priv.one("SELECT count(*) FROM strategies WHERE name=?", [strategy]) == 0:
+            self.priv.write("INSERT INTO strategies(name, status, hypothesis, opened_tick) VALUES (?,?,?,?)",
+                            [strategy, "experiment", (expected or why)[:1000], tick])
         key = f"ceo-op-{tick}-{int(time.time())}"
         did = lineage.record(self.priv, tick, "ceo-operator", "orders: " + ", ".join(a["kind"] for a in ok), why,
                              action_kinds=[a["kind"] for a in ok], inputs={"orders": ok}, expected=expected)
@@ -348,11 +459,11 @@ class Operator:
             status, detail = "sent", f"queued {r.get('queued')}"
         except SpaceRaceError as e:
             status, detail = "rejected", str(e)[:300]
-        self.priv.write("INSERT INTO operator_actions(tick, idempotency_key, actions, est_cost_usd, why, status, detail, decision_id, bucket) "
-                        "VALUES (?,?,?,?,?,?,?,?,?)", [tick, key, json.dumps(ok), cost, why[:2000], status, detail, did, bucket])
+        self.priv.write("INSERT INTO operator_actions(tick, idempotency_key, actions, est_cost_usd, why, status, detail, decision_id, bucket, strategy) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?)", [tick, key, json.dumps(ok), cost, why[:2000], status, detail, did, bucket, strategy])
         summary = ", ".join(f"{a['kind']}({', '.join(f'{k}={v}' for k, v in a.items() if k != 'kind')})" for a in ok)[:350]
         billing.alert(self.priv, "operator", None, f"CEO ORDERS ({status}, est ${cost:,.0f}): {summary}", tick=tick, usd=cost, ref=key)
-        self.ledger(tick, f"ORDERS{f' [{bucket}]' if bucket else ''}: {summary}", cost, f"{status}: {detail}. Check receipts next pulse", why)
+        self.ledger(tick, f"ORDERS{f' [{bucket}: {strategy}]' if bucket else ''}: {summary}", cost, f"{status}: {detail}. Check receipts next pulse", why)
         if status == "sent":
             self.stats["orders_sent"] += len(ok)
         return f"{status}: {detail}; est ${cost:,.0f}" + (f". Skipped: {'; '.join(problems)}" if problems else "")

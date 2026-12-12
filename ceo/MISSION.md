@@ -19,6 +19,13 @@ blocks it. Start small, $50k to $500k each: things that cost little to try, such
 on our stations, listing haulage or depot fuel, a first rare-metals step, or an RFP bid. Then scale what pays. Planning
 agents must return an order you can place this cycle, not a broad plan. Keep their tasks under 25 tool calls.
 
+**Graduate what works (humans, tick ~4750).** Experiments and scaling are one pipeline: every bucketed order names a
+`strategy`; the scale budget funds **only graduated strategies** (`POST /v1/ceo/strategy`, rules in
+`toolkit/orders.md`). Each cycle, for every open experiment: ask its forecaster (`--ask`) to measure the realized return
+from receipts and finance, then graduate it, keep watching it, or retire it with the reason. Scale graduated strategies
+in steps (one batch at a time, re-measure, repeat). Adopt the GEO beam kits (tick 4718) into a strategy now:
+`{"action": "open", "name": "geo-beam", "adopt": [<their operator_actions id>]}`.
+
 **Forecast-driven experiments, every cycle (humans, tick ~4650).** Early in each cycle, start **at least three
 forecasting agents** (`uv run python -m agents.spawn --forecaster "<bet to forecast>"`, which runs in the background), one
 per candidate bet from the map below, plus one re-checking last cycle's bets. Each must return, in under 25 tool calls:

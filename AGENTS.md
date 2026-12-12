@@ -407,7 +407,7 @@ A long-running Claude Code session on Claude Fable 5.2 (`scripts/ceo-loop.sh`, `
 **Investment budgets (from tick ~4000):** the CEO may commit up to 30% of present NEV to experiments and 30% to scaling
 what works (`"bucket": "experiment" | "scale"` on `/v1/ceo/orders`, at most 5% of NEV per batch; check with
 `POST /v1/ceo/budget`). It may build, launch and operate **new** assemblies; anything naming an assembly or kit it did
-not create is refused, so `ken-scout`'s fleet is untouched, and scrapping is never allowed. Attribution: the private
+not create is refused, so `ken-scout`'s fleet is untouched, and scrapping is never allowed. **Graduation:** every bucketed order names a `strategy`; the scale budget funds only strategies that graduated from an experiment through `POST /v1/ceo/strategy` (receipts linked, ≥100 ticks observed, measured positive return, payback before tick 10080; at most 50% of the scale budget each). See `toolkit/orders.md`. Attribution: the private
 view `investments` lists every bet with its bucket, cost, reason, expected result and linked receipts
 (`SELECT * FROM investments ORDER BY id DESC`), and `decision_lineage(<decision_id>)` follows one through. Banjoberg sells
 only to companies that are losing: NEV at most $5M and growth under $1.5k/tick over 300 ticks, plus a hard refuse list
