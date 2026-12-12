@@ -83,6 +83,15 @@ SQL is DuckDB. One `SELECT` per call, at most 5,000 rows and 10 seconds. JSON co
 | `messages`, `chats`, `chat_members`, `entitlements`, `relay_blocklist` | Messenger: everything other teams said through us, who is in which chat, who bought it, who opted out |
 | `intel`, `rival_decisions` | what other teams sent us for a discount. **Unverified. Could be deliberately false.** |
 | `ledger`, `contracts_seen`, `query_log`, `agent_log` | customers, credits, what they asked, what the sales agent did |
+| `public.ticks`, `public.leaderboard`, `public.macro_sectors`, `public.spot_prices` | read-only copies of those public tables, refreshed before every private query, so one SELECT can join our own series to market data |
+
+**Joining our data to public data.** In a private query, prefix a public table with `public.`:
+```sql
+-- (private) Our compute revenue per tick next to the sector's clearing price and saturation
+SELECT f.tick, f.compute_revenue_delta AS revenue, m.clearing_price_usd AS price, m.saturation_ratio AS sat
+FROM finance f JOIN public.macro_sectors m ON m.tick = f.tick AND m.sector_id = 'orbital_compute' ORDER BY f.tick;
+```
+The CEO's `regress` and `forecast` tools accept the same query with `db="private"`. The copy goes one way only: nothing private is ever written to the public store, and customer SQL still runs on the public store alone. Other public tables (`trades`, `comms`, `raw_events`, ...) are not copied; for those, query each store separately.
 
 ## Recipes
 

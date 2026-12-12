@@ -13,6 +13,7 @@ import datetime as dt
 import decimal
 import hmac
 import json
+import logging
 import os
 import secrets
 import threading
@@ -22,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import duckdb
 
 from . import billing, lineage, messenger, settings
-from .store import DATASETS, Store
+from .store import DATASETS, Store, sync_public_mirror
 
 EXAMPLES = [
     "SELECT tick, name, net_economic_value FROM leaderboard WHERE tick = (SELECT max(tick) FROM leaderboard) ORDER BY rank LIMIT 10",
@@ -63,6 +64,14 @@ def run_query(pub: Store, sql: str) -> dict:
     truncated = len(rows) > settings.MAX_ROWS
     return {"columns": cols, "rows": [list(r) for r in rows[: settings.MAX_ROWS]],
             "row_count": min(len(rows), settings.MAX_ROWS), "truncated": truncated}
+
+
+def refresh_public_mirror(pub: Store, priv: Store) -> None:
+    """Bring the private store's `public.*` copy up to date before an internal private query. Never fatal."""
+    try:
+        sync_public_mirror(pub, priv)
+    except Exception as e:
+        logging.getLogger("lake.api").warning("public mirror sync failed: %r", e)
 
 
 def datasets(pub: Store) -> dict:
@@ -365,6 +374,8 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
                                            "note": "Your discount, if earned, shows on GET /v1/account within a few minutes."})
                 if co == settings.INTERNAL_COMPANY:      # our own agents: free, unlimited, optional private store
                     target = priv if d.get("db") == "private" else pub
+                    if target is priv:
+                        refresh_public_mirror(pub, priv)
                     try:
                         res = run_query(target, str(d.get("sql") or ""))
                     except QueryError as e:

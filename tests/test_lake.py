@@ -268,3 +268,64 @@ def test_messenger_chats_paywall_privacy_and_optout(stores):
     assert priv.one("SELECT count(*) FROM messages WHERE sender_id='co-9'") == 0
     billing.on_dm(priv, {"id": "m12", "tick": 52, "sender_id": "co-4", "topic": f"chat:{cid}", "body": "leave"})
     assert priv.one("SELECT count(*) FROM chat_members WHERE chat_id=?", [cid]) == 2
+
+
+def _finance_and_sectors(pub, priv):
+    for t in (10, 20, 30):
+        priv.write("INSERT INTO company_packets(stream_epoch, seq, tick, kind, data) VALUES (1, ?, ?, 'telemetry_pulse', ?)",
+                   [t, t, json.dumps({"cash": 1e6 + t, "orbital_compute_revenue_usd": 50.0 * t})])
+        pub.write("INSERT INTO macro_sectors(tick, sector_id, clearing_price_usd, saturation_ratio) VALUES (?, 'orbital_compute', ?, ?)",
+                  [t, 1000.0 - t, t / 100])
+
+
+JOIN_SQL = ("SELECT f.tick, f.compute_revenue_delta AS revenue, m.clearing_price_usd AS price, m.saturation_ratio AS sat "
+            "FROM finance f JOIN public.macro_sectors m ON m.tick = f.tick AND m.sector_id = 'orbital_compute' ORDER BY f.tick")
+
+
+def test_private_session_joins_finance_to_public_sectors(stores):
+    from lake.store import sync_public_mirror
+    pub, priv = stores
+    _finance_and_sectors(pub, priv)
+    assert sync_public_mirror(pub, priv) == 3
+    res = run_query(priv, JOIN_SQL)
+    assert [r[0] for r in res["rows"]] == [10, 20, 30] and res["rows"][1][2] == 980.0
+    # incremental and idempotent: only new rows are copied, a re-sync copies nothing
+    pub.write("INSERT INTO macro_sectors(tick, sector_id, clearing_price_usd) VALUES (40, 'orbital_compute', 900)")
+    assert sync_public_mirror(pub, priv) == 1 and sync_public_mirror(pub, priv) == 0
+    # one direction only: the public store still cannot see any private table, nor the mirror's schema
+    for t in ("finance", "company_packets", "api_keys", "ledger", "messages", "priv.public.macro_sectors"):
+        with pytest.raises(QueryError):
+            run_query(pub, f"SELECT * FROM {t}")
+    with pytest.raises(QueryError):
+        run_query(pub, "SELECT * FROM macro_sectors m JOIN finance f USING (tick)")
+
+
+def test_internal_http_private_query_sees_fresh_public_rows(stores, monkeypatch):
+    pub, priv = stores
+    monkeypatch.setattr(settings, "INTERNAL_KEY", "team-secret")
+    billing.register_key(priv, "co-7", billing.hash_key("k"), "test")
+    billing.credit(priv, "co-7", 5, "grant", None)
+    _finance_and_sectors(pub, priv)
+    srv = serve(pub, priv, port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def q(sql, key, db=None):
+        req = urllib.request.Request(base + "/v1/query", data=json.dumps({"sql": sql, **({"db": db} if db else {})}).encode(),
+                                     headers={"X-API-Key": key})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as e:
+            return e.code, json.load(e)
+
+    try:
+        code, res = q(JOIN_SQL, "team-secret", "private")       # no explicit sync: the API refreshes the mirror itself
+        assert code == 200 and len(res["rows"]) == 3
+        # a paying customer asking for the private store still gets only the public one
+        code, res = q(JOIN_SQL, "k", "private")
+        assert code == 400 and res["charged"] == 0
+        code, res = q("SELECT count(*) FROM public.macro_sectors", "k", "private")
+        assert code == 400
+    finally:
+        srv.shutdown()
