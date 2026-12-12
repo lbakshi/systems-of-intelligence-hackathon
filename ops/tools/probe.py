@@ -54,7 +54,10 @@ def fly(n, dest, start, wins, descent=None):
         for k, b in todo], 30), len(todo), "kits")
     if cargo: ok(act(f"deep-{n}-cargo", [{"kind": "spot_trade", "node_id": "earth", "commodity": c, "delta_tonnes": q + .02} for c, q in cargo.items()], 15), len(cargo), "cargo")
     kits = [kit] + [x[0] for x in more]
-    up(n, kits, cargo)
+    rider = [k for k in os.environ.get("RIDER", "").split(",") if k]      # kits that stay at leo_return, with a little methane for their engine
+    fuel = {"lch4": .3} if rider else {}
+    if fuel: ok(act(f"deep-{n}-rider-fuel", [{"kind": "spot_trade", "node_id": "earth", "commodity": "lch4", "delta_tonnes": .32}], 15), 1, "rider fuel")
+    up(n, kits + rider, {**cargo, **fuel})
     if descent: ok(act(f"deep-{n}-descent", [{"kind": "bind_flight_software", "assembly_id": ship, "phase": "powered_descent", "program_id": descent}], 20), 1, "descent")
     while pulse()[0] < wins[0][0] - 20: time.sleep(1)
     for i, k in enumerate((.86, .8, .74, .68, .6)):      # stored hydrogen boils away, so ask for a little less each time

@@ -1,7 +1,7 @@
 """Cash hurdle: how much net cash per tick we need to beat every rival's projected finish on cash alone.
 Usage: python ops/tools/hurdle.py [PLANNED_SPEND_USD]     Read-only and free. Run it before any second mine or launch campaign."""
 import os, json, sqlite3, sys, urllib.request
-END = 10_080
+END = int(os.environ.get("END_TICK", 9_000))      # awards are at 5:15 PM, about tick 9,000; the match itself runs to 10,080
 
 def hurdle(rival_nev, pace, ticks_left, cash, spend=0.0):
     return (rival_nev + max(pace, 0.0) * ticks_left - (cash - spend)) / ticks_left

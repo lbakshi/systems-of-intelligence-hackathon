@@ -11,7 +11,7 @@ from astro.lambert import transfer_dv
 from ground_segment.config import API
 from tools.clean_orbit import carry, supply
 from tools.mission import debris, pulse
-END, COST, UNITS, FLOOR, MAX_DV = 10_080, 2_500_000, 18.2, 10_000_000, 4.4
+END, COST, UNITS, FLOOR, MAX_DV = 9_000, 2_500_000, 18.2, 10_000_000, 4.4      # awards are at 5:15 PM, about tick 9,000; the match itself runs to 10,080
 PREP = 60          # ticks from the first launch to the burn
 
 def price(q, cap): return 620 / (1 + .65 * q / cap)
