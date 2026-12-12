@@ -8,6 +8,40 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 **The plan in one line:** we still lead by five times, so stop paying to defend low orbit and rebuild our income where there is almost no debris.
 
+## Strategy update at tick 3974 (John): we must grow income now
+
+**The lead is no longer safe.** Banjoberg's leaderboard history shows three rivals gaining faster than us. A straight line is crude, but ours is the flattest.
+
+| Team | NEV | Gain per tick (last 300) | Off-Earth assets, change | Straight line passes us |
+|---|---|---|---|---|
+| **Banjo** | $52.3M | $7,700 | +$4.5M | |
+| Team Kevin #1 | $16.2M | **$43,200** | +$0.9M | **about tick 5,000 to 5,500** |
+| New Atlantis | $12.9M | $22,700 | +$9.4M | about tick 6,650 |
+| Orbital Foundry | $17.9M | $18,800 | none | about tick 7,100 |
+| Ad Astra | $13.5M | $10,500 | +$2.0M | not before the end |
+
+- Our income is about **$19,900 per tick**: compute $14,100 and falling, beamed energy $5,800 (measured over 32 ticks).
+- Team Kevin's gain is nearly all income, not equipment. Where it comes from is not known. Finding out is the first research question.
+- Our own recent NEV gain came mostly from booking new stations as assets. That counts, but only once, and only while they survive.
+
+**Where growth is, by the sim's price curve**
+
+| Market | Price | How full | What more supply does |
+|---|---|---|---|
+| Orbital compute | $106 | 745% | A group of 22 units adds about $2,300 per tick for $2.2M |
+| **Beamed energy** | $213 | 193% | Adding 200 MWh takes our income from $5,800 to about $33,700 per tick, and the price to about $148 |
+| Rare metals | $105,000/t | empty | Nobody sells. Our first metal from Ryugu is hours away |
+| Zero-g goods | $175,000/t | empty | Needs refined rare metals first |
+
+**What I recommend, in order**
+1. **Scale beamed energy now.** Our 18 beam stations sell about 27 MWh. Rivals sell about 230 MWh, so every MWh we add also lowers what they earn: 200 MWh more cuts the price they get by about 30%. Cost per beam station built at `yard-1` is not yet measured; get that number first.
+2. **Don't put it all at `leo_return`.** 65 of our craft are there, and it reached 26 t of debris at tick 3485. Build the next batch where a repair station already exists in a clean orbit, or add repair stations and spare parts in step with the fleet.
+3. **Recover boosters.** Sixteen rivals do. Each landed booster cuts 62% off the first stage of the next rocket, and beamed energy at scale means many launches.
+4. **Stop adding compute** unless a group still pays back before tick 9,000 at the price on the day.
+5. **Keep the Mars, Ryugu and Malapert flights** for the judges, but don't let them hold `leo_return` closed to growth flights.
+
+**Not verified:** the cost and build rate of beam stations, the output of each one (about 1.5 MWh by our own income), and what Team Kevin sells. The R&D agent is now tasked with exactly these.
+
 ## Next three hours (12:30 to 3:30 PM)
 
 | Time | Tick | Live match | Team |

@@ -112,3 +112,14 @@ def test_wake_stops_tools_once_over_budget_but_still_saves_the_memo(tmp_path, mo
     assert o.wake(100, "test", {"tick": 100}) == "done"
     out = capsys.readouterr().out
     assert out.count("budget is used up") == 2 and o.memo and (tmp_path / o.memo["path"]).exists()
+
+
+def test_race_flags_a_faster_rival_and_when_it_passes_us(monkeypatch):
+    monkeypatch.setattr(rnd, "PLANNING_DEADLINE_TICK", 9000)
+    rows = [["Banjo Aeronautics", 4000, 52_000_000.0, 20_000.0, 13_000_000.0, 2_000_000.0],
+            ["Team Kevin #1", 4000, 16_000_000.0, 44_000.0, 3_500_000.0, 800_000.0],
+            ["teamx", 4000, 4_159_271.0, 0.0, 0.0, 0.0]]
+    got = {r["name"]: r for r in rnd.race(rows)}
+    assert got["Team Kevin #1"]["passes_us_at_tick"] == 5500
+    assert got["Team Kevin #1"]["straight_line_at_deadline"] == 16_000_000 + 44_000 * 5000
+    assert "passes_us_at_tick" not in got["teamx"] and "passes_us_at_tick" not in got["Banjo Aeronautics"]
