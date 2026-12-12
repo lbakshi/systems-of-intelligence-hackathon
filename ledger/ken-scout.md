@@ -225,3 +225,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:18 | 4720 | Repaired stations 74 times since tick 4660 | $0 | 0 refused. Worst health 91% | Debris wear |
 | 14:19 | 4730 | STARTING heavy-80: silicon and avionics to leo_return, then solar stations | $0 | In progress | Repair stock is low; also adds off-Earth assets |
 | 14:20 | 4767 | heavy-80 (supply) finished | $198,001 | Income $37,140 to $39,527 per tick | Cost is estimated from the change in cash |
+| 14:21 | 4768 | STARTING heavy-81: silicon and avionics to leo_return, then solar stations | $0 | In progress | Repair stock is low; also adds off-Earth assets |
