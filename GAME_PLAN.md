@@ -37,7 +37,7 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 | Zero-g goods | $175,000/t | empty | Needs refined rare metals first |
 
 **What I recommend, in order**
-1. **Scale beamed energy now.** Our 18 beam stations sell about 27 MWh. Rivals sell about 230 MWh, so every MWh we add also lowers what they earn: 200 MWh more cuts the price they get by about 30%. Cost per beam station built at `yard-1` is not yet measured; get that number first.
+1. **Scale beamed energy now.** Our 18 beam stations sell about 27 MWh. Rivals sell about 230 MWh, so every MWh we add also lowers what they earn: 200 MWh more cuts the price they get by about 30%. **Cost, now measured (tick 4211):** a rocket of six beam stations costs about $1.22M and adds about $1,700 per tick, a payback near 700 ticks. That is about twice a compute group's return per dollar, but far from cheap: the 200 MWh in the table above would take roughly 130 stations and about $27M. So add batches one at a time, each gated on what the last one measured (rnd/t04211-beam-batch-6-one-rocket-gated.md).
 2. **Don't put it all at `leo_return`.** 65 of our craft are there, and it reached 26 t of debris at tick 3485. Build the next batch where a repair station already exists in a clean orbit, or add repair stations and spare parts in step with the fleet.
 3. **Recover boosters.** Sixteen rivals do. Each landed booster cuts 62% off the first stage of the next rocket, and beamed energy at scale means many launches.
 4. **Stop adding compute** unless a group still pays back before tick 9,000 at the price on the day.
