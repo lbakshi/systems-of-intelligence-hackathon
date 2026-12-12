@@ -26,6 +26,8 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 **Server restart at about tick 2702:** the match rolled back to about tick 2651. `heavy-42` and its three kits were undone and refunded, so group three is being flown again as `heavy-45`.
 
+**Ideas not yet approved, server milestones and corrections:** see [`docs/ideas.md`](docs/ideas.md).
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
