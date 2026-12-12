@@ -52,7 +52,8 @@ MCP_CONFIG = os.environ.get("CEO_MCP_CONFIG")          # written at container st
 READ_TOOLS += MCP_TOOLS
 # Code agents commit locally and ship with scripts/ship.py (tests, guards, push to main, ledger row); no raw push.
 CODE_TOOLS = READ_TOOLS + ["Edit", "Write", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git checkout:*)",
-                           "Bash(git rebase:*)", "Bash(git fetch:*)", "Bash(mkdir:*)", "Bash(python3 scripts/ship.py:*)"]
+                           "Bash(git rebase:*)", "Bash(git fetch:*)", "Bash(mkdir:*)", "Bash(python3 scripts/ship.py:*)",
+                           "Bash(gh workflow run:*)", "Bash(gh run list:*)", "Bash(gh run view:*)"]
 
 
 def record(actor: str, decision: str, rationale: str) -> None:

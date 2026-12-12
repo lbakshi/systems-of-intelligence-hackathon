@@ -54,11 +54,16 @@ def main() -> None:
         from agents.operator import Operator
         operator = Operator(pub, priv)
         threading.Thread(target=operator.run, name="operator", daemon=True).start()
-    srv = serve(pub, priv, col, agent=agent, ceo=ceo, operator=operator)
+    from lake.sentinel import Sentinel             # passive crisis watch: always on, no model calls
+    sentinel = Sentinel(pub, priv, ledger=(lambda t, a, r, w: operator.ledger(t, a, 0, r, w, "ledger/sentinel.md"))
+                        if operator is not None else None)
+    threading.Thread(target=sentinel.run, name="sentinel", daemon=True).start()
+    srv = serve(pub, priv, col, agent=agent, ceo=ceo, operator=operator, sentinel=sentinel)
 
     def shutdown(*_):
         col.stop.set()
         stopping.set()
+        sentinel.stop.set()
         for a in (agent, ceo, operator):
             if a:
                 a.stop.set()

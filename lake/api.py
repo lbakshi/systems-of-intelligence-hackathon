@@ -165,7 +165,7 @@ def _default(o):
     return str(o)
 
 
-def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, operator=None):
+def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, operator=None, sentinel=None):
     admin_token = os.environ.get("LAKE_ADMIN_TOKEN", "")
 
     class H(BaseHTTPRequestHandler):
@@ -243,6 +243,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
                         "agent": agent.stats if agent else None,
                         "ceo": ceo.stats if ceo else None,
                         "operator": operator.stats if operator else None,
+                        "sentinel": sentinel.stats if sentinel else None,
                         "agent_trace": [dict(zip(("tick", "kind", "name", "input", "result"), r)) for r in priv.cursor().execute(
                             "SELECT tick, kind, name, CAST(input AS VARCHAR), left(result, 300) FROM agent_log "
                             "ORDER BY id DESC LIMIT 15").fetchall()] if agent else None,
@@ -295,7 +296,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
                         return self.send(200, {"company_id": co, "api_key": secret,
                                                "credits": billing.balance(priv, co)})
                     return self.send(404, {"error": "not_found"})
-                if path not in ("/v1/query", "/v1/intel", "/v1/lineage", "/v1/decisions", "/v1/messages", "/v1/chats", "/v1/prices", "/v1/ceo", "/v1/ceo/orders", "/v1/ceo/propose", "/v1/ceo/budget", "/v1/ceo/strategy"):
+                if path not in ("/v1/query", "/v1/intel", "/v1/lineage", "/v1/decisions", "/v1/messages", "/v1/chats", "/v1/prices", "/v1/ceo", "/v1/ceo/orders", "/v1/ceo/propose", "/v1/ceo/budget", "/v1/ceo/strategy", "/v1/ceo/anomalies", "/v1/ceo/wake"):
                     return self.send(404, {"error": "not_found"})
                 co = self.company()
                 if not co:
@@ -322,6 +323,15 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
                                            if status == "blocked" else "queued for in-game delivery"})
                 if path == "/v1/ceo/budget" and co == settings.INTERNAL_COMPANY and operator is not None:
                     return self.send(200, operator.budget(tick_now))
+                if path in ("/v1/ceo/anomalies", "/v1/ceo/wake") and co == settings.INTERNAL_COMPANY:
+                    if sentinel is None:
+                        return self.send(409, {"error": "sentinel not running"})
+                    if path == "/v1/ceo/wake":           # polled by scripts/ceo-loop.sh: new severe anomalies, once each
+                        return self.send(200, {"wake": sentinel.wake()})
+                    if d.get("ack") is not None:
+                        ok = sentinel.ack(int(d["ack"]), str(d.get("actor") or "ceo"), str(d.get("note") or ""))
+                        return self.send(200 if ok else 404, {"ok": ok})
+                    return self.send(200, {"anomalies": sentinel.list(str(d.get("status") or "open"))})
                 if path == "/v1/ceo/strategy" and co == settings.INTERNAL_COMPANY and operator is not None:
                     out = operator.strategy(tick_now, d)
                     return self.send(400 if "error" in out else 200, out)
@@ -340,7 +350,7 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
                         "SELECT payload->>'id' FROM listings WHERE tick=(SELECT max(tick) FROM listings) AND company_id=?",
                         [settings.OUR_COMPANY_ID]).fetchall()}
                     who = str(d.get("actor") or "swarm")[:40]
-                    bucket = d.get("bucket") if d.get("bucket") in ("experiment", "scale") else None
+                    bucket = d.get("bucket") if d.get("bucket") in ("experiment", "scale", "ops") else None
                     try:
                         declared = float(d.get("est_cost_usd") or 0)
                     except (TypeError, ValueError):
@@ -434,9 +444,10 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None, 
     return H
 
 
-def serve(pub: Store, priv: Store, collector=None, port: int | None = None, agent=None, ceo=None, operator=None) -> ThreadingHTTPServer:
+def serve(pub: Store, priv: Store, collector=None, port: int | None = None, agent=None, ceo=None, operator=None,
+          sentinel=None) -> ThreadingHTTPServer:
     settings.load_prices(priv)
     srv = ThreadingHTTPServer(("0.0.0.0", settings.PORT if port is None else port),
-                              make_handler(pub, priv, collector, agent, ceo, operator))
+                              make_handler(pub, priv, collector, agent, ceo, operator, sentinel))
     srv.daemon_threads = True
     return srv

@@ -17,7 +17,7 @@ import re
 import subprocess
 import sys
 
-PROTECTED = ("infra/", ".github/", ".env", "lake/billing.py", "lake/store.py")
+PROTECTED = (".env",)   # full deploy rights (humans, tick ~5050): only secrets files are off limits; the secret scan still runs
 SECRET = re.compile(r"(github_pat_|ghp_|sk-ant-|sr-[0-9a-f]{16}|bbi_[0-9a-f]{8}|AccountKey=)")
 
 

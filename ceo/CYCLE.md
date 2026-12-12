@@ -1,3 +1,9 @@
+0. **Anomalies first.** `curl -s -X POST $LAKE_PUBLIC_URL/v1/ceo/anomalies -H "X-API-Key: $LAKE_INTERNAL_KEY" -d '{}'`
+   lists what the sentinel sees open (failures, stock runways, lost assets, NEV/revenue drops, wear, cash runway). Handle
+   every high or critical one before anything else, then ack it with what you did:
+   `-d '{"ack": <id>, "actor": "ceo", "note": "..."}'`. Never filter refused receipts (`ok = false`) out of a query to
+   cut noise: refusals are how the last crisis showed up.
+
 New cycle. Start by catching up on what everyone has done:
 1. `git pull` in /work/repo and read `/data/ceo/journal.md` (create it if missing).
 2. Read the newest rows of every `ledger/*.md` since your last cycle: teammates (`ken-scout` flies the fleet),
