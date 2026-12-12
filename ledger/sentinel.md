@@ -9,3 +9,4 @@ Written by the terminal container (sentinel).
 | 22:46 | 5368 | ANOMALY HIGH: assets/assemblies | $0 | 3 assemblies lost (not scrapped) since tick 5309: 76 -> 71; at this rate the fleet is gone in ~1,396 ticks | sentinel (passive crisis watch); CEO woken |
 | 22:47 | 5393 | ANOMALY HIGH: cash/cash | $0 | cash $37,914,578 falls $15,619/tick: out of cash in ~2,427 ticks, before the match ends | sentinel (passive crisis watch); CEO woken |
 | 23:08 | 5901 | ANOMALY HIGH: cash/cash | $0 | cash $43,833,453 falls $11,682/tick: out of cash in ~3,752 ticks, before the match ends | sentinel (passive crisis watch); CEO woken |
+| 23:31 | 6452 | ANOMALY HIGH: runway/geo_ring:structural_parts | $0 | structural_parts at geo_ring has run out: 10 orders refused in 10 ticks, short ~0.1 t per tick. Whatever depends on it (repairs, builds) is stalled now. | sentinel (passive crisis watch); CEO woken |
