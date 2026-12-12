@@ -2,7 +2,7 @@
 
 Snapshot from tick ~1300 (11:55 AM, December 12). For what has happened since, read [`ledger/`](ledger/) and [`HANDOFF.md`](HANDOFF.md). For setup and the rules agents follow, read [`AGENTS.md`](AGENTS.md).
 
-> **Urgent: automatic repairs have been off since tick 1302.** Stations at `leo_freeflyer` were losing about 10% health every 25 to 50 ticks, so the fleet could start failing within 10 to 20 minutes. Restarting needs a human's OK. Steps are in [`HANDOFF.md`](HANDOFF.md#nothing-is-running-repairs-are-off).
+> **Repairs are back on** since about tick 1358, after being off from tick 1302. They run on Ken's Mac under the name `ken-scout`. **Don't start a second copy.**
 
 **The plan in one line:** we have a big lead from compute, so keep that fleet alive, stop adding to it, and use the cash to open a market our rivals can't easily follow us into.
 
@@ -53,7 +53,7 @@ The three new businesses all depend on **refined rare metals**. Whoever gets a s
 ## Objectives
 
 ### 1. Keep the fleet alive (now)
-- [ ] **Get repairs running again.** One copy only, across the whole team
+- [x] Get repairs running again. One copy only, across the whole team
 - [ ] Find out how many spare parts are left at each orbit. Each repair uses about 0.5 t
 - [ ] Move the recorder and repair watcher to Azure, so a closed laptop can't stop our income
 

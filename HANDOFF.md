@@ -21,6 +21,8 @@ Written at tick 1164 (about 11:49 AM PT, December 12). Ken has ended this sessio
 
 ## Nothing is running: repairs are off
 
+> **Update, tick ~1358:** Ken asked for both to run again. The recorder and repair watcher are on Ken's Mac, started by `ken-scout`. Don't start another watcher.
+
 Ken stopped the recorder and the repair watcher on the Mac by tick 1302. **No station is being repaired until someone starts them again.** At `leo_freeflyer`, stations were losing roughly 10% health every 25 to 50 ticks, so this is the most urgent item.
 
 To restart, from `ops/` with `.env` filled in at the repo root, and a human's OK because the watcher sends live orders:
