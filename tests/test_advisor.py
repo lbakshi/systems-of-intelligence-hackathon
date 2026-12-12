@@ -271,3 +271,37 @@ def test_dashboard_page_script_parses(tmp_path):
     js.write_text("\n".join(re.findall(r"<script>(.*?)</script>", html, re.S)))
     r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+def test_spend_parsing_and_unrecorded_bursts(tmp_path):
+    from dashboard.spend import ReceiptLog, parse_cost, parse_usd, reconcile
+    assert parse_usd("bought 415.00t lox at earth_uchinoura for $72090 ($174/t)") == 72090
+    assert parse_usd("built 'heavy-8' (asm-37394) at earth_uchinoura for $289,599") == 289599
+    assert parse_usd("bound Ascent GNC to asm-1") == 0
+    assert parse_cost("$2,068,546") == 2068546 and parse_cost("$0") == 0 and parse_cost("-$40") == 0
+    log = ReceiptLog(tmp_path / "r.jsonl")
+    log.record(2900, "bought 100t lox for $25000 ($250/t)", True)
+    log.record(2900, "bought 100t lox for $25000 ($250/t)", True)     # duplicate packet
+    log.record(2903, "built 'heavy-30' for $300000", True)
+    log.record(2904, "refused: insufficient cash for $9999", False)    # failed: not a charge
+    log.record(3100, "bought 10t lch4 for $5000", True)
+    assert len(log.snapshot()) == 3
+    # ken-scout logged the 3100 purchase; nobody logged the 2900-2903 burst (the CFO-trial case).
+    rows = [{"agent": "ken-scout", "tick": 3098, "usd": 5000.0}]
+    out = reconcile(log.snapshot(), rows, 3200)
+    status = {b["start"]: b["status"] for b in out["bursts"]}
+    assert status == {3100: "recorded", 2900: "unrecorded"}
+    assert out["unrecorded_total"] == 325000 and out["receipts_total"] == 330000
+    assert out["logged_by_agent"] == {"ken-scout": 5000.0}
+    assert ReceiptLog(tmp_path / "r.jsonl").snapshot() == log.snapshot()   # persisted
+
+
+def test_spend_pending_and_proposals_not_spend(tmp_path):
+    from dashboard.leadership import NOT_SPEND, classify
+    from dashboard.spend import ReceiptLog, reconcile
+    log = ReceiptLog(tmp_path / "r.jsonl")
+    log.record(4080, "bought 5.50t avionics for $164966", True)
+    out = reconcile(log.snapshot(), [], 4090)            # 10 ticks old: ledgers may still log it
+    assert out["bursts"][0]["status"] == "pending" and out["unrecorded_total"] == 0 and out["pending_total"] == 164966
+    assert reconcile(log.snapshot(), [], 4200)["bursts"][0]["status"] == "unrecorded"
+    assert classify("PROPOSAL (fleet, needs a human or ken-scout): Re-check the floor", "$2,500,000") in NOT_SPEND

@@ -104,3 +104,11 @@ GAME_PLAN.md says a live trial is on): last decision, next due tick, and a merge
 terminal's public /status and the ledgers in git. *Lesson:* /status counters live in memory and reset when a
 container restarts (seen at tick ~3045, operator pulses back to 0), so the panel falls back on
 data/leadership_log.jsonl for "last decided".
+
+**Tick ~4100: CEO/CFO spending wasn't recorded.** The CEO and operator truly spent $0 (advisory; every
+operator pulse was "hold"), the CFO logs advice as $0 rows, and during the CFO live-order trial (ticks
+2899-2995) the CFO wrote no ledger rows at all. Receipts don't name the agent (one shared token), and the panel
+only trusted each agent's own Cost column. *Advisor:* dashboard/spend.py records every paid receipt from the
+stream (data/receipts.jsonl) and reconciles bursts against all team ledgers (+/-40 ticks): recorded,
+pending (fresh), partly recorded, or unrecorded. Proposals/advice/holds don't count as spend (the operator's
+tick-3190 "$2,500,000" was a PROPOSAL). Receipts are only seen while the dashboard runs.

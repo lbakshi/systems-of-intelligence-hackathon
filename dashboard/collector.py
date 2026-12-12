@@ -26,8 +26,9 @@ MAX_HISTORY = 3000
 
 class Collector:
     def __init__(self, client: Client | None = None, interval: float = 2.0, history_file: Path = HISTORY_FILE,
-                 changes_file: Path = CHANGES_FILE, decisions_file: Path = DECISIONS_FILE):
+                 changes_file: Path = CHANGES_FILE, decisions_file: Path = DECISIONS_FILE, receipts=None):
         self.client = client or Client(source="dashboard")
+        self.receipts = receipts   # dashboard.spend.ReceiptLog: every receipt that cost money
         self.interval = interval
         self.history_file = history_file
         self.lock = threading.Lock()
@@ -103,6 +104,8 @@ class Collector:
                     text = d.get("message") or d.get("summary") or json.dumps(d)[:200]
                     self._events.append({"tick": p.get("tick"), "kind": p.get("kind"),
                                          "ok": d.get("ok"), "text": text})
+                    if self.receipts is not None and p.get("kind") == "action_receipt":
+                        self.receipts.record(p.get("tick"), text, d.get("ok"))
             if not s.get("has_more"):
                 break
         return pulse

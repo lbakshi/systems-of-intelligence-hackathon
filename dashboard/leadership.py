@@ -24,6 +24,7 @@ from pathlib import Path
 
 import httpx
 
+from dashboard.spend import agent_name, parse_cost, reconcile
 from ground.config import ROOT
 
 LAKE_URL = os.environ.get("LAKE_PUBLIC_URL", "https://banjo-lake.redpebble-74d184a2.westus3.azurecontainerapps.io").rstrip("/")
@@ -32,6 +33,7 @@ CEO_EVERY_TICKS = 300
 OPERATOR_PULSE_TICKS = 40
 CEO_PHASES = ["SCAN", "PLAN", "EXPERIMENTS", "SYNTHESIZE", "DONE"]
 LEDGERS = {"CFO": "ledger/ken-cfo.md", "CEO operator": "ledger/ceo-operator.md"}
+NOT_SPEND = {"proposal", "advice", "hold", "brief"}
 
 AGENTS = {
     "CEO": {
@@ -90,7 +92,10 @@ def parse_ledger(text: str, agent: str) -> list[dict]:
 
 
 class LeadershipWatcher:
-    def __init__(self, repo: Path = ROOT, log_file: Path = LOG_FILE, status_every: float = 20, git_every: float = 60):
+    def __init__(self, repo: Path = ROOT, log_file: Path = LOG_FILE, status_every: float = 20, git_every: float = 60,
+                 receipts=None):
+        self.receipts = receipts          # dashboard.spend.ReceiptLog, shared with the collector
+        self.all_rows: list[dict] = []    # every team ledger row with a parsed cost, for spend reconciliation
         self.repo, self.log_file = repo, log_file
         self.status_every, self.git_every = status_every, git_every
         self.lock = threading.RLock()
@@ -143,11 +148,19 @@ class LeadershipWatcher:
         except Exception as e:  # noqa: BLE001 - offline: fall back to what we have
             self.errors["git"] = f"git fetch failed: {type(e).__name__}"
         ledgers = {agent: parse_ledger(self._read(path), agent) for agent, path in LEDGERS.items()}
+        try:
+            paths = [p for p in self._git("ls-tree", "--name-only", "origin/main", "ledger/").split() if p.endswith(".md")]
+        except Exception:  # noqa: BLE001
+            paths = sorted(str(p.relative_to(self.repo)) for p in (self.repo / "ledger").glob("*.md"))
+        # Proposals, advice and holds carry the price of an idea, not money spent (e.g. the operator's
+        # tick-3190 "$2,500,000" PROPOSAL), so only other rows count as spend.
+        all_rows = [{**r, "usd": 0.0 if r["kind"] in NOT_SPEND else parse_cost(r["cost"])}
+                    for p in paths for r in parse_ledger(self._read(p), agent_name(p))]
         plan = self._read("GAME_PLAN.md")
         mode = next((re.sub(r"[*_`]", "", ln).strip("> ").strip() for ln in plan.splitlines()
                      if "CFO" in ln and re.search(r"live (trial|order)", ln, re.I)), None)
         with self.lock:
-            self.ledgers, self.cfo_mode = ledgers, mode
+            self.ledgers, self.cfo_mode, self.all_rows = ledgers, mode, all_rows
             self.updated["git"] = time.time()
 
     def run_forever(self) -> None:
@@ -239,4 +252,11 @@ class LeadershipWatcher:
         for c in cards.values():
             c["ticks_since"] = (tick - c["last_tick"]) if (tick and c.get("last_tick") is not None) else None
             c["due_in"] = (c["next_due_tick"] - tick) if (tick and c.get("next_due_tick") is not None) else None
-        return {"cards": cards, "timeline": tl, "errors": errors, "updated": updated, "lake_url": LAKE_URL}
+        with self.lock:
+            rows = list(self.all_rows)
+        spend = reconcile(self.receipts.snapshot() if self.receipts else [], rows, tick)
+        for name, c in cards.items():
+            c["logged_spend_all"] = sum(r["usd"] for r in rows if r["agent"] == name)
+            c["logged_spend_window"] = spend["logged_by_agent"].get(name, 0.0)
+        return {"cards": cards, "timeline": tl, "spend": spend, "errors": errors, "updated": updated,
+                "lake_url": LAKE_URL}

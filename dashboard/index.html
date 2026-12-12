@@ -131,7 +131,8 @@ details.tbl table td,details.tbl table th{padding:3px 6px}
   </section>
   <section class="card span4"><details class="fold" id="fold-recs" open><summary><h2>What to do now</h2><span class="cnt" id="recs-cnt"></span></summary><div id="recs"></div></details></section>
   <section class="card span12 scroll"><details class="fold" id="fold-lead" open><summary><h2>Leadership agents: CEO, CEO operator, CFO (how and when they decide)</h2><span class="cnt" id="lead-cnt"></span></summary>
-    <div class="lead" id="lead-cards"></div><table id="lead-tl"></table><div class="err" id="lead-err"></div></details></section>
+    <div class="lead" id="lead-cards"></div><h2 style="margin-top:14px">Spending: what the server charged vs what agents logged</h2><div id="lead-spend"></div>
+    <h2 style="margin-top:14px">Decision timeline</h2><table id="lead-tl"></table><div class="err" id="lead-err"></div></details></section>
   <section class="card span6"><h2>Revenue and spending per tick</h2><div id="c-rev"></div></section>
   <section class="card span6"><h2>Compute supply per tick: ours vs rivals</h2><div id="c-supply"></div></section>
   <section class="card span6"><h2>Compute price ($ per PFLOP)</h2><div id="c-price"></div></section>
@@ -277,6 +278,17 @@ function render(s){
       <td style="white-space:normal;min-width:280px">${esc((r.headline||"").slice(0,260))}</td><td>${esc(r.cost||"")}</td>
       <td style="white-space:normal;min-width:240px" class="sub">${esc(((r.why||"")+" "+(r.result||"")).trim().slice(0,260))}</td></tr>`).join("");
     $("lead-cnt").textContent=`${(LDR.timeline||[]).length} recent decisions`;
+    const SP=LDR.spend||{};
+    $("lead-spend").innerHTML=`<p class="sub">Last ${num(SP.window_ticks)} ticks (receipts recorded since tick ${SP.receipts_since_tick??"–"}, while this dashboard runs).
+      Server charged <b>${usd(SP.receipts_total)}</b> in ${num(SP.receipts_count)} receipts · ledgers logged <b>${usd(SP.logged_total)}</b>
+      (${Object.entries(SP.logged_by_agent||{}).map(([a,v])=>`${esc(a)} ${usd(v)}`).join(" · ")||"none"}) ·
+      <b class="${(SP.unrecorded_total||0)>0?"neg":"pos"}">unrecorded ${usd(SP.unrecorded_total)}</b>
+      ${(SP.pending_total||0)>0?` · pending ${usd(SP.pending_total)} (last 40 ticks; ledgers may still log it)`:""}</p>
+      <p class="sub">Card totals (all time, from each agent's own ledger): ${Object.entries(LDR.cards||{}).map(([a,c])=>`${esc(a)} ${usd(c.logged_spend_all)}`).join(" · ")}.
+      The server doesn't say which agent sent an order (one shared token), so a burst with no logged cost nearby is flagged, not attributed.</p>
+      <table><tr><th>Ticks</th><th>Charged</th><th>Logged nearby</th><th>By</th><th>Status</th><th>What</th></tr>`+
+      (SP.bursts||[]).map(b=>`<tr><td>${num(b.start)}–${num(b.end)}</td><td>${usd(b.total)}</td><td>${usd(b.logged)}</td><td>${esc((b.agents||[]).join(", ")||"–")}</td>
+      <td class="${b.status==="recorded"?"pos":b.status==="pending"?"sub":"neg"}">${esc(b.status)}</td><td style="white-space:normal" class="sub">${esc((b.items||[]).join("; ").slice(0,220))}</td></tr>`).join("")+`</table>`;
     $("lead-err").textContent=Object.values(LDR.errors||{}).join(" · ");
   }
   const RV=s.rivals||{};

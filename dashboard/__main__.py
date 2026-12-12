@@ -18,6 +18,7 @@ from dashboard.leaders import compare as compare_leaders
 from dashboard.collector import Collector
 from dashboard.leadership import LeadershipWatcher
 from dashboard.regime import RegimeTracker
+from dashboard.spend import ReceiptLog
 
 INDEX = Path(__file__).with_name("index.html")
 
@@ -73,7 +74,8 @@ def make_handler(col: Collector, regime: RegimeTracker, leadership: LeadershipWa
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8090
     interval = float(sys.argv[2]) if len(sys.argv) > 2 else 2.0
-    col = Collector(interval=interval)
+    receipts = ReceiptLog()   # every receipt that cost money, shared by the collector and leadership panel
+    col = Collector(interval=interval, receipts=receipts)
     regime = RegimeTracker()
     col.poll_once()
 
@@ -90,7 +92,7 @@ def main() -> None:
 
     col.start()
     threading.Thread(target=advise_loop, daemon=True, name="advisor").start()
-    leadership = LeadershipWatcher()   # CEO / operator / CFO: public /status + ledgers, read-only
+    leadership = LeadershipWatcher(receipts=receipts)   # CEO / operator / CFO: public /status + ledgers, read-only
     leadership.start()
     srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(col, regime, leadership))
     print(f"Banjo NEV dashboard: http://127.0.0.1:{port}  (private, free endpoints only, poll {interval:g} s)")
