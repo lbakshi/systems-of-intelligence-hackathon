@@ -31,3 +31,8 @@ Times before the first scripted entry are approximate.
 | 11:30 | 738 | Repaired `compute-2` at 72% health | $0 | off-Earth repair at 'leo_freeflyer' requires co-located robotic capability (Fabricator, ShipyardCore, or FrameMobile rover) | Debris wear |
 | 11:30 | 749 | Repaired `compute-3` at 84% health | $0 | off-Earth repair at 'leo_freeflyer' requires co-located robotic capability (Fabricator, ShipyardCore, or FrameMobile rover) | Debris wear |
 | 11:30 | 751 | Repaired `compute-2` at 70% health | $0 | off-Earth repair at 'leo_freeflyer' requires co-located robotic capability (Fabricator, ShipyardCore, or FrameMobile rover) | Debris wear |
+| 11:30 | 740 | CORRECTION: every 'Repaired' row from tick 702 to 738 failed | $0 | No repair happened. Watcher fixed to report failures and to wait for a rover | Orbital repair needs a rover, fabricator or shipyard at the same node |
+| 11:30 | 678 | Launched lifter-3 to leo_freeflyer, deployed compute-3 (tick 680), scrapped the rocket | $0 | Earning; 14.1 t parts left there | Already paid for; logged late |
+| 11:30 | 685 | Result of the Banjo-Heavy-A test | $0 | Passed: 174 x 204 km, 49.6 t fuel left | Cost is in the earlier row |
+| 11:30 | 705 | Built and fuelled heavy-4 with high-kit-4 | $708,642 | Done | Long-term station away from debris |
+| 11:30 | 714 | Launched heavy-4 to leo_return (tick 712), then departed for sel1_sentinel | $0 | In transit, arrives tick 824. Transfer used 3613 m/s | sel1_sentinel has constant sun and about 0.1 t of debris |
