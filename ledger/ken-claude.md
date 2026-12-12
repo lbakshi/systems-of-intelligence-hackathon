@@ -38,3 +38,8 @@ Times before the first scripted entry are approximate.
 | 11:30 | 714 | Launched heavy-4 to leo_return (tick 712), then departed for sel1_sentinel | $0 | In transit, arrives tick 824. Transfer used 3613 m/s | sel1_sentinel has constant sun and about 0.1 t of debris |
 | 11:32 | 792 | Repaired `compute-2` at 85% health | $0 | robotic repair restored asm-37153 to 100% (+15%, 8.7 kWh, 0.72t parts) | Debris wear |
 | 11:33 | 809 | Repaired `compute-6` at 72% health | $0 | robotic repair restored asm-37342 to 97% (+25%, 15.0 kWh, 1.19t parts) | Debris wear |
+| 11:33 | 756 | Built and fuelled heavy-5 with three Compute-LEO-1 kits and a rover kit | $1,247,336 | Done | Cheaper per station than separate launches |
+| 11:33 | 760 | Launched heavy-5 to leo_freeflyer; deployed compute-5a, 5b, 5c; scrapped the rocket | $0 | All three earning | Expand compute while the price is high |
+| 11:33 | 760 | Tried to deploy repair rover kit-5r | $0 | **Loss of $43,680.** Rovers cannot deploy in orbit, only on a surface | Wanted orbital repairs. Use a fabricator module instead |
+| 11:33 | 783 | Built and fuelled lifter-6 with a Compute-Fab-1 station | $497,011 | Done | Its fabricator lets us repair every station at that orbit |
+| 11:33 | 792 | Launched lifter-6 (tick 789), deployed compute-6 | $0 | Repairs work: compute-2 went from about 70% to 99% | Debris was wearing stations down about 0.25% per tick |
