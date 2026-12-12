@@ -29,7 +29,18 @@ COSTS = {
     "single_launch_overhead": 295_202.0,  # lifter build + fuel, scrapped after deploy
     "heavy_overhead_per_kit": 168_000.0,  # heavy-5: (1,247,336 - 3 kits - rover) / 3
 }
-CASH_RESERVE = 300_000.0
+CASH_RESERVE = 500_000.0           # GAME_PLAN.md reserve
+MAX_PAYBACK_TICKS = 500            # GAME_PLAN.md: grow compute while payback < 500 ticks
+
+# Businesses the server has refused. Only recommend them once unblocked.
+# Lesson (12 Dec): I recommended GEO power transmitters from price math alone;
+# the server needs a vacuum shipyard + refined_rare + zero-g semiconductors.
+# Always check buildability (BOM obtainable) before ranking a business.
+BLOCKED = {
+    "power_transmitter": "server: requires Vacuum Orbital Shipyard assembly + 2 t refined_rare + "
+                         "2.25 t zero_g_semiconductors; Earth won't sell refined_rare (GAME_PLAN.md)",
+    "zero_g_manufacturing": "Earth refuses refined_rare / water_ice; order book empty (ledger tick 1020)",
+}
 
 # Beaming coupling x sunlit fraction by orbit (PHYSICS_SPEC §5).
 BEAM_SITES = {
@@ -56,6 +67,16 @@ def slope(samples: list[dict], key, window: int = 20) -> float | None:
     if len(pts) < 2 or pts[-1][0] == pts[0][0]:
         return None
     return (pts[-1][1] - pts[0][1]) / (pts[-1][0] - pts[0][0])
+
+
+def robust_trend(values: list[float], max_step: float = 0.05) -> float | None:
+    """Median per-tick change, ignoring jumps >= max_step (repairs, one-off hits)."""
+    diffs = [b - a for a, b in zip(values, values[1:]) if abs(b - a) < max_step]
+    if len(diffs) < 5:
+        return None
+    diffs.sort()
+    mid = len(diffs) // 2
+    return diffs[mid] if len(diffs) % 2 else (diffs[mid - 1] + diffs[mid]) / 2
 
 
 def thermal_band(temp_k: float | None) -> tuple[str, str]:
@@ -131,7 +152,8 @@ def analyze(state: dict, now: datetime | None = None, deadline: datetime | None 
     assemblies = []
     for a in pulse.get("assemblies") or []:
         label = a.get("label") or a.get("assembly_id")
-        h_slope = slope(hist, lambda s, l=label: (s.get("assemblies") or {}).get(l, {}).get("health"), window=30)
+        series = [(s.get("assemblies") or {}).get(label, {}).get("health") for s in hist[-40:]]
+        h_slope = robust_trend([v for v in series if v is not None])
         health = a.get("health")
         ttw = None
         if health is not None and h_slope is not None and h_slope < -1e-6:
@@ -152,12 +174,13 @@ def analyze(state: dict, now: datetime | None = None, deadline: datetime | None 
     sec = macro.get("sectors") or {}
     comp, beam = sec.get("orbital_compute") or {}, sec.get("beamed_energy") or {}
     market = {"compute": comp, "beamed": beam}
-    comp_rate = slope(hist, "rev_compute") or 0.0
-    beam_rate = slope(hist, "rev_beamed") or 0.0
+    # Recent ticks only: revenue swings with shocks and pass windows.
+    comp_rate = slope(hist, "rev_compute", window=6) or 0.0
+    beam_rate = slope(hist, "rev_beamed", window=6) or 0.0
     marginal = {}
     if comp:
         qw, cap, base, p = comp["tick_world_supply"], comp["demand_capacity"], comp["base_price_usd"], comp["clearing_price_usd"]
-        q_ours = comp_rate / p if p else 0.0
+        q_ours = min(comp_rate / p, qw) if p else 0.0
         new_p = demand_price(base, qw + CLUSTER_PFLOP, cap)
         marginal["compute_cluster"] = {
             "our_pflop": q_ours, "our_share": (q_ours / qw) if qw else 0.0,
@@ -173,7 +196,8 @@ def analyze(state: dict, now: datetime | None = None, deadline: datetime | None 
             mwh = TRANSMITTER_KW * SIM_HOURS_PER_TICK / 1000.0 * k
             new_p = demand_price(base, qw + mwh, cap)
             best[site] = {"mwh_per_tick": mwh, "delta_rev_per_tick": (q_ours + mwh) * new_p - q_ours * p}
-        marginal["power_transmitter"] = {"our_mwh": q_ours, "price_now": p, "by_site": best}
+        marginal["power_transmitter"] = {"our_mwh": q_ours, "price_now": p, "by_site": best,
+                                         "blocked": BLOCKED.get("power_transmitter")}
     market["marginal"] = marginal
 
     # ---- launch economics for one more compute kit on a multi-kit heavy
@@ -193,11 +217,29 @@ def analyze(state: dict, now: datetime | None = None, deadline: datetime | None 
             "gain_by_end": d * ticks_to_end - sunk,
         }
 
+    # ---- rolling windows (~1, 5, 15 min of wall clock at 2.5 s/tick)
+    windows = {}
+    for name, w in (("1m", 24), ("5m", 120), ("15m", 360)):
+        r = slope(hist, lambda s: (s.get("rev_compute") or 0) + (s.get("rev_beamed") or 0), window=w)
+        c = slope(hist, "cash", window=w)
+        windows[name] = {"ticks": w, "nev_rate": slope(hist, "nev", window=w), "rev_rate": r,
+                         "spend_rate": (r - c) if (r is not None and c is not None) else None,
+                         "price_change": slope(hist, "p_compute", window=w)}
+    metrics["windows"] = windows
+
+    # ---- concentration risk: share of earning stations per orbit
+    earning = [a for a in assemblies if not a["vehicle"] and not a["in_transit"]]
+    by_node: dict = {}
+    for a in earning:
+        by_node[a["node"]] = by_node.get(a["node"], 0) + 1
+    metrics["stations_by_node"] = by_node
+
     lowest_debris = sorted(
         [(nid, n.get("debris_t")) for nid, n in nodes.items() if n.get("debris_t") is not None],
         key=lambda x: x[1],
     )[:5]
 
+    metrics["shocks"] = [sh for sh in (state.get("shocks") or []) if (sh.get("end_tick") or 0) >= tick]
     recs = recommend(metrics, assemblies, market, launch, nodes, pulse, cash, debt, dsn_rate)
     return {"metrics": metrics, "assemblies": assemblies, "market": market,
             "launch": launch, "lowest_debris": lowest_debris, "recommendations": recs}
@@ -232,6 +274,20 @@ def recommend(metrics, assemblies, market, launch, nodes, pulse, cash, debt, dsn
                 "It cannot dodge debris and adds heat/SEU risk. Scrap it into parts for station repairs "
                 "unless it has a next job.")
 
+    # 1b. World shocks (catalog.active_shocks) explain sudden drops.
+    for sh in metrics.get("shocks") or []:
+        left = (sh.get("end_tick") or 0) - metrics["tick"]
+        add("warn", f"{sh.get('kind', 'shock')} active: {left} ticks left (until tick {sh.get('end_tick')})",
+            f"{sh.get('description', '')} Severity {sh.get('severity')}. Expect lower output and extra wear; hold "
+            "launches, watch deep-space stations (no relay cover), repair after it ends.")
+    w = metrics.get("windows") or {}
+    r1, r15 = (w.get("1m") or {}).get("rev_rate"), (w.get("15m") or {}).get("rev_rate")
+    if r1 is not None and r15 and r15 > 0 and r1 < 0.6 * r15:
+        cause = " Cause: active shock (see above)." if metrics.get("shocks") else \
+            " No shock listed: check station power, link tier and the stream for failures."
+        add("critical" if r1 < 0.4 * r15 else "warn",
+            f"Revenue down {100 * (1 - r1 / r15):.0f}%: ${r1:,.0f}/tick vs ${r15:,.0f} (15-min avg)", cause.strip())
+
     # 2. Paid data leaks.
     if dsn_rate and dsn_rate > 1:
         add("warn", f"Paying for data: DSN cost rising ${dsn_rate:,.0f}/tick",
@@ -239,35 +295,42 @@ def recommend(metrics, assemblies, market, launch, nodes, pulse, cash, debt, dsn
 
     # 3. Expansion decision.
     mc = market.get("marginal", {}).get("compute_cluster")
-    pt = market.get("marginal", {}).get("power_transmitter")
     comp_sat = (market.get("compute") or {}).get("saturation_ratio") or 0
-    beam_best = None
-    if pt:
-        beam_best = max(pt["by_site"].items(), key=lambda kv: kv[1]["delta_rev_per_tick"])
     if launch and mc:
         d = launch["delta_rev_per_tick"]
-        pb = launch["nev_payback_ticks"]
-        beam_wins = beam_best is not None and beam_best[1]["delta_rev_per_tick"] > d
-        if beam_wins:
-            site, best = beam_best
-            add("action", f"Next build: power transmitter at {site} (+${best['delta_rev_per_tick']:,.0f}/tick)",
-                f"Beats one more compute cluster (+${d:,.0f}/tick). Beamed energy is "
-                f"{(market['beamed'].get('saturation_ratio') or 0) * 100:.0f}% saturated vs compute {comp_sat * 100:.0f}%, "
-                "so it doesn't cut the price on our existing output. Module is $68k vs $72k and self-powered (420 kW). "
-                "Needs a station blueprint and a GEO-capable launch.")
-        if pb is not None and pb < min(metrics["ticks_to_end"], 2000):
-            add("info" if beam_wins else "action",
-                f"Compute still pays: +${d:,.0f}/tick per extra kit",
-                f"NEV payback {pb:.0f} ticks ({pb * metrics['tick_s'] / 60:.1f} min); cash payback "
-                f"{launch['cash_payback_ticks']:.0f} ticks. Fly 3+ kits per heavy launch to cut overhead.")
+        pb = launch["cash_payback_ticks"]
+        if pb is not None and pb < min(MAX_PAYBACK_TICKS, metrics["ticks_to_end"]):
+            add("action", f"Grow compute: +${d:,.0f}/tick per extra kit, cash payback {pb:.0f} ticks",
+                f"Under the {MAX_PAYBACK_TICKS}-tick rule ({pb * metrics['tick_s'] / 60:.0f} min). Spend cash above the "
+                f"${CASH_RESERVE / 1e3:.0f}k reserve; fly 4 kits per heavy; pick a low-debris orbit.")
+        elif launch["gain_by_end"] > 2 * launch["nev_hit_per_kit"]:
+            # Scoring is NEV at match end; a healthy kit keeps ~1.10x appraisal, so only the
+            # rocket+fuel share is sunk. Surface the conflict instead of silently picking a rule.
+            add("action", f"Team decision: cash rule says hold ({pb or 0:.0f} t > {MAX_PAYBACK_TICKS}), "
+                          f"end-NEV says +${launch['gain_by_end'] / 1e6:.1f}M per kit",
+                f"Next kit adds ${d:,.0f}/tick at ${mc['price_after']:.0f}/PFLOP; NEV payback {launch['nev_payback_ticks']:.0f} "
+                f"ticks. The end-NEV case assumes today's price holds and the station survives; every kit (ours or a "
+                "rival's) lowers the price, so recheck before each launch.")
         else:
-            add("info", "Hold compute expansion", "Payback is longer than the time left.")
+            add("info", f"Hold compute: payback {pb or 0:.0f} ticks > {MAX_PAYBACK_TICKS}",
+                f"Next kit adds only ${d:,.0f}/tick at ${mc['price_after']:.0f}/PFLOP. Keep stations healthy instead.")
         if mc["our_share"] > 0.4:
             add("info", f"We supply {mc['our_share'] * 100:.0f}% of world compute",
                 f"Each new cluster drops the price on all of ours: ${mc['price_now']:.0f} -> ${mc['price_after']:.0f}/PFLOP.")
     if comp_sat > 1.0:
         add("warn", f"Compute demand {comp_sat * 100:.0f}% of capacity",
-            "Price keeps sliding as anyone adds clusters. Put new money into beamed energy or zero-g manufacturing first.")
+            "Price keeps sliding as anyone adds clusters; recheck payback before each launch. Second businesses are "
+            "blocked: " + "; ".join(f"{k} ({v.split(';')[0]})" for k, v in BLOCKED.items()))
+
+    # Concentration: one debris event shouldn't take out most of the income.
+    nodes_count = metrics.get("stations_by_node") or {}
+    total = sum(nodes_count.values())
+    if total >= 4:
+        top_node, n = max(nodes_count.items(), key=lambda kv: kv[1])
+        if n / total > 0.6:
+            add("warn", f"{n}/{total} stations share {top_node}",
+                f"Debris there: {(nodes.get(top_node) or {}).get('debris_t') or 0:.1f} t. Put the next ones in "
+                "another clean orbit with its own fabricator.")
 
     # 4. Where to put new stations (debris drives wear).
     hot = [(nid, n["debris_t"]) for nid, n in nodes.items() if (n.get("debris_t") or 0) > 20]

@@ -1,11 +1,14 @@
-"""Banjo NEV dashboard: `uv run python -m dashboard [port]` -> http://127.0.0.1:8090
+"""Banjo NEV dashboard: `uv run python -m dashboard [port] [interval_s]` -> http://127.0.0.1:8090
 
-Read-only and advisory. Polls free endpoints every 3 s; never sends actions.
+Read-only and advisory. Polls free endpoints every 2 s; never sends actions.
+Private: binds to 127.0.0.1 only, so it is reachable from this machine alone.
 """
 from __future__ import annotations
 
 import json
 import sys
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -36,6 +39,8 @@ def make_handler(col: Collector):
                 out = analyze(s)
                 hist = s.get("history") or []
                 out.update({
+                    "changes": (s.get("changes") or [])[-40:][::-1],
+                    "decisions": (s.get("decisions") or [])[-30:][::-1],
                     "updated_at": s.get("updated_at"), "errors": s.get("errors"),
                     "events": (s.get("events") or [])[-25:][::-1],
                     "board": (s.get("board") or [])[:10],
@@ -50,11 +55,23 @@ def make_handler(col: Collector):
 
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8090
-    col = Collector()
+    interval = float(sys.argv[2]) if len(sys.argv) > 2 else 2.0
+    col = Collector(interval=interval)
     col.poll_once()
+
+    def advise_loop():  # record decisions even when no browser is open
+        while True:
+            s = col.snapshot()
+            try:
+                col.record_decisions(analyze(s)["recommendations"], s.get("tick"))
+            except Exception as e:  # noqa: BLE001
+                print("advisor error:", e)
+            time.sleep(interval)
+
     col.start()
+    threading.Thread(target=advise_loop, daemon=True, name="advisor").start()
     srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(col))
-    print(f"Banjo NEV dashboard: http://127.0.0.1:{port}  (free endpoints only, refresh 3 s)")
+    print(f"Banjo NEV dashboard: http://127.0.0.1:{port}  (private, free endpoints only, poll {interval:g} s)")
     srv.serve_forever()
 
 

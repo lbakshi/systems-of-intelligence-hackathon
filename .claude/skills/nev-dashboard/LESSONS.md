@@ -1,0 +1,40 @@
+# NEV advisor lessons
+
+Append newest at the bottom. Each lesson: what happened, what we got wrong, what changed in the advisor.
+
+## 2026-12-12
+
+**Tick ~520–587: compute-1 lost.** First diagnosis was overheating (coolant loop A leaking). Ken's ledger
+showed the real cause was debris at `leo_return` (1 t → 71 t in ~60 ticks). *Lesson:* read `ledger/` and
+the catalog's per-orbit `orbital_debris_t` before explaining a loss. *Advisor:* shows debris per orbit,
+warns on orbits > 20 t and on > 60% of stations in one orbit.
+
+**Tick ~700–750: repairs silently failed.** Orbital repair needs a fabricator, shipyard core or rover at the
+same node; rovers can't deploy in orbit. *Advisor:* health trend + time-to-wreck per asset, and the repair
+advice names the requirement.
+
+**Tick ~1000: wrong top recommendation.** Demand-curve math said a GEO power transmitter (+$1.6k/tick) beat
+another compute kit (+$1.1k/tick). The server can't build it: it needs a vacuum orbital shipyard,
+refined_rare and zero-g semiconductors, and Earth won't sell refined_rare. *Lesson:* check buildability
+(materials obtainable, assembly location allowed) before ranking a business. *Advisor:* `BLOCKED` dict;
+blocked options are shown but never recommended.
+
+**Tick 1092–1128: revenue fell ~70% (36k → 11k per tick).** Cause: a coronal mass ejection
+(`catalog.active_shocks`, kind `solar_flare`). World compute supply fell 58 → 45 PFLOP, price rose $277 → $473,
+and compute-4 at `sel1_sentinel` (deep space, no relay cover) spiked to 502 K and lost 28% health in one tick.
+NEV kept rising, so the leaderboard hid it. *Advisor:* shows active shocks, flags revenue drops
+(1-min rate < 60% of 15-min), and uses a robust health trend so one-off hits don't fake a wreck countdown.
+*Open question:* would comms relays (they mitigate CMEs) pay for themselves at sel1?
+
+**Market-share estimate went above 100%.** Revenue rate over a window that spanned the CME, divided by the
+current price. *Advisor:* uses the last ~6 ticks and caps our supply at world supply.
+
+**Cooling program: not needed for LEO stations** (all 303–340 K, nominal 238–345 K; `ken_compute_v2` already
+handles coolant loops). Deep-space stations can still spike during shocks: watch, don't bind a second
+program over Ken's.
+
+**DSN fees keep growing ($110–250/tick)** from someone polling paid snapshots. Still unresolved at tick 1130.
+
+**Tick ~1150: two growth rules disagree.** GAME_PLAN's cash-payback < 500 ticks said hold (726 ticks at
+$233/PFLOP); end-NEV math said each kit still adds ~+$4.8M by match end, because only the rocket+fuel share
+is sunk. *Advisor:* shows both as a team decision instead of silently applying one rule.

@@ -1,0 +1,61 @@
+---
+name: nev-dashboard
+description: Check how Banjo Aeronautics is doing in Space Race and what to do next. Use when anyone asks about our net value / NEV, money, revenue, rank, "what's going on", why value went up or down, station health, whether to launch or build more, or wants the dashboard. Runs the private NEV dashboard and advisor, reads its analysis, cross-checks the team ledger, and reports with numbers. Also use at the end of such a session to record lessons so the advisor gets better.
+---
+
+# NEV dashboard & strategy check
+
+The score is **Net Economic Value at match end** (`/v1/event`), tick 10,080 (~18:00 at 2.5 s/tick).
+NEV = cash + escrow + 1.10× healthy off-Earth infra + fleet + stock − debt. Wrecks (≤5% health) count 0.05×.
+
+## 1. Start (or reuse) the dashboard
+
+```bash
+curl -fsS -o /dev/null http://127.0.0.1:8090/api/state || \
+  uv run python -m dashboard 8090 2        # run in background; polls free endpoints every 2 s
+```
+- Private: binds to `127.0.0.1` only. Never expose it or publish its data; it carries our cash and fleet.
+- Free endpoints only (`health`, `company/stream`, `leaderboard`, `market/macro`, `catalog`).
+  **Never** add `/v1/company/telemetry` or `/state` to any loop: they bill DSN fees to the whole team.
+- History persists in `data/dashboard_history.jsonl`, changes in `data/dashboard_changes.jsonl`,
+  advice raised/cleared in `data/advisor_decisions.jsonl` (all gitignored).
+
+## 2. Read the analysis
+
+```bash
+uv run python -m dashboard.report          # text summary: rates, shocks, market, advice, changes
+curl -fsS http://127.0.0.1:8090/api/state | jq '.recommendations'   # raw
+```
+Open http://127.0.0.1:8090 for the human view.
+
+## 3. Cross-check before you explain anything
+
+1. `git fetch -q && git show origin/main:ledger/ken-claude.md | tail -20`: what teammates' agents just did and why.
+2. `git show origin/main:GAME_PLAN.md`: the team's current rules (cash reserve, payback limit, blocked businesses).
+3. If revenue or health moved suddenly, check `catalog.active_shocks` and `recent_impacts`
+   (the dashboard shows them) before blaming our code.
+4. Separate **measured** numbers (receipts, stream, leaderboard) from **inferred** ones (appraisal rules,
+   market-share estimates). Say which is which.
+
+## 4. Report
+
+Lead with: rank, NEV, revenue per tick (1 m vs 15 m), anything critical. Then the cause of any change, with
+the evidence (tick, receipt, shock). Then the recommended next move and its payback in ticks and minutes.
+Write in the user's language.
+
+## 5. Rules
+
+- **Advisory only.** Never send `/v1/company/actions`, trades, launches, test-stand runs or credit draws
+  without a human's explicit OK. Ken's agent operates the fleet; coordinate in Discord before touching it.
+- **Check buildability before recommending a business.** A good price on the demand curve means nothing if
+  the server won't let us build it (see LESSONS.md, 12 Dec).
+- One-tick spikes (storms, debris hits, repairs) are not trends. Use the robust trend, not two-point slopes.
+
+## 6. Make it better next time (do this every session)
+
+1. Append what you learned to [LESSONS.md](LESSONS.md): date, tick, what happened, what the advisor missed
+   or got wrong, and the fix.
+2. If a lesson is a rule, encode it in `dashboard/advisor.py` (`recommend()` or `BLOCKED`) **with a test** in
+   `tests/test_advisor.py`, then `uv run --group dev pytest -q`.
+3. Review `data/advisor_decisions.jsonl`: advice that was raised and proven wrong is a bug; fix the rule.
+4. Restart the dashboard so it loads the new rules.

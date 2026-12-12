@@ -1,6 +1,7 @@
 from datetime import datetime
 
-from dashboard.advisor import analyze, demand_price, slope, thermal_band
+from dashboard.advisor import analyze, demand_price, robust_trend, slope, thermal_band
+from dashboard.collector import diff_samples, rec_key
 
 
 def test_demand_curve_matches_live_sample():
@@ -60,3 +61,41 @@ def test_analyze_flags_and_economics():
     assert out["launch"]["nev_payback_ticks"] > 0
     # No bus-temp alerts for nominal stations.
     assert not any("compute-2 bus" in r["title"] for r in out["recommendations"])
+
+
+def test_blocked_business_not_recommended():
+    out = analyze(_state(), now=datetime(2026, 12, 12, 12, 0), deadline=datetime(2026, 12, 12, 15, 0))
+    assert not any("transmitter" in r["title"] for r in out["recommendations"])
+    assert out["market"]["marginal"]["power_transmitter"]["blocked"]
+    assert set(out["metrics"]["windows"]) == {"1m", "5m", "15m"}
+
+
+def test_diff_samples_and_rec_key():
+    a = {"tick": 1, "rank": 2, "p_compute": 300.0, "cash": 1e6, "dsn": 10.0,
+         "assemblies": {"c1": {"health": 0.80, "temp": 320, "node": "leo"}, "c2": {"health": 0.9, "node": "leo"}}}
+    b = {"tick": 2, "rank": 1, "p_compute": 290.0, "cash": 8e5, "dsn": 216.0,
+         "assemblies": {"c1": {"health": 0.95, "temp": 350, "node": "leo"}, "c3": {"health": 1.0, "node": "sel1"}}}
+    kinds = sorted(c["kind"] for c in diff_samples(a, b))
+    assert kinds == ["asset_added", "asset_lost", "dsn_fee", "overheat", "price", "rank", "repair", "spend"]
+    assert rec_key({"level": "warn", "title": "compute-2 at 71% health"}) == rec_key({"level": "warn", "title": "compute-2 at 64% health"})
+    assert rec_key({"level": "warn", "title": "compute-2 at 71% health"}) != rec_key({"level": "warn", "title": "compute-3 at 71% health"})
+
+
+def test_robust_trend_ignores_one_off_hits_and_repairs():
+    # Flat at 0.72 after a one-tick 28% hit, plus a repair jump: no decline.
+    assert robust_trend([1.0, 1.0, 0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 0.84, 0.84]) == 0.0
+    assert robust_trend([0.90, 0.89, 0.88, 0.87, 0.86, 0.85, 0.84]) < 0
+
+
+def test_shock_and_revenue_drop_flagged():
+    st = _state()
+    # Revenue was 36k/tick for 300 ticks, then 11k/tick for the last 20.
+    hist, rev = [], 0.0
+    for t in range(1, 341):
+        rev += 36_000 if t <= 320 else 11_000
+        hist.append({"tick": t, "nev": 5e6 + 20_000 * t, "cash": 2e6, "rev_compute": rev, "assemblies": {}})
+    st.update({"history": hist, "tick": 340,
+               "shocks": [{"kind": "solar_flare", "end_tick": 360, "severity": 2.4, "description": "CME"}]})
+    titles = " | ".join(r["title"] for r in analyze(st)["recommendations"])
+    assert "solar_flare active: 20 ticks left" in titles
+    assert "Revenue down" in titles

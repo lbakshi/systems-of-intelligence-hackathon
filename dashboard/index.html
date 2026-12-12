@@ -53,11 +53,14 @@ svg{width:100%;height:140px;display:block}.legend{font-size:12px;color:var(--mut
       <span class="dot" style="background:var(--muted);margin-left:12px"></span>cash</div>
   </section>
   <section class="card span4"><h2>What to do now</h2><div id="recs"></div></section>
+  <section class="card span6"><h2>Analysis: trend by window</h2><div id="analysis"></div></section>
+  <section class="card span6"><h2>What changed (tick by tick)</h2><div class="ev" id="changes"></div></section>
   <section class="card span12 scroll"><h2>Fleet</h2><table id="fleet"></table></section>
   <section class="card span6"><h2>Markets &amp; marginal value</h2><div id="market"></div></section>
   <section class="card span6"><h2>Launch economics (one more compute kit)</h2><div id="launch"></div></section>
   <section class="card span6 scroll"><h2>Leaderboard</h2><table id="board"></table></section>
   <section class="card span6"><h2>Stream events</h2><div class="ev" id="events"></div><div class="err" id="errors"></div></section>
+  <section class="card span12"><h2>Decision log (when advice was raised / cleared)</h2><div class="ev" id="decisions"></div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -106,7 +109,7 @@ function render(s){
     <tr><td>Orbital compute</td><td>$${num(c.clearing_price_usd)} <span class="sub">/ $${num(c.base_price_usd)}</span></td><td>${num((c.saturation_ratio||0)*100)}%</td><td>${num((mc.our_share||0)*100)}%</td></tr>
     <tr><td>Beamed energy</td><td>$${num(b.clearing_price_usd)} <span class="sub">/ $${num(b.base_price_usd)}</span></td><td>${num((b.saturation_ratio||0)*100)}%</td><td>${num(pt.our_mwh,1)} MWh</td></tr></table>
     <p class="sub">+1 compute cluster: <b>${usd(mc.delta_rev_per_tick)}/tick</b> (price $${num(mc.price_now)} → $${num(mc.price_after)})<br>
-    +1 power transmitter: ${sites.map(([k,v])=>`${esc(k)} <b>${usd(v.delta_rev_per_tick)}/tick</b>`).join(" · ")}</p>
+    +1 power transmitter <span class="neg">(blocked)</span>: ${sites.map(([k,v])=>`${esc(k)} <b>${usd(v.delta_rev_per_tick)}/tick</b>`).join(" · ")}</p>
     <p class="sub">Lowest-debris orbits: ${(s.lowest_debris||[]).map(([n,d])=>`${esc(n)} ${d.toFixed(1)} t`).join(" · ")}</p>`;
   const la=s.launch||{};
   $("launch").innerHTML=la.delta_rev_per_tick==null?"<span class='sub'>waiting for market data…</span>":`<table>
@@ -120,11 +123,21 @@ function render(s){
     <p class="sub">Assumes the station survives (fabricator repairs at its node) and today's market. Kits are re-appraised at ~1.10× while healthy; only the rocket and fuel are sunk.</p>`;
   $("board").innerHTML=`<tr><th>#</th><th>Team</th><th>NEV</th><th>Revenue</th><th>Orbit</th></tr>`+(s.board||[]).map(r=>
     `<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${usd(r.nev)}</td><td>${usd(r.rev)}</td><td>${r.orbit?"yes":""}</td></tr>`).join("");
+  const W=m.windows||{};
+  $("analysis").innerHTML=`<table><tr><th>Window</th><th>NEV /tick</th><th>Revenue /tick</th><th>Spend /tick</th><th>Compute price /tick</th></tr>`+
+    ["1m","5m","15m"].map(k=>{const w=W[k]||{};return `<tr><td>${k} <span class="sub">(${w.ticks||"–"} t)</span></td>
+    <td class="${sign(w.nev_rate)}">${usd(w.nev_rate)}</td><td class="pos">${usd(w.rev_rate)}</td><td>${usd(w.spend_rate)}</td>
+    <td class="${sign(w.price_change)}">${w.price_change!=null?(w.price_change>=0?"+":"")+w.price_change.toFixed(2):"–"}</td></tr>`}).join("")+`</table>
+    <p class="sub">Stations by orbit: ${Object.entries(m.stations_by_node||{}).map(([n,c])=>`${esc(n)} <b>${c}</b>`).join(" · ")}</p>
+    <p class="sub">Active shocks: ${(m.shocks||[]).map(x=>`<b class="neg">${esc(x.kind)}</b> until tick ${x.end_tick} (${esc(x.description)})`).join(" · ")||"none"}</p>
+    <p class="sub">Blocked businesses: ${(s.market?.marginal?.power_transmitter?.blocked)?"beamed energy (needs vacuum shipyard + refined_rare); zero-g manufacturing (no refined_rare)":"none"}</p>`;
+  $("changes").innerHTML=(s.changes||[]).map(c=>`<div><b>${c.tick}</b> <span class="${["asset_lost","damage","overheat","dsn_fee"].includes(c.kind)?"neg":["repair","asset_added"].includes(c.kind)?"pos":""}">${esc(c.kind)}</span> ${esc(c.text)}</div>`).join("")||"<span class='sub'>Collecting…</span>";
+  $("decisions").innerHTML=(s.decisions||[]).map(d=>`<div><b>${d.tick}</b> ${new Date(d.t*1000).toLocaleTimeString()} <span class="tag" style="color:var(--${d.level==="critical"?"crit":d.level==="warn"?"warn":d.level==="action"?"act":"info"})">${esc(d.event)} ${esc(d.level)}</span>${esc(d.title)}</div>`).join("")||"<span class='sub'>No decisions yet.</span>";
   $("events").innerHTML=(s.events||[]).map(e=>`<div><b>${e.tick}</b> ${esc(e.kind)} ${e.ok===false?"<span class='neg'>FAILED</span> ":""}${esc(e.text)}</div>`).join("");
   $("errors").textContent=(s.errors||[]).join(" · ");
 }
 async function tick(){try{const r=await fetch("/api/state",{cache:"no-store"});render(await r.json())}catch(e){$("status").textContent="dashboard server unreachable";$("live").style.background="var(--crit)"}}
-tick();setInterval(tick,3000);
+tick();setInterval(tick,2000);
 </script>
 </body>
 </html>
