@@ -308,6 +308,9 @@ class Operator:
             if a["kind"] == "cancel_listing" and a.get("listing_id") in protected:
                 problems.append("cancel_listing: that is a Banjoberg listing")
                 continue
+            if a["kind"] == "propose_p2p_contract" and (a.get("terms") or {}).get("kind") in ("blueprint_license", "software_license"):
+                problems.append("propose_p2p_contract: buying licences from other companies is not allowed (humans, tick ~4520)")
+                continue
             if a["kind"] == "propose_p2p_contract" and (a.get("counterparty_id") == settings.OUR_COMPANY_ID or not str(a.get("counterparty_id", "")).startswith("co-")):
                 problems.append("propose_p2p_contract: counterparty must be another company")
                 continue

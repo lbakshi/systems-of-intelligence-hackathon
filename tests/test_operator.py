@@ -90,3 +90,11 @@ def test_investment_budgets_and_owned_fleet_growth(oper, monkeypatch):
     for _ in range(6):                                                                    # experiment budget runs out
         o.send(105, [build], "exp", None, set(), "experiment", 490_000)
     assert "budget has" in o.send(106, [build], "over", None, set(), "experiment", 490_000)
+
+
+def test_licence_purchases_are_refused(oper):
+    o, game, _ = oper
+    lic = {"kind": "propose_p2p_contract", "counterparty_id": "co-36917", "terms": {"kind": "blueprint_license", "blueprint_id": "bp-1"},
+           "payment": 50000, "duration_ticks": 200}
+    assert "not allowed" in o.send(100, [lic], "x", None, set(), "experiment", 50000)
+    assert game.sent == []
