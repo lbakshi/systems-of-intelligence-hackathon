@@ -56,3 +56,4 @@ Times before the first scripted entry are approximate.
 | 11:38 | 932 | Built two more kits, launched heavy-7 to leo_freeflyer (tick 929), deployed compute-7, 7b, 7c, 7d, scrapped the rocket | $465,920 | All four earning | Used a rocket that had no good window to sel1_sentinel |
 | 11:39 | 964 | Repaired `compute-5a` at 89% health | $0 | robotic repair restored asm-37314 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
 | 11:40 | 966 | Repaired `compute-5b` at 89% health | $0 | robotic repair restored asm-37315 to 100% (+11%, 6.5 kWh, 0.53t parts) | Debris wear |
+| 11:40 | 966 | Repaired `compute-5c` at 89% health | $0 | robotic repair restored asm-37316 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
