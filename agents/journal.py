@@ -26,6 +26,7 @@ class Journal:
         self.orders: dict[str, str] = {}  # orders sent but not yet in our ledger: id -> reason
         self.attempted: set[str] = set()  # order ids we may already have sent
         self.delivered: set[str] = set()  # specialist reports the CFO has seen
+        self.updated_at = 0.0  # when the CFO last got the news, plan and mission
         self.cost_usd = 0.0
         self.turns = 0
         self._fingerprint: str | None = None
@@ -60,6 +61,8 @@ class Journal:
                 self.turns += 1
                 if any(b["type"] == "compaction" for b in m["content"]):
                     self.mission = self.plan = self.rows_seen = None  # summarised away: send again
+        if "cursor" in rec:
+            self.updated_at = rec.get("at", 0.0)
         self.cursor = rec.get("cursor", self.cursor)
         self.mission = rec.get("mission", self.mission)
         self.task = rec.get("task", self.task)

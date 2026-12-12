@@ -42,6 +42,7 @@ MAX_SPECIALISTS = 4
 MODES = ("dry_run", "advise", "live")
 ADVICE = "ADVICE ONLY, no order sent: "
 SPECIALIST_TURNS = 30
+REFRESH_S = 180
 BUDGET_MARGIN_USD = 10  # stop this early, so calls already in flight can't cross the cap
 
 MODE_NOTES = {
@@ -303,6 +304,14 @@ class CFO(Agent):
         self.team[call_id] = s
         threading.Thread(target=s.run, args=(self.may_spend, self.wake.set), daemon=True).start()
 
+    def _announce(self, call_id: str, text: str, args: dict) -> None:
+        """Tell teammates a flight has started before it launches, so nobody buys the same thing."""
+        try:
+            self.repo.log(f"start-{call_id}", self.desk.pulse()[0], f"STARTED: {args['mission']} flight. {text.split(' You will')[0]}", 0,
+                          json.dumps({k: v for k, v in args.items() if k not in ("why", "mission")}), str(args.get("why") or ""))
+        except Exception:
+            log.exception("flight start not announced")
+
     def alarms(self) -> list[str]:
         return [a for source in (self.guard, self.workflows) if source for a in source.take_alarms()]
 
@@ -323,10 +332,13 @@ class CFO(Agent):
             # First try only. After a crash or timeout this same order may already have
             # landed, so it must go straight to the server, which ignores duplicates.
             news, counts = self._news()
+            plan = self.repo.plan()
+            if plan != self.j.plan:
+                news.append(f"GAME_PLAN.md just changed; this replaces the old one:\n{plan}")
             if news and not self.held:
                 self.held = True  # once, or a busy ledger could hold us forever
-                self.j.append(rows_seen=counts)
-                return "ORDER HELD, nothing was sent. Teammates just logged:\n" + "\n".join(news), True
+                self.j.append(rows_seen=counts, plan=plan)
+                return "ORDER HELD, nothing was sent. News from teammates:\n" + "\n".join(news), True
             self.held = False
             self.j.append(order={"id": call_id, "reason": str(args.get("reason") or args.get("why") or "")})
         if name == "plan_transfer":
@@ -341,6 +353,8 @@ class CFO(Agent):
                 try:
                     used = " ".join([self.repo.plan(), *(r for rows in self.repo.ledgers().values() for r in rows)])
                     text, bad = self.flights.start(call_id, args, used), False
+                    if self.live:
+                        self._announce(call_id, text, args)
                 except Refused as e:
                     text, bad = f"REFUSED, nothing was bought: {e}", True
                 except (KeyError, TypeError, ValueError, StopIteration) as e:
@@ -455,8 +469,8 @@ class CFO(Agent):
         """Advance one saved step. True when this cycle is finished."""
         if calls := self.pending_calls():
             self.act(calls)
-        elif not self.j.messages or self.finished():
-            self.observe(mission)
+        elif not self.j.messages or self.finished() or time.time() - self.j.updated_at > REFRESH_S:
+            self.observe(mission)  # also mid-cycle: a long one, or one cut short by a restart, must not run on old news
         else:
             self.think()
             return self.finished()

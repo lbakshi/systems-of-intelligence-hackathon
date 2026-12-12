@@ -460,6 +460,7 @@ def test_cfo_orders_a_flight_and_hears_back(w, monkeypatch):
     import sys
     a.flights.command = lambda f: [sys.executable, "-c", "print('landed fine')"]
     cycle(a)
+    assert "STARTED: fuel flight. Flight 501" in w.github.files["ledger/ken-cfo.md"]
     assert a.j.orders == {"f1": "refuel"} and "heavy-501" in a.j.messages[-2]["content"][0]["content"]
     wait_for(a.flights.news)
     cycle(a)
@@ -476,3 +477,23 @@ def test_going_live_starts_from_the_advisory_notes_once(w):
     updates = [m["content"] for m in a.j.messages if m["role"] == "user"]
     assert len(updates) == 2 and "Protect leo_return first." not in updates[1]
     assert make(w, Claude()).handover == ""
+
+
+def test_a_stale_cycle_gets_the_newest_plan_and_mission(w):
+    a = make(w, Claude(("tool_use", [use("r1", "read", path="/docs/physics")]), ("end_turn", [text("ok")])))
+    a.step("old mission"); a.step("old mission"); a.step("old mission")  # update, think, read: cut short here
+    w.github.files["GAME_PLAN.md"] = "HOLD: no launches"
+    again = make(w, Claude(("end_turn", [text("ok")])))
+    again.j.updated_at -= 3600
+    cycle(again, "new mission")
+    late = [m["content"] for m in again.j.messages[3:]]
+    assert any("HOLD: no launches" in str(c) for c in late) and any("new mission" in str(c) for c in late)
+
+
+def test_a_changed_plan_holds_an_order_once(w):
+    a = make(w, Claude(("tool_use", [act("t1")]), ("tool_use", [act("t2")]), ("end_turn", [text("ok")])))
+    a.step("win"); a.step("win")
+    w.github.files["GAME_PLAN.md"] = "HOLD: no launches"
+    cycle(a)
+    held = next(b for m in a.j.messages for b in (m["content"] if isinstance(m["content"], list) else []) if b.get("tool_use_id") == "t1")
+    assert "ORDER HELD" in held["content"] and "HOLD: no launches" in held["content"] and w.keys == ["banjo-agent-t2"]
