@@ -241,3 +241,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:30 | 5002 | heavy-120 (geo) finished | $8,941,086 | Income $42,044 to $54,577 per tick | Cost is estimated from the change in cash |
 | 14:31 | 5026 | Repaired stations 31 times since tick 0 | $0 | 28 refused. Worst health 58% | Debris wear |
 | 14:34 | 5086 | Repaired stations 341 times since tick 5026 | $0 | 1205 refused. Worst health 7% | Debris wear |
+| 14:36 | 5146 | Repaired stations 128 times since tick 5086 | $0 | 818 refused. Worst health 8% | Debris wear |
