@@ -45,8 +45,9 @@ MCP_FREE = ["get_event_info", "get_catalog", "get_flight_computer_spec", "get_co
 MCP_TOOLS = [f"mcp__spacerace__{t}" for t in MCP_FREE]
 MCP_CONFIG = os.environ.get("CEO_MCP_CONFIG")          # written at container start by scripts/ceo-loop.sh
 READ_TOOLS += MCP_TOOLS
-CODE_TOOLS = READ_TOOLS + ["Edit", "Write", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git push:*)",
-                           "Bash(git checkout:*)", "Bash(gh pr create:*)", "Bash(gh pr view:*)", "Bash(mkdir:*)"]
+# Code agents commit locally and ship with scripts/ship.py (tests, guards, push to main, ledger row); no raw push.
+CODE_TOOLS = READ_TOOLS + ["Edit", "Write", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git checkout:*)",
+                           "Bash(git rebase:*)", "Bash(git fetch:*)", "Bash(mkdir:*)", "Bash(python3 scripts/ship.py:*)"]
 
 
 def record(actor: str, decision: str, rationale: str) -> None:
@@ -129,6 +130,7 @@ def run(tid: str) -> dict:
     cmd = ["claude", "-p", m["task"], "--model", m["model"], "--append-system-prompt-file", str(d / "prompt.md"),
            "--allowedTools", ",".join(CODE_TOOLS if m["code"] else READ_TOOLS),
            "--max-turns", str(m["max_turns"]), "--output-format", "json"]
+    cmd += ["--add-dir", str(HOME)]                    # task files and the CEO's journal are readable
     if MCP_CONFIG and Path(MCP_CONFIG).exists():
         cmd += ["--mcp-config", MCP_CONFIG, "--strict-mcp-config"]
     env = dict(os.environ, BANJO_AGENT_ID=f"agent:{tid}")

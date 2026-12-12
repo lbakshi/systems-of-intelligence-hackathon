@@ -25,7 +25,7 @@ while true; do
   log="/data/ceo/logs/$(date -u +%Y%m%d-%H%M%S).jsonl"
   args=(-p "$(cat "$REPO/ceo/CYCLE.md")" --model claude-fable-5-2 --append-system-prompt-file "$REPO/ceo/MISSION.md"
         --allowedTools "Read,Glob,Grep,Write,Edit,Bash(uv run:*),Bash(curl:*),Bash(git pull:*),Bash(git -C:*),Bash(git log:*),Bash(git status:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(ls:*),Bash(cat:*),Bash(tail:*),Bash(jq:*),$MCP_FREE"
-        --mcp-config "$CEO_MCP_CONFIG" --strict-mcp-config
+        --mcp-config "$CEO_MCP_CONFIG" --strict-mcp-config --add-dir /data/ceo
         --max-turns "$MAX_TURNS" --output-format stream-json --verbose)
   # Continue the same conversation each cycle (long horizon); start fresh only if there is none yet.
   if [ $first -eq 0 ] || ls "$HOME/.claude/projects" >/dev/null 2>&1; then args+=(--continue); fi

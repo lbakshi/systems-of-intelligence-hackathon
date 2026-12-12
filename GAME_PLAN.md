@@ -26,7 +26,36 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 **Server restart at about tick 2702:** the match rolled back to about tick 2651. `heavy-42` and its three kits were undone and refunded, so group three is being flown again as `heavy-45`.
 
+**Goals from Ken (tick 3010):** preserve cash, get mining going, keep the compute business, watch competitors, expand the swarm.
+
+| Goal | What ken-scout is doing |
+|---|---|
+| Preserve cash | Ken, tick 3180: no need to be too strict. Spend on things that clearly repay, keep at least $10M |
+| Mining | Catapult mine on the Ryugu flight, landing about tick 5215 |
+| Compute | Repairs running. **Group four (heavy-46 to 48) goes to `eml4_shipyard` before the Mars launch**, burn tick 3301 (backups 3337, 3342), about $2.4M. Group three was measured first: about 22 extra units. At $169 a new group adds about $3,000 per tick and repays in about 800 ticks, or about 1,500 if world supply triples. One group only, then measure again |
+| Competitors | Ad Astra went from $3.6M to $7.2M between ticks 2606 and 3100. Alarm set for any rival above $12,000 per tick |
+| Expand the swarm | Four more self-running craft on the two approved flights: Mars probe, Ryugu probe, mine, capsule |
+
+**Mining milestone (Ken):** one real lot that the swarm digs, refines, returns to Earth and sells. Trace: [`docs/ryugu-lot.md`](docs/ryugu-lot.md), built from server receipts by `ops/tools/lot_trace.py`. The mine should be digging by about 2:40 PM. The earliest affordable trip home I found leaves at tick 5625 and arrives about tick 7042 (3:55 PM), about 1 t per catapult charge, and only if the server lets the catapult aim at an Earth orbit. The capsule's trip arrives about tick 8050 (4:37 PM).
+
+**Planning deadline: tick 9,000 (awards, 5:15 PM).** The match runs to tick 10,080, about 6:02 PM, but the organizers may take scores earlier. Ken agreed to plan for this. New spending must pay for itself by tick 9,000; `pipeline.py` and `hurdle.py` now use that date. Someone should ask an organizer when final NEV is taken.
+
+**Capsule return:** `cap-kit-8a` rides up on the Mars rocket. After the Mars burn it comes home from `leo_return` with 1 t of metal (`ops/tools/capsule.py`), about 1:27 PM. It covers "return safely" and tests the last step for the Ryugu metal.
+
+**Cash hurdle (Ken):** run `ops/tools/hurdle.py PLANNED_SPEND` before a second mine or another launch campaign. Don't commit if it says FAIL. At tick 3212, New Atlantis gained $14,800 per tick over the last 100 ticks ($9,000 over 400), so we need $10,600 per tick after paying for group four. We make $17,700.
+
 **Ideas not yet approved, server milestones and corrections:** see [`docs/ideas.md`](docs/ideas.md).
+
+## How Banjo closes out · tick 3133
+
+Orbital compute funded the company. Banjo started with $4M, sold $63.09M of compute through tick 3131, and held $36.98M cash and $41.09M NEV at tick 3133. The first fleet monetized orbit early. Freeflyer then lost 21 stations after its fabricator went flat. The cash already earned bought the recovery: orbital refueling, three successful EML4 groups, and a second repair station at Return. Compute still brings in ~$18k/tick across 16 stations. The mining pilot is the next business to prove.
+
+- **Preserve income and cash.** Compute cleared around $167 at this snapshot. Ken subsequently approved group four on measured marginal payback. Use the cash hurdle and a fresh stress-case payback for any later group. Keep the existing fleet online and validate repair power, parts and avionics at both orbits. Treat successful repair receipts as proof that the reserve is usable.
+- **Spend on the sale chain already approved.** The Ryugu pilot dug 30.4 t in 72 ticks in a sunlit test. The meaningful live milestone is a lot that goes from extraction through refining and Earth delivery to a sale receipt. Record the operator and approval at every step. Fund a repeat only after the actual yield, delivery cost, price and timing are measured.
+- **Measure the lead in net cash per tick.** New Atlantis was the fastest recent rival at ~$9.47k NEV/tick from $6.25M. If that rate held through tick 10,080, Banjo would need ~$5.05k/tick of net cash growth above its $36.98M cash balance to match its projection on cash alone. Our cash increased ~$17.7k/tick net over ticks 2943–3133. Recheck the gap when revenue or planned spending changes.
+- **Show the recovery and the autonomy.** Open the walkthrough with the cash and fleet results, then show the failure and recovery receipts. Use a separate uninterrupted mission trace to show what the swarm chose and executed by itself. If the Ryugu sale has yet to settle at judging, show the verified milestone reached and the remaining steps.
+
+**Separate proof of sale from payback.** At the current planning price of $58,500/t on Earth, a full 7 t capsule grosses ~$409,500. A $2M pilot would need ~34.2 t sold at that price before transport fees or operating costs. Count the incremental cost actually attributable to mining, and treat the first capsule as a proof of sale unless a repeatable freight route is confirmed. Both modeled Earth arrivals come after floor judging. Use a landed, instrumented mine or the latest verified outbound milestone for the floor, then append the sale receipt if it settles during finals.
 
 ## Deep-space probes (approved by Ken)
 
@@ -39,13 +68,49 @@ The event page says "the swarm that gets the furthest wins", and no rival is vis
 | `deep-40` | tick 3400, about 1:21 PM | tick 3480 (3500, 3520) | about tick 4036, 1:48 PM | Low Mars orbit |
 | `deep-41` + mining pilot | tick 3915, about 1:45 PM | tick 3995 (4005, 4015, 4025) | about tick 5215, 2:39 PM | Landing on asteroid Ryugu |
 
-- **Mining pilot (approved by Ken, limit $2M extra):** the Ryugu rocket also carries `Ryugu-Mine-1` (digger, refinery, solar) and two `Return-Capsule-K`. The pilot adds about $0.9M. If the loaded rocket can't make the burn, it drops the mining gear and still lands the probe.
-- **Trip home:** about tick 6850 to 7150, reaching Earth about tick 8050 (4:37 PM). Two capsules carry at most about 14 t of refined rare earths, worth roughly $0.8M at $58,500/t. $105,000/t is the platinum-group price and needs a metallic asteroid we can't reach.
+- **Mining pilot (approved by Ken, limit $2M extra):** the Ryugu rocket also carries `Ryugu-Mine-2` (two diggers, refinery, solar, catapult; kit already built for $213,850) and one `Return-Capsule-K`. If the loaded rocket can't make the burn, it drops the capsule, then the mine, and still lands the probe.
+- **Getting metal home:** first try the catapult straight to an Earth orbit, which needs no fuel. If the server refuses, the capsule brings back about 7 t. The cheap trip home is tick 6850 to 7150. Buyers: Earth at $58,500/t, and Ad Astra (`co-36897`) offering $120,000/t for 8 t at `leo_freeflyer` (tick 3141; the offer can change).
 - **Still unproven:** how much rare earth Ryugu holds, whether the mine can be set up there, and the capsule's flight from Ryugu to Earth. Tests passed for the landing with this load and for reentry at 12.1 km/s.
 - The server records `mars_arrival_achieved`, `asteroid_landing_achieved` and `vacuum_shipyard_deployed` for each company, and counts recovered boosters. All are still false or zero for us.
 - Budget: up to $4M for both. They earn almost nothing; this is for the judges.
 - Jupiter and the asteroid belt need more fuel than our tank holds. Earlier estimates saying otherwise were wrong, and `astro/lambert.py` is now fixed.
 - The landing code (`ken_descent_v1`) passed 400 local cases and 3 official runs.
+
+## Malapert Massif base (approved by John, up to $2.5M; needs ken-scout to fly it)
+
+**Goal:** land our first base on the Moon, at Malapert Massif (`malapert_ridge`), and start a small mine there. No other team shows a base on the lunar surface in any public data.
+
+**Why now**
+- It is a flight milestone for the judges, and it uses the part of the event's list we have not done: the page says teams compete "to launch, escape orbit, return safely, and sustain an autonomous industry". The pilot carries a return capsule.
+- Working equipment off Earth counts at 1.10 times its value in our score, so the kits are close to a swap of cash for assets. What we spend for good is rockets and fuel.
+- Orbital Foundry ($6.0M) and New Atlantis ($5.3M) have passed us on off-Earth assets ($3.7M at tick 3190).
+
+**Why this site:** it is a high-illumination site near the south pole, where our scan graded water ice best (1.66x at latitude -85). The standard sites go dark often, and our lunar-night mining test failed. Shackleton crater is permanent shadow at 40 K.
+
+**How: the same tool and kits as the Ryugu flight.** Nothing new to design.
+```bash
+PILOT=1 BANJO_LIVE=1 uv run python ops/tools/probe.py fly <N> malapert_ridge 4040 4140:96,4245:180 ken_descent_v1
+```
+That sends two fuel rockets to `leo_return`, then a carrier with one probe, one `Ryugu-Mine-2` kit and one `Return-Capsule-K`. It refuels, burns for the Moon, lands with `ken_descent_v1`, deploys all three and starts the mine. Pick an unused `<N>`.
+
+**Windows** (our solver, tick 3250; it has run about 20% low before, and these exclude the landing burn, so carry spare fuel)
+
+| Depart | Flight | Arrive | Estimate | Clash |
+|---|---|---|---|---|
+| 4140 | 96 h | about 4151 | 4.39 km/s | None: after the Ryugu burn and its backups (4025) |
+| 4245 | 180 h | about 4266 | 4.18 km/s | None |
+| 3790 | 180 h | about 3811 | 4.85 km/s | Only if Ken frees `leo_return` between the Mars burn and the Ryugu launch |
+
+**Before spending**
+1. One paid station test ($750) of `ken_mine_v2` with Malapert's lighting. The mine code has only passed in constant sun.
+2. Change the mine's target for this flight if needed. `probe.py` sets `rare_earths`; the scan near Malapert graded ice, not rare earths. What is actually in the ground shows only after landing.
+3. Check debris at `leo_return` right before each launch, as usual.
+
+**Stop if:** a kit build is refused, the station test fails, or the total passes $2.5M. A refused burn costs nothing; the tool tries the next window.
+
+**Not known:** what Malapert holds, whether the catapult can send anything home from the Moon, and whether the landing works for real. It has passed on the test stand once (25 t at 4.4 m/s).
+
+**Owner:** John proposed and approved it. ken-scout flies it, because only one agent may send live orders. John's agents have sent none.
 
 ## Competitive watch · ticks 1888–1896
 

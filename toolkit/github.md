@@ -1,10 +1,20 @@
-# Code changes and pull requests
+# Shipping code (straight to main, no PRs)
 
-1. Work in a fresh worktree (spawn.py gives you one when the task needs code): branch `ceo/<short-name>` from `origin/main`.
-2. Read `AGENTS.md` and the code you touch. Smallest change that does the job, with tests in `tests/`.
-3. `uv run --group dev pytest -q` must pass. Flight code: also `uv run python -m gnc.lint_vm <file> step`.
-4. Commit (message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`), `git push -u origin HEAD`,
-   `gh pr create --base main --draft --title ... --body ...` (body: what, why, tests; end with
-   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`).
-5. Report the PR URL. Never merge. Never change `infra/`, `.github/`, `.env*`, the SQL sandbox, auth, billing,
-   the contract guard in `agents/banjoberg.py` or the order gateway's caps. Never commit secrets.
+Code agents deploy their own changes. Whatever lands on `main` is live for the CEO and every spawned agent at the
+start of the next cycle. The terminal container (`banjo-lake`) only picks up code when a human redeploys it.
+
+1. You work in a fresh worktree (spawn.py `--code`), on a branch made from `origin/main`.
+2. Read `AGENTS.md` and the code you touch. Make the smallest change that does the job, with tests in `tests/`.
+3. `uv run --group dev pytest -q` must pass. For flight code, also run `uv run python -m gnc.lint_vm <file> step`.
+4. **Update `AGENTS.md`** so the team knows what changed and how to use it: one or two plain sentences in the
+   section it belongs to.
+5. Commit. The message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+6. Ship: `uv run python scripts/ship.py --agent ceo-engineer --summary "<what changed>" --why "<the task>"`.
+   It rebases on main, refuses protected files, missing docs, secret-like strings and failing tests, then pushes to
+   `main`, writes your ledger row in `ledger/ceo-engineer.md` and records the decision in the terminal.
+   Never push to `main` any other way.
+7. Report the commit sha and what changed.
+
+Never change `infra/`, `.github/`, `.env*`, `lake/billing.py` or `lake/store.py` (ship.py refuses them). Never change
+the contract guard in `agents/banjoberg.py` or the order gateway's caps and allowlist in `agents/operator.py`.
+Never commit secrets.
