@@ -205,3 +205,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 13:50 | 4016 | heavy-55 and heavy-56: 12 more beaming stations | $2,448,823 | 30 running, beaming about $9,000 per tick | Still pays back at today's price |
 | 13:51 | 4070 | Repaired stations 3 times since tick 4010 | $0 | 0 refused. Worst health 91% | Debris wear |
 | 13:53 | 4130 | Repaired stations 6 times since tick 4070 | $0 | 0 refused. Worst health 91% | Debris wear |
+| 13:54 | 4058 | Mars probe deep-40 deployed at low_mars_orbit | $0 | Running. Its empty carrier heavy-40 had no control code, overheated at tick 4095 and broke up at 4100, leaving 13 t of debris there | Bind control code to carriers too, not just probes |
