@@ -44,6 +44,20 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 **Handoff for a new agent:** [`docs/HANDOFF.md`](docs/HANDOFF.md).
 
+**Off-Earth assets (Ken, tick 3405): don't get beaten, and every asset must raise NEV.** We fell to 4th of 70, then retook 1st at tick 3632.
+
+- **How:** any fabricator can build in orbit from stored parts for $0 cash. `Solar-Static-11R` (11 solar arrays, 1 radiator) uses about 11.2 t of parts and 1.65 t of avionics, and adds about $145,000 of NEV. `ops/tools/farm.py` builds them.
+- **They don't earn income yet.** Power can't be sold until we make transmitters, and those and new compute clusters need refined metal. So this pays once, when each is built.
+- **The loop:** fabricators turn 1.4 t of scrap metal and 0.3 t of silicon into 1.25 t of parts. They were starved of silicon. `ops/tools/factory_run.py` flies up silicon and avionics; the first run cost $1.26M and should support about 13 stations, about $1.9M.
+- **Risk:** many craft share `leo_return`. Stop building if debris there passes 20 t.
+- **Orbital shipyard:** `yard-1`, built at tick 3455. It can make zero-g products once we have refined metal.
+
+**Return safely: done.** `capsule-8b` landed at tick 3545 at 5.7 m/s with 1 t of metal. `capsule-8a` was lost before that: it had no temperature control code loaded and overheated.
+
+**No more compute groups for now.** Price $134 at tick 3589, world supply 578. A fifth group fails the runner's own 3x test if rivals double.
+
+**Buyers for mined goods (tick 3641):** `co-36917` at `leo_return` pays $135,000/t for 2.5 t of refined rare metals and $10,000/t for 8 t of water ice. Ad Astra pays $120,000/t for 8 t at `leo_freeflyer`.
+
 **Cash hurdle (Ken):** run `ops/tools/hurdle.py PLANNED_SPEND` before a second mine or another launch campaign. Don't commit if it says FAIL. At tick 3212, New Atlantis gained $14,800 per tick over the last 100 ticks ($9,000 over 400), so we need $10,600 per tick after paying for group four. We make $17,700.
 
 **Ideas not yet approved, server milestones and corrections:** see [`docs/ideas.md`](docs/ideas.md).

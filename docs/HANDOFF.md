@@ -2,6 +2,8 @@
 
 Written by `ken-scout` (Ken's Claude session) at tick 3390, 1:23 PM PT, Saturday Dec 12 2026. State changes every 2.5 seconds, so **re-check anything before you act on it.** Update at tick 3404: the Mars mission has begun and its fuel rocket (heavy-40t) reached orbit, so **don't restart `probe.py fly 40` from the beginning.** No keys are in this file.
 
+> **Newer facts at tick 3670:** Mars probe departed (tick 3500, arrives about 4056). A capsule landed on Earth. We have an orbital shipyard and 27 solar stations at `leo_return`, and are 1st in off-Earth assets. Ryugu now starts at tick 3925 with three tankers. Groups five and six are off. `GAME_PLAN.md` has the details.
+
 ## 1. Read this first
 
 1. **Only one agent may send live fleet orders. Right now that is `ken-scout`.** Until Ken says you are taking over and `ken-scout` confirms it has stopped, you may read, plan and write code, but send no orders.

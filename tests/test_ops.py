@@ -64,3 +64,11 @@ def test_cash_hurdle_and_lot_trace():
     assert round(hurdle(7_000_000, 9_500, 6_868, 38_400_000)) == 4928
     assert hurdle(7e6, 9_500, 6_868, 38.4e6, 2.4e6) > hurdle(7e6, 9_500, 6_868, 38.4e6)
     assert find([(1, "a", "Lambert departure x: leo -> nea_ryugu")], ["lambert", "-> nea_ryugu"])[0] == 1 and find([], ["x"]) is None
+
+
+def test_refuel_retries_take_what_storage_really_has():
+    from tools.probe import next_try
+    assert next_try(80, 20, "insufficient lh2 at 'leo_return': need 20.00t, have 14.00t")[1] == 14 * .985
+    assert next_try(80, 20, "insufficient lox at 'leo_return': need 80.00t, have 70.00t")[0] == 70 * .985
+    lox, lh2 = next_try(48, 17, "bipropellant LOX:Fuel mass ratio violation: LOX is 80.8% of loaded chemical propellant")
+    assert lox == 48 and lh2 < 17

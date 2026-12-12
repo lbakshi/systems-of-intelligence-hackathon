@@ -3,7 +3,7 @@ Usage: python ops/tools/probe.py fly N dest START_TICK DEPART:TOF_H[,DEPART:TOF_
 Waits for START_TICK, flies the fuel rocket and the carrier, then tries each window in order. A refused burn prints the
 server's reason (including how much fuel it wanted) and the next window is tried. The carrier is kept as a craft at the target.
 Set PILOT=1 to add a mine with a catapult, one return capsule and its kerosene, which needs a second fuel rocket."""
-import os, sqlite3, sys, time
+import os, re, sqlite3, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 from tools.act import act, send_now
@@ -11,6 +11,25 @@ from tools.mission import ok, pulse
 from tools.clean_orbit import craft, up, supply, check
 from ground_segment.config import DB_PATH
 LOX, LH2 = 41.5, 10.5      # one fuel rocket; the carrier's own leftover is short of hydrogen, so send extra
+
+EXTRA = {"lox": 16.0, "lh2": 8.0, "silicon": 26.0}      # third tanker for the heavy mining flight: spare fuel, plus silicon for our factories
+
+def next_try(lox, lh2, why):
+    """Smaller request after a refusal: take what storage really has, or fix the oxygen-to-hydrogen balance."""
+    m = re.search(r"insufficient (lox|lh2) .*have ([0-9.]+)t", why)
+    if m and m[1] == "lox": return float(m[2]) * .985, lh2
+    if m: return lox, float(m[2]) * .985
+    r = re.search(r"LOX is ([0-9.]+)%", why)
+    if r: return (lox, lh2 * .92) if float(r[1]) < 85.7 else (lox * .92, lh2)
+    return lox * .95, lh2 * .95
+
+def fill(n, ship, lox, lh2):
+    for i in range(12):
+        r = act(f"deep-{n}-fill-{i}", [{"kind": "refuel_assembly", "assembly_id": ship, "lox_tonnes": round(lox, 2), "lh2_tonnes": round(lh2, 2)}], 15)
+        bad = [str(d.get("summary", "")) for _, d in r or [] if not d.get("ok", True)]
+        if r and not bad: return True
+        lox, lh2 = next_try(lox, lh2, bad[0] if bad else "")
+    return False
 
 def last_receipts(tick):
     with sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True) as d:
@@ -47,7 +66,10 @@ def fly(n, dest, start, wins, descent=None):
     check(3_000_000)
     ship, kit, probe, tank = f"heavy-{n}", f"deep-kit-{n}", f"deep-{n}", f"{n}t"
     supply(tank, LOX, LH2)
-    if more: supply(tank + "2", LOX, LH2)
+    if more:
+        supply(tank + "2", LOX, LH2)
+        ok(act(f"deep-{n}-extra", [{"kind": "spot_trade", "node_id": "earth", "commodity": c, "delta_tonnes": q + .02} for c, q in EXTRA.items()], 15), len(EXTRA), "extra cargo")
+        up(tank + "3", [], dict(EXTRA)); act(f"deep-{n}-extra-scrap", [{"kind": "scrap_assembly", "assembly_id": f"heavy-{tank}3"}], 12)
     loads = 2 if more else 1
     todo = [(k, b) for k, b in [(kit, "Scout-Probe-1")] + [(x[0], x[2]) for x in more] if not built(k)]
     ok(act(f"deep-{n}-kit", [{"kind": "build_assembly", "blueprint_id": b, "node_id": "earth_uchinoura", "packed": True, "label": k}
@@ -59,10 +81,7 @@ def fly(n, dest, start, wins, descent=None):
     if fuel: ok(act(f"deep-{n}-rider-fuel", [{"kind": "spot_trade", "node_id": "earth", "commodity": "lch4", "delta_tonnes": .32}], 15), 1, "rider fuel")
     up(n, kits + rider, {**cargo, **fuel})
     if descent: ok(act(f"deep-{n}-descent", [{"kind": "bind_flight_software", "assembly_id": ship, "phase": "powered_descent", "program_id": descent}], 20), 1, "descent")
-    while pulse()[0] < wins[0][0] - 20: time.sleep(1)
-    for i, k in enumerate((.86, .8, .74, .68, .6)):      # stored hydrogen boils away, so ask for a little less each time
-        r = act(f"deep-{n}-fuel-{i}", [{"kind": "refuel_assembly", "assembly_id": ship, "lox_tonnes": round(LOX * loads * (.94 - .02 * i), 2), "lh2_tonnes": round(LH2 * loads * k, 2)}], 15)
-        if r and all(d.get("ok", True) for _, d in r): break
+    fill(n, ship, LOX * loads + (EXTRA["lox"] if more else 0), LH2 * loads + (EXTRA["lh2"] if more else 0))      # at once: fuel left in storage boils away three times faster
     print("fuel on board", (craft(ship) or {}).get("fuel_t"), flush=True)
     for i, (depart, tof) in enumerate(wins):
         kits, cargo, more = aboard(i, kit, more, cargo)

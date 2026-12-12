@@ -20,7 +20,10 @@ def wait(label, node, secs):
     raise SystemExit(f"timed out waiting for {label} at {node}")
 def check(cost):
     if pulse()[1]["cash"] - cost < RESERVE: raise SystemExit("would break the cash reserve")
-    if debris(STOP)[0] > MAX_DEBRIS: raise SystemExit("leo_return too dirty")
+    end = time.time() + 90                              # debris spikes usually clear by themselves, so wait before giving up
+    while debris(STOP)[0] > MAX_DEBRIS:
+        if time.time() > end: raise SystemExit("leo_return too dirty")
+        time.sleep(4)
 
 def up(n, kits, cargo):
     """Buy a heavy, fuel it and fly it to leo_return."""
