@@ -64,3 +64,4 @@ Times before the first scripted entry are approximate.
 | 11:40 | 980 | Repaired `compute-2` at 87% health | $0 | robotic repair restored asm-37153 to 100% (+13%, 7.8 kWh, 0.65t parts) | Debris wear |
 | 11:40 | 980 | Repaired `compute-3` at 87% health | $0 | robotic repair restored asm-37267 to 100% (+13%, 8.1 kWh, 0.67t parts) | Debris wear |
 | 11:40 | 980 | Repaired `compute-6` at 87% health | $0 | robotic repair restored asm-37342 to 100% (+14%, 8.6 kWh, 0.68t parts) | Debris wear |
+| 11:41 | 994 | Repaired `compute-5a` at 89% health | $0 | robotic repair restored asm-37314 to 100% (+11%, 6.5 kWh, 0.53t parts) | Debris wear |
