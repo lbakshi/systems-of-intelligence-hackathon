@@ -14,5 +14,5 @@ docker build --platform linux/amd64 -f infra/ceo.Dockerfile -t "$SERVER/$TAG" .
 docker push "$SERVER/$TAG"
 az deployment group create -g "$RG" -n ceo-app -f infra/ceo.bicep \
   -p image="$TAG" anthropicApiKey="$ANTHROPIC_API_KEY" githubToken="$CEO_GITHUB_TOKEN" \
-     internalKey="$LAKE_INTERNAL_KEY" spaceraceApiToken="$SPACERACE_API_TOKEN" lakeUrl="$LAKE_PUBLIC_URL" -o none
+     internalKey="$LAKE_INTERNAL_KEY" spaceraceApiToken="$SPACERACE_API_TOKEN" lakeUrl="$LAKE_PUBLIC_URL" branch="${CEO_BRANCH:-main}" -o none
 echo "banjo-ceo deployed ($TAG). Watch: az containerapp logs show -g $RG -n banjo-ceo --follow --format text"
