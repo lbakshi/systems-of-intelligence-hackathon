@@ -160,3 +160,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 12:17 | 1854 | Repaired stations 169 times since tick 1794 | $0 | 135 refused. Worst health 19% | Debris wear |
 | 12:19 | 1814 | heavy-21 to leo_return: 13 t lh2, 8 t lox, 3 t avionics, 12 t silicon, then scrapped | $758,269 | Arrived in time for the Moon burn | Stored hydrogen was boiling off |
 | 12:19 | 1851 | heavy-22 and heavy-23 to leo_freeflyer: 74 t parts, 22 t silicon, 8 t avionics in total, then scrapped | $2,068,546 | Arrived too late. Parts had run out at tick 1826 and most stations were near 25% | Debris 112 t |
+| 12:19 | 1868 | heavy-12 left for the Moon at tick 1825; deployed probe-12 at llo_depot; scanned six sites; scrapped the rocket. Deployed tug-12 at leo_return | $0 | Best rare_earths grade 0.97x at (35.0, -28.0). Best water_ice 1.66x at (-85.0, 12.0). Refuelling in orbit works | Moon scouting mission |
