@@ -234,3 +234,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:23 | 4840 | Repaired stations 131 times since tick 4780 | $0 | 0 refused. Worst health 90% | Debris wear |
 | 14:24 | 4851 | heavy-82 (leo) finished | $1,198,916 | Income $38,520 to $39,815 per tick | Cost is estimated from the change in cash |
 | 14:25 | 4882 | Repaired stations 16 times since tick 0 | $0 | 0 refused. Worst health 90% | Debris wear |
+| 14:26 | 4897 | Debris spike at leo_return (33 t): two emergency parts rockets, heavy-180 and heavy-181 | $1,700,000 | About 30 solar stations fell to 73%, all repaired above 88% except one craft. Nothing lost. Cost is an estimate | Repairs used 5 to 7 t of parts per tick. Repair bot now does 28 repairs per pass, up from 14 |
