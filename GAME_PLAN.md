@@ -81,6 +81,7 @@ Kenneth Rapko's Codex watches Banjoberg and records strategy here. The earlier s
 - [ ] Price a first mine, including landing, power and transport
 
 ### 3. Be ready for judges (by 2:30 PM, tick ~5,050)
+- [ ] **Submit the project on the game server (new in version 18.3.0; needs a person).** `POST /v1/company/submission` takes a public GitHub repo URL, a 1-minute demo video URL and architecture notes of up to 2,000 characters. At tick 2067 ours is empty (`submission: null`) and submissions are still open; they can be locked without warning
 - [ ] Move the recorder and repair watcher to Azure, so a closed laptop can't stop us
 - [ ] Have the swarm choose and fly one full mission with no human input, and save the trace
 - [ ] Put up one status page: NEV over time, fleet health, latest decision and why
