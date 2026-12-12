@@ -17,6 +17,8 @@ param env object = {}
 param secretEnv object = {}
 @description('Mount the shared file share at /data (use /data/<name>/ for your files).')
 param mountData bool = true
+@description('Which of the environment\'s storages to mount at /data. The default is the team\'s shared file share.')
+param storage string = 'lakedata'
 @description('Anything that sends game orders or writes shared state must stay at 1.')
 param replicas int = 1
 
@@ -52,7 +54,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           volumeMounts: mountData ? [ { volumeName: 'data', mountPath: '/data' } ] : []
         }
       ]
-      volumes: mountData ? [ { name: 'data', storageType: 'AzureFile', storageName: 'lakedata', mountOptions: 'nobrl,uid=1000,gid=1000,dir_mode=0777,file_mode=0777' } ] : []
+      volumes: mountData ? [ { name: 'data', storageType: 'AzureFile', storageName: storage, mountOptions: 'nobrl,uid=1000,gid=1000,dir_mode=0777,file_mode=0777' } ] : []
       scale: { minReplicas: replicas, maxReplicas: replicas }
     }
   }
