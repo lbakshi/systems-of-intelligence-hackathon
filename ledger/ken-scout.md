@@ -237,3 +237,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:26 | 4897 | Debris spike at leo_return (33 t): two emergency parts rockets, heavy-180 and heavy-181 | $1,700,000 | About 30 solar stations fell to 73%, all repaired above 88% except one craft. Nothing lost. Cost is an estimate | Repairs used 5 to 7 t of parts per tick. Repair bot now does 28 repairs per pass, up from 14 |
 | 14:26 | 4908 | STARTING heavy-120: six beaming stations (geo), beam-300 on | $0 | Estimate: +$2,429 per tick for $3.75M | Best return per dollar by tick 9,000 |
 | 14:28 | 4943 | Repaired stations 765 times since tick 4882 | $0 | 0 refused. Worst health 76% | Debris wear |
+| 14:29 | 4982 | Repaired stations 2 times since tick 0 | $0 | 25 refused. Worst health 50% | Debris wear |
