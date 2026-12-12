@@ -132,3 +132,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 12:07 | 1615 | Repair FAILED on `compute-9a` at 71% health | $0 | off-Earth robotic repair at 'leo_return' requires 1.24t structural_parts (have 55.61t) + 0.31t avionics (have 0.10t) | Debris wear |
 | 12:07 | 1622 | Repaired `compute-9b` at 85% health | $0 | robotic repair restored asm-37505 to 100% (+15%, 9.2 kWh, 0.76t parts) | Debris wear |
 | 12:07 | 1622 | Repaired `compute-9c` at 86% health | $0 | robotic repair restored asm-37506 to 100% (+16%, 9.5 kWh, 0.78t parts) | Debris wear |
+| 12:07 | 1622 | Repaired `compute-2` at 89% health | $0 | robotic repair restored asm-37153 to 100% (+12%, 7.5 kWh, 0.62t parts) | Debris wear |
