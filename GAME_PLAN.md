@@ -36,6 +36,10 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 | Competitors | Ad Astra went from $3.6M to $7.2M between ticks 2606 and 3100. Alarm set for any rival above $12,000 per tick |
 | Expand the swarm | Four more self-running craft on the two approved flights: Mars probe, Ryugu probe, mine, capsule |
 
+**Mining milestone (Ken):** one real lot that the swarm digs, refines, returns to Earth and sells. Trace: [`docs/ryugu-lot.md`](docs/ryugu-lot.md), built from server receipts by `ops/tools/lot_trace.py`. The mine should be digging by about 2:40 PM. The earliest affordable trip home I found leaves at tick 5625 and arrives about tick 7042 (3:55 PM), about 1 t per catapult charge, and only if the server lets the catapult aim at an Earth orbit. The capsule's trip arrives about tick 8050 (4:37 PM).
+
+**Cash hurdle (Ken):** run `ops/tools/hurdle.py PLANNED_SPEND` before a second mine or another launch campaign. Don't commit if it says FAIL. At tick 3212, New Atlantis gained $14,800 per tick over the last 100 ticks ($9,000 over 400), so we need $10,600 per tick after paying for group four. We make $17,700.
+
 **Ideas not yet approved, server milestones and corrections:** see [`docs/ideas.md`](docs/ideas.md).
 
 ## How Banjo closes out · tick 3133

@@ -56,3 +56,11 @@ def test_mining_pilot_never_costs_us_the_landing(monkeypatch):
     assert len(aboard(0, "p", more, cargo)[0]) == 3 and aboard(1, "p", more, cargo)[1]
     assert aboard(2, "p", more, cargo)[0] == ["p", "mine-kit-41"] and aboard(3, "p", more, cargo)[0] == ["p"]
     monkeypatch.delenv("PILOT"); assert extras("41") == ([], {})
+
+
+def test_cash_hurdle_and_lot_trace():
+    from tools.hurdle import hurdle
+    from tools.lot_trace import find
+    assert round(hurdle(7_000_000, 9_500, 6_868, 38_400_000)) == 4928
+    assert hurdle(7e6, 9_500, 6_868, 38.4e6, 2.4e6) > hurdle(7e6, 9_500, 6_868, 38.4e6)
+    assert find([(1, "a", "Lambert departure x: leo -> nea_ryugu")], ["lambert", "-> nea_ryugu"])[0] == 1 and find([], ["x"]) is None
