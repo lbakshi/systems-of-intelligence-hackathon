@@ -6,6 +6,8 @@ sys.path.insert(0, str(ROOT))
 from tools.act import act
 log = logging.getLogger("watcher")
 REPAIR_BELOW, COOLDOWN = 0.92, 3
+CARED_FOR = ("compute-", "beam-", "solar-", "yard-", "farm-", "mine-", "heavy-", "tug-")
+EARNERS = ("compute-", "beam-")                    # repaired first; they can also lend battery power
 REPAIRER = lambda label: label.startswith("compute-") and label.endswith("f")   # stations with a fabricator, e.g. compute-8f
 
 def ledger(tick, action, result, why, cost=0):
@@ -19,7 +21,7 @@ def main():
         rows = store.latest(db, "telemetry_pulse")
         if rows and rows[0][0] != seen:
             seen, p = rows[0]
-            st = [a for a in p["assemblies"] if a["label"].startswith(("compute-", "heavy-", "tug-")) and not a.get("in_transit")]
+            st = [a for a in p["assemblies"] if a["label"].startswith(CARED_FOR) and not a.get("in_transit")]
             if seen % 10 == 0:
                 log.info("t=%s cash=%.0f rev=%.0f %s", seen, p["cash"], p["orbital_compute_revenue_usd"],
                          [(a["label"], a.get("health", a.get("health_bucket")), a.get("power_ratio"), a.get("bus_temp_k")) for a in st])
@@ -31,14 +33,14 @@ def main():
                 h = a.get("health")
                 if a["node_id"] not in robots or a["link_tier"] != "high_gain_pass" or h is None or h <= 0.055: continue
                 if h < REPAIR_BELOW and seen >= hold.get(a["label"], 0): due.append((a["label"], a["node_id"], h))
-            due.sort(key=lambda d: (0, d[2]) if d[2] < 0.35 else (1, -d[2]))   # dying stations first, then the cheap repairs
+            due.sort(key=lambda d: (0, d[2]) if d[2] < 0.35 else (1 if d[0].startswith(EARNERS) else 2, -d[2]))   # dying stations first, then the cheap repairs
             if due:
                 batch, power, donors = [], {}, {}
                 for a in p["assemblies"]:
                     if REPAIRER(a["label"]):   # with two repair stations in an orbit, plan on the emptier one, whichever the server uses
                         if (a.get("health") or 0) > 0.05 and (a.get("battery_kwh") or 0) < power.get(a["node_id"], [None, 1e9])[1]:
                             power[a["node_id"]] = [a["label"], a.get("battery_kwh") or 0]
-                    elif a["label"].startswith("compute-") and (a.get("battery_kwh") or 0) >= 70 and (a.get("health") or 0) > 0.055:
+                    elif a["label"].startswith(EARNERS) and (a.get("battery_kwh") or 0) >= 70 and (a.get("health") or 0) > 0.055:
                         donors.setdefault(a["node_id"], []).append(a["label"])
                 picked = []
                 for l, node, h in due[:14]:

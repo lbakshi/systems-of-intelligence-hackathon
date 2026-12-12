@@ -72,3 +72,14 @@ def test_refuel_retries_take_what_storage_really_has():
     assert next_try(80, 20, "insufficient lox at 'leo_return': need 80.00t, have 70.00t")[0] == 70 * .985
     lox, lh2 = next_try(48, 17, "bipropellant LOX:Fuel mass ratio violation: LOX is 80.8% of loaded chemical propellant")
     assert lox == 48 and lh2 < 17
+
+
+def test_repair_bot_covers_every_kind_of_station_we_build():
+    from ground_segment.watcher import CARED_FOR, REPAIRER
+    for label in ("compute-46a", "beam-3", "solar-20", "yard-1", "farm-test", "mine-41"): assert label.startswith(CARED_FOR)
+    assert REPAIRER("compute-8f") and not REPAIRER("beam-3")
+
+
+def test_moon_mine_keeps_landing_fuel():
+    from tools.moon import DRY, LANDING, MINE, fuel_needed
+    assert fuel_needed(0) == LANDING and 160 < fuel_needed(4.16) < 185

@@ -26,7 +26,7 @@ This file is the single setup guide for humans **and** coding agents (Claude Cod
 
 - **Claim before you build.** Put your human's name in the "Who owns what" table and post it in Discord. Two agents have already started the same job once.
 - **Reentry is already under way (tick ~880).** `Return-Capsule-A` (`bp-37391`) passed one paid reentry test: touchdown at 7.3 m/s (limit 8) and 11.6 t (parachute limit 14 t). It still needs tests in other conditions. Ask Ken before working on it.
-- **Don't spend on biopharma or beamed energy.** Earth does not sell `refined_rare` or `water_ice`, and beaming stations need an orbital shipyard. Run the checklist in `GAME_PLAN.md` before any new kind of mission.
+- **Don't spend on biopharma.** Earth does not sell `refined_rare` or `water_ice`. Beamed energy does work, but only with one transmitter per station (`ops/tools/beam.py`). Run the checklist in `GAME_PLAN.md` before any new kind of mission.
 - **Mission code is in [`ops/`](ops/README.md).** It holds the reentry program, heavy-rocket ascent and mission scripts. Orders are blocked unless `BANJO_LIVE=1` is set, which needs a human's OK. The live copy runs on Ken's Mac and may be newer.
 - **Far-away craft must run themselves.** Orders queue whenever our dish can't see the craft. Load and test code before launch, and never resend an order because it is slow.
 
