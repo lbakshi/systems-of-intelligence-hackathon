@@ -27,3 +27,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:55 | 5584 | ALERT (station_lost). No orders sent | $0 | Lost since tick 5562: heavy-197. | Crisis monitor rule fired |
 | 15:10 | 5955 | ALERT (station_lost). No orders sent | $0 | Lost since tick 5935: heavy-507. | Crisis monitor rule fired |
 | 15:15 | 6080 | ALERT (station_dying). No orders sent | $0 | Below 50% health: probe-12. A wreck is worth 5% of a working station. | Crisis monitor rule fired |
+| 15:31 | 6444 | ALERT (station_lost). No orders sent | $0 | Lost since tick 6423: heavy-517. | Crisis monitor rule fired |
