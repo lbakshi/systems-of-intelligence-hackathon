@@ -206,3 +206,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 13:51 | 4070 | Repaired stations 3 times since tick 4010 | $0 | 0 refused. Worst health 91% | Debris wear |
 | 13:53 | 4130 | Repaired stations 6 times since tick 4070 | $0 | 0 refused. Worst health 91% | Debris wear |
 | 13:54 | 4058 | Mars probe deep-40 deployed at low_mars_orbit | $0 | Running. Its empty carrier heavy-40 had no control code, overheated at tick 4095 and broke up at 4100, leaving 13 t of debris there | Bind control code to carriers too, not just probes |
+| 13:55 | 4121 | Raised beaming stations to 150% duty (ken_beam_v1) | $0 | Test on 6: $8,900 to $9,310 per tick. All 30: $10,540 even as the price fell. 325 K, safe | Free income; our own code had capped them at 100% |
