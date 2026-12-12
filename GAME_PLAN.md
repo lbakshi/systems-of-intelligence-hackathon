@@ -145,6 +145,8 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Starbound follow-up · tick 4255.** At tick 4238, space4 (`co-41752`) and space5 (`co-41904`) each lost exactly $4.00M NEV, while Starbound gained $8.04M in the same sampled interval. This is now five matching $4M drops from space1 through space5. At tick 4255 Starbound was second at $22.84M against Banjo's $53.56M. The live health endpoint still showed registration open at tick 4261. Eight further settlements of that size would cover the current gap before accounting for Banjo's earnings. Give organizers the public tick and company IDs to verify how these settlements count. Continue the approved operations and present Banjo's recurring revenue, built assets, verified flight milestones, and autonomy trace separately from the raw leaderboard.
 
+**Measured earnings after expansion · ticks 4251–4291.** Banjoberg shows **$23.74k/tick beaming**, **$11.33k/tick compute**, and **$35.07k/tick net cash growth** in this 40-tick window. The latest 24 deployed beaming stations cost $4.95M and were followed by about $5.86k/tick more beaming income, implying ~845 earning ticks to pay back if that increase holds. Use this observed cash flow for the dashboard and judging narrative. The big operating exposure is still Return, where the latest sample shows 135 solar, beam, and shipyard assets. Protect repair power and inventories there, and re-estimate incremental earnings after the next clearing-price change.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
