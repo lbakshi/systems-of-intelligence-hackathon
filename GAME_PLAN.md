@@ -4,9 +4,21 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 > **We lost all 21 stations at `leo_freeflyer` at about tick 1870-1893.** Debris went from 3 t to over 150 t. The only repair station there ran out of battery, repairs stopped, and it failed too. **Don't launch anything to `leo_freeflyer`.**
 
-> **Launch code is broken since the server restart (tick ~1951, now version 18.3.0). `heavy-27` blew up on the pad at tick 2013.** The flight computer no longer gives `body_mu_m3_s2`. Fix line 12 of the heavy launch code to `mu = telem["local_g_ms2"] * r * r`, run one flight test ($2,000), then launch. The restart also wiped `heavy-24` and its fuel: recount what is at `leo_return`. Details: ken-cfo ledger, ticks 2015 and 2020. Remove this note once a fixed launch has reached orbit.
+> **Launch code is fixed (tick 2164).** Use `ken_ascent_heavy_v2` for every heavy launch. v1 fails on the pad since the server went back to v18.3.0.
 
 **The plan in one line:** we still lead by five times, so stop paying to defend low orbit and rebuild our income where there is almost no debris.
+
+## Next three hours (12:30 to 3:30 PM)
+
+| Time | Tick | Live match | Team |
+|---|---|---|---|
+| 12:30 to 12:40 | 2165 to 2400 | Fly the first group to `eml4_shipyard` (2 compute, 1 repair). Burn at tick 2206, backup 2242 | Start the project submission |
+| 12:40 to 1:00 | 2400 to 2900 | **Decision point.** Measure what the new stations really earn over about 100 ticks. Send avionics to `leo_return`, which has none | Move the recorder and repair watcher to Azure |
+| 1:00 to 2:00 | 2900 to 4300 | If it pays back in under 1,000 ticks, add groups, with a second repair station. If not, stop and keep the cash | Status page and demo video. Work out what a Moon mine would really yield |
+| 2:00 to 2:45 | 4300 to 5400 | One full mission with no human input, with its trace saved. No risky new mission types | Rehearse. Finish the submission |
+| 2:45 to 3:30 | 5400 to 6500 | Steady running: repairs and monitoring only | Floor judging at 3:00 PM |
+
+**Spending limits for this stretch:** keep at least $15M in cash until the first group has shown real income. After that, spend at most half of what we hold above $10M. Stop adding stations if the compute price falls below $250.
 
 ## Competitive watch · ticks 1888–1896
 
