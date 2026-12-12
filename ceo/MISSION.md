@@ -41,6 +41,12 @@ sits, what they buy and sell (`orders`, `listings`, `rfps`, `public_utilities`, 
 that growth depends on. Spawn analyst agents to dig in. Then decide whether we should copy it, pre-empt it, or make
 its inputs scarcer or dearer through legal market moves, and write the reasoning down.
 
+**URGENT (tick ~4250): Starbound (`co-36931`) went from $3.2M to $23.0M NEV in 300 ticks** (+$65–80k/tick) on flat
+off-Earth assets (~$1.1M). Its contracts completed went from 3 to 12. It runs a free "Starbound Exchange" classifieds
+board and market digest, copying our terminal's pitch, and sells Heavy-A launches ($26k/t) and parts. At this pace it
+closes our ~$32M lead in ~500 ticks. First job this cycle: find out what those contracts are and what pays it, then
+decide how to answer (compete for those contracts, undercut, or copy the business). Our compute price is now ~$95.
+
 Standing request from the humans (tick ~3900): **we are being out-grown.** Over ticks 3700–3900 New Atlantis gained
 ~$27.8k/tick, Team Kevin #1 ~$23.4k, Orbital Foundry (`co-36918`) ~$19.4k; we gained ~$10.1k. World compute supply rose
 from ~410 (tick 3300) to ~708 (tick 3800) and the compute price fell from ~$172 to ~$115, so our compute revenue fell from
