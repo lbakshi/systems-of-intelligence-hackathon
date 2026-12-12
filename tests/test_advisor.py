@@ -253,3 +253,21 @@ def test_leadership_parses_ledgers_and_schedules(tmp_path):
     w2.status = {"operator": {"live": True, "pulses": 0, "last": None}}
     op = w2.view(2960)["cards"]["CEO operator"]
     assert op["last_tick"] == 2943 and op["restarted"] and op["last_decision"].startswith("hold")
+
+
+def test_dashboard_page_script_parses(tmp_path):
+    """A JS syntax error (e.g. a duplicate `const`) blanks the whole page; the Python tests can't see it."""
+    import re
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    import pytest
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    html = (Path(__file__).resolve().parent.parent / "dashboard" / "index.html").read_text()
+    js = tmp_path / "page.js"
+    js.write_text("\n".join(re.findall(r"<script>(.*?)</script>", html, re.S)))
+    r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr

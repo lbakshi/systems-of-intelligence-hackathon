@@ -258,9 +258,9 @@ function render(s){
     <table style="margin-top:10px"><tr><th>Sector</th><th>Price</th><th>World supply /tick</th><th>Ours</th><th>Rivals</th><th>Rival share</th></tr>
     ${(LD.sectors||[]).map(x=>`<tr><td>${esc(x.sector)}</td><td>${usd(x.price)}</td><td>${num(x.world,1)} ${esc(x.unit||"")}</td><td>${num(x.ours,1)}</td><td>${num(x.rivals,1)}</td><td>${num(x.rival_share*100)}%</td></tr>`).join("")}</table>
     <div class="sub" style="margin-top:6px">${esc(LD.note||"")}</div>`;
-  const LD=s.leadership;
-  if(LD){
-    const C=LD.cards||{};
+  const LDR=s.leadership;
+  if(LDR){
+    const C=LDR.cards||{};
     const tk=v=>v==null?"–":num(v);
     $("lead-cards").innerHTML=Object.entries(C).map(([name,c])=>`<div class="ag"><h3>${esc(name)} <span class="sub">${esc(c.status)}</span></h3>
       ${c.phases?`<div class="steps">${c.phases.map(p=>`<span class="${p===c.status?"on":""}">${esc(p)}</span>`).join("")}</div>`:""}
@@ -273,11 +273,11 @@ function render(s){
       <div class="row"><b>Latest decision:</b> ${esc(c.last_decision||"–")}</div>
       <details class="tbl"><summary>How it decides</summary><div class="row">${esc(c.how)}</div><div class="row"><b>Authority:</b> ${esc(c.authority)}</div><div class="row sub">${esc(c.source)}</div></details></div>`).join("");
     $("lead-tl").innerHTML=`<tr><th>Tick</th><th>Agent</th><th>Type</th><th>Decision</th><th>Cost</th><th>Why / result</th></tr>`+
-      (LD.timeline||[]).slice(0,25).map(r=>`<tr><td>${tk(r.tick)}</td><td>${esc(r.agent)}</td><td class="k-${esc(r.kind)}">${esc(r.kind)}</td>
+      (LDR.timeline||[]).slice(0,25).map(r=>`<tr><td>${tk(r.tick)}</td><td>${esc(r.agent)}</td><td class="k-${esc(r.kind)}">${esc(r.kind)}</td>
       <td style="white-space:normal;min-width:280px">${esc((r.headline||"").slice(0,260))}</td><td>${esc(r.cost||"")}</td>
       <td style="white-space:normal;min-width:240px" class="sub">${esc(((r.why||"")+" "+(r.result||"")).trim().slice(0,260))}</td></tr>`).join("");
-    $("lead-cnt").textContent=`${(LD.timeline||[]).length} recent decisions`;
-    $("lead-err").textContent=Object.values(LD.errors||{}).join(" · ");
+    $("lead-cnt").textContent=`${(LDR.timeline||[]).length} recent decisions`;
+    $("lead-err").textContent=Object.values(LDR.errors||{}).join(" · ");
   }
   const RV=s.rivals||{};
   $("movers").innerHTML=`<tr><th>#</th><th>Team</th><th>NEV</th><th>Δ 1 min</th><th>Δ 5 min</th><th>Revenue /tick</th><th>Assets</th><th>Orbit</th><th>Latest moves</th></tr>`+
