@@ -112,3 +112,4 @@ Times before the first scripted entry are approximate.
 | 11:48 | 1164 | HANDOFF: Ken ended this session. See HANDOFF.md | $0 | No orders in progress. The repair watcher and recorder still run on Ken's Mac | Ken asked to stop |
 | 11:49 | 1196 | Repaired `compute-5b` at 89% health | $0 | robotic repair restored asm-37315 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
 | 11:49 | 1196 | Repaired `compute-8a` at 89% health | $0 | robotic repair restored asm-37485 to 100% (+11%, 6.5 kWh, 0.54t parts) | Debris wear |
+| 11:49 | 1196 | Repaired `compute-8b` at 89% health | $0 | sent comms message msg-37655 | Debris wear |
