@@ -161,3 +161,9 @@ coverage/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Banjo Aeronautics: Space Race secrets and local stream DBs
+.mcp.json
+*.db
+*.db-wal
+*.db-shm
