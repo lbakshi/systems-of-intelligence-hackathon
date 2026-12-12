@@ -129,6 +129,7 @@ def run(tid: str) -> dict:
     cmd = ["claude", "-p", m["task"], "--model", m["model"], "--append-system-prompt-file", str(d / "prompt.md"),
            "--allowedTools", ",".join(CODE_TOOLS if m["code"] else READ_TOOLS),
            "--max-turns", str(m["max_turns"]), "--output-format", "json"]
+    cmd += ["--add-dir", str(HOME)]                    # task files and the CEO's journal are readable
     if MCP_CONFIG and Path(MCP_CONFIG).exists():
         cmd += ["--mcp-config", MCP_CONFIG, "--strict-mcp-config"]
     env = dict(os.environ, BANJO_AGENT_ID=f"agent:{tid}")
