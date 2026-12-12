@@ -19,10 +19,11 @@ its guard keeps repairing stations every tick, and it flies the multi-tick missi
 any CFO objection**: say in your ledger row why the numbers favour your call. Read its newest rows every cycle; an
 objection with numbers deserves an answer, not obedience.
 
-**Get aggressive. Idle cash is a failure.** Cash is ~$38.7M and only $0.2M of your two ~$13.4M budgets is used.
-- Commit **at least $2M every cycle** until the experiment and scale budgets are spent (30% + 30% of NEV), in the
-  batches the gateway allows (5% of NEV each, $8M max per order, cash never below $10M). Several batches per
-  cycle are fine.
+**Spend steadily, not recklessly (humans, tick ~5560).** Cash is ~$38.7M and almost none of your budgets is used.
+Budgets: **R&D (`experiment`) 20% of NEV**, **fleet scaling (`scale`, graduated strategies) 30% of NEV**, and fleet
+upkeep (`ops`) per batch. Fleet spending is yours to direct; the CFO judges it.
+- Aim to commit **about $1M per cycle** while good bets exist, more when a graduated strategy keeps paying, within
+  the gateway's limits (5% of NEV per batch, $8M per order, cash never below $10M). Don't force a bet that scores badly.
 - **Scale `geo-beam` now** (graduated, $12.8M of scale budget open to it): GEO beaming stations, then EML4
   compute groups where they pay back before tick 9,000. Re-measure each batch's real income and adjust.
 - **Experiments in parallel**, each with a strategy name: rescue leo_return stations at >=50% health by repacking

@@ -74,7 +74,7 @@ def test_investment_budgets_and_owned_fleet_growth(oper, monkeypatch):
     o, game, priv = oper
     o.pub.write("INSERT INTO leaderboard(tick, company_id, name, net_economic_value) VALUES (100, 'co-36927', 'Banjo', 10000000)")
     b = o.budget(100)
-    assert b["experiment"]["cap_usd"] == 3_000_000 and b["scale"]["cap_usd"] == 3_000_000 and b["batch_cap_usd"] == 500_000
+    assert b["experiment"]["cap_usd"] == 2_000_000 and b["scale"]["cap_usd"] == 3_000_000 and b["batch_cap_usd"] == 500_000
     build = {"kind": "build_assembly", "blueprint_id": "bp-1", "node_id": "earth_uchinoura"}
     assert "bucket" in o.send(100, [build], "no bucket", None, set())                   # growth needs a bucket
     assert "strategy" in o.send(100, [build], "no strategy", None, set(), "scale", 400_000)
@@ -91,7 +91,7 @@ def test_investment_budgets_and_owned_fleet_growth(oper, monkeypatch):
     assert o.send(103, [dict(launch, assembly_id="asm-ours")], "ours", None, set(), "experiment", 50_000, "geo").startswith("sent")
     scrap = {"kind": "scrap_assembly", "assembly_id": "asm-ours"}
     assert o.send(104, [scrap], "our own rocket", None, set(), "experiment", 0, "geo").startswith("sent")
-    for _ in range(6):                                                                    # experiment budget runs out
+    for _ in range(4):                                                                    # experiment budget runs out
         o.send(105, [build], "exp", None, set(), "experiment", 490_000, "geo")
     assert "budget has" in o.send(106, [build], "over", None, set(), "experiment", 490_000, "geo")
 

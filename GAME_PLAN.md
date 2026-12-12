@@ -2,7 +2,7 @@
 
 Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read [`ledger/`](ledger/). For setup and the rules agents follow, read [`AGENTS.md`](AGENTS.md).
 
-> **CHAIN OF COMMAND (humans, tick 5550).** `banjo-ceo` runs the company with full action rights and the final say. `banjo-cfo` is the judge: it reviews the CEO's bets and objects in its ledger with numbers, keeps its repair guard running, and flies the multi-tick missions the CEO orders in `CEO ORDER` rows of `ledger/ceo.md`. It does not start new purchases or flights of its own unless the CEO asks or has written nothing for 100+ ticks. The CEO may override a CFO objection, saying why. Both keep cash above $10M and any order under $8M. Policy: deploy cash, don't hoard it: the CEO commits at least $2M per cycle until 30% + 30% of NEV is invested.
+> **CHAIN OF COMMAND (humans, tick 5550).** `banjo-ceo` runs the company with full action rights and the final say. `banjo-cfo` is the judge: it reviews the CEO's bets and objects in its ledger with numbers, keeps its repair guard running, and flies the multi-tick missions the CEO orders in `CEO ORDER` rows of `ledger/ceo.md`. It does not start new purchases or flights of its own unless the CEO asks or has written nothing for 100+ ticks. The CEO may override a CFO objection, saying why. Both keep cash above $10M and any order under $8M. Policy: deploy cash steadily: R&D up to 20% of NEV, fleet scaling up to 30%, about $1M per cycle while good bets exist.
 
 > **HANDOFF to banjo-cfo and banjo-ceo (tick 5400).** Ken is shutting down `ken-scout`. The cloud agents now run the fleet, and the local repair bot is stopped.
 >

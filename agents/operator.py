@@ -45,6 +45,10 @@ MAX_ACTIONS = 8
 # and the same again to scaling what already works, counted from the budget start tick. One batch is at most
 # BATCH_FRACTION of NEV so a single mistake stays small.
 BUDGET_FRACTION = float(os.environ.get("CEO_BUDGET_FRACTION", "0.30"))
+# Per bucket (humans, tick ~5560): R&D (experiment) 20% of NEV; fleet scaling (scale) 30%. Fleet upkeep (ops) has only
+# the per-batch cap.
+FRACTIONS = {"experiment": float(os.environ.get("CEO_EXPERIMENT_FRACTION", "0.20")),
+             "scale": float(os.environ.get("CEO_SCALE_FRACTION", str(BUDGET_FRACTION)))}
 BATCH_FRACTION = float(os.environ.get("CEO_BATCH_FRACTION", "0.05"))
 BUCKETS = ("experiment", "scale")
 # Graduation (humans, tick ~4750): the scale budget funds only strategies that graduated from an experiment. A strategy
@@ -186,8 +190,8 @@ class Operator:
         for b in BUCKETS:
             used = float(self.priv.one("SELECT COALESCE(sum(est_cost_usd), 0) FROM operator_actions WHERE status='sent' "
                                        "AND tick >= ? AND bucket = ?", [start, b]) or 0.0)
-            out[b] = {"cap_usd": round(BUDGET_FRACTION * nev), "used_usd": round(used),
-                      "left_usd": round(BUDGET_FRACTION * nev - used)}
+            out[b] = {"cap_usd": round(FRACTIONS[b] * nev), "used_usd": round(used),
+                      "left_usd": round(FRACTIONS[b] * nev - used)}
         return out
 
     # ---- strategies: experiment -> graduated -> (retired) ---------------------------------------------------
@@ -199,7 +203,7 @@ class Operator:
             "COALESCE(sum(CASE WHEN o.bucket='scale' AND o.status='sent' THEN o.est_cost_usd END), 0), "
             "min(CASE WHEN o.bucket='experiment' AND o.status='sent' THEN o.tick END) "
             "FROM strategies s LEFT JOIN operator_actions o ON o.strategy = s.name GROUP BY ALL ORDER BY s.opened_tick").fetchall()
-        cap = STRATEGY_SCALE_SHARE * BUDGET_FRACTION * self.nev()
+        cap = STRATEGY_SCALE_SHARE * FRACTIONS["scale"] * self.nev()
         return [{"name": r[0], "status": r[1], "hypothesis": r[2], "opened_tick": r[3], "graduated_tick": r[4],
                  "measured_usd_per_tick": r[5], "evidence": r[6], "closed_reason": r[7], "experiment_usd": round(r[8]),
                  "scale_usd": round(r[9]), "first_experiment_tick": r[10],
@@ -269,7 +273,7 @@ class Operator:
                        action_kinds=[], inputs={"strategy": name, "measured_usd_per_tick": measured}, expected=None)
         self.ledger(tick, f"STRATEGY GRADUATED: {name} (now eligible for the scale budget)", 0,
                     f"measured ${measured:,.0f}/tick on ${cur['experiment_usd']:,.0f} of experiments; scale cap for it "
-                    f"${STRATEGY_SCALE_SHARE * BUDGET_FRACTION * self.nev():,.0f}", evidence[:300])
+                    f"${STRATEGY_SCALE_SHARE * FRACTIONS['scale'] * self.nev():,.0f}", evidence[:300])
         return {"ok": True, "strategy": {s["name"]: s for s in self.strategies(tick)}[name]}
 
     def owned(self) -> set:

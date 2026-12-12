@@ -76,3 +76,5 @@ Any action kind, on any of our assemblies (ken-scout's included). Non-market ord
 `scale` (with `"strategy"`), or `"ops"` for fleet upkeep (5% of NEV per batch). Only buying licences from other
 companies is refused. Read ken-scout's ledger and log a `STARTING` row before fleet orders.
 The sentinel's open anomalies: `POST /v1/ceo/anomalies {}`; ack one with `{"ack": id, "actor": "...", "note": "..."}`.
+
+**Budgets since tick ~5560:** experiment (R&D) 20% of NEV, scale (fleet growth) 30%, ops per batch only.
