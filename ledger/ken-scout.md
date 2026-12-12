@@ -248,3 +248,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:39 | 5206 | Repaired stations 103 times since tick 5146 | $0 | 648 refused. Worst health 6% | Debris wear |
 | 14:41 | 5266 | Repaired stations 139 times since tick 5206 | $0 | 255 refused. Worst health 47% | Debris wear |
 | 14:44 | 5326 | Repaired stations 60 times since tick 5266 | $0 | 884 refused. Worst health 18% | Debris wear |
+| 14:47 | 5217 | Ryugu: heavy-41 landed; mine-41, deep-41 and capsule-41a set up and running; carrier scrapped | $0 | All three started at tick 5224, 100% health. Nothing mined or sold yet | First asteroid mine |
