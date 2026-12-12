@@ -14,11 +14,12 @@ from pathlib import Path
 
 from dashboard.advisor import analyze
 from dashboard.collector import Collector
+from dashboard.regime import RegimeTracker
 
 INDEX = Path(__file__).with_name("index.html")
 
 
-def make_handler(col: Collector):
+def make_handler(col: Collector, regime: RegimeTracker):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):  # keep the terminal quiet
             pass
@@ -39,6 +40,7 @@ def make_handler(col: Collector):
                 out = analyze(s)
                 hist = s.get("history") or []
                 out.update({
+                    "regime": regime.view(),
                     "changes": (s.get("changes") or [])[-40:][::-1],
                     "decisions": (s.get("decisions") or [])[-30:][::-1],
                     "updated_at": s.get("updated_at"), "errors": s.get("errors"),
@@ -57,20 +59,23 @@ def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8090
     interval = float(sys.argv[2]) if len(sys.argv) > 2 else 2.0
     col = Collector(interval=interval)
+    regime = RegimeTracker()
     col.poll_once()
 
     def advise_loop():  # record decisions even when no browser is open
         while True:
             s = col.snapshot()
             try:
-                col.record_decisions(analyze(s)["recommendations"], s.get("tick"))
+                a = analyze(s)
+                col.record_decisions(a["recommendations"], s.get("tick"))
+                regime.update(s, a)   # side 1: record stable patterns; side 2: incidents
             except Exception as e:  # noqa: BLE001
                 print("advisor error:", e)
             time.sleep(interval)
 
     col.start()
     threading.Thread(target=advise_loop, daemon=True, name="advisor").start()
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(col))
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(col, regime))
     print(f"Banjo NEV dashboard: http://127.0.0.1:{port}  (private, free endpoints only, poll {interval:g} s)")
     srv.serve_forever()
 

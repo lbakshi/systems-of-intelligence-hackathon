@@ -35,6 +35,9 @@ th{color:var(--muted);font-weight:600;font-size:12px}.scroll{overflow-x:auto}
 svg{width:100%;height:140px;display:block}.legend{font-size:12px;color:var(--muted)}
 .ev{font-size:12px;color:var(--muted);max-height:260px;overflow:auto}.ev div{padding:3px 0;border-bottom:1px solid var(--line)}
 .err{color:var(--crit);font-size:12px}
+.regime{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}.regime .st{font-size:20px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.st.stable,.st.growing{color:var(--ok)}.st.dropping{color:var(--crit)}.st.warming_up{color:var(--muted)}
+.cause{margin:0 0 10px}.cause ul{margin:4px 0 0 18px;padding:0}.cause li{font-size:13px}
 </style>
 </head>
 <body>
@@ -44,6 +47,7 @@ svg{width:100%;height:140px;display:block}.legend{font-size:12px;color:var(--mut
   <span class="sub" id="clock"></span>
 </header>
 <main>
+  <section class="card span12"><div id="regime"></div></section>
   <section class="card span12"><div class="kpis" id="kpis"></div></section>
   <section class="card span8">
     <h2>NEV, cash and revenue (last 600 ticks)</h2>
@@ -53,6 +57,8 @@ svg{width:100%;height:140px;display:block}.legend{font-size:12px;color:var(--mut
       <span class="dot" style="background:var(--muted);margin-left:12px"></span>cash</div>
   </section>
   <section class="card span4"><h2>What to do now</h2><div id="recs"></div></section>
+  <section class="card span6"><h2>When it drops: incident, causes, quick actions, prevention</h2><div id="incident"></div></section>
+  <section class="card span6"><h2>When it's stable: recorded patterns</h2><div class="ev" id="patterns"></div></section>
   <section class="card span6"><h2>Analysis: trend by window</h2><div id="analysis"></div></section>
   <section class="card span6"><h2>What changed (tick by tick)</h2><div class="ev" id="changes"></div></section>
   <section class="card span12 scroll"><h2>Fleet</h2><table id="fleet"></table></section>
@@ -123,6 +129,17 @@ function render(s){
     <p class="sub">Assumes the station survives (fabricator repairs at its node) and today's market. Kits are re-appraised at ~1.10× while healthy; only the rocket and fuel are sunk.</p>`;
   $("board").innerHTML=`<tr><th>#</th><th>Team</th><th>NEV</th><th>Revenue</th><th>Orbit</th></tr>`+(s.board||[]).map(r=>
     `<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${usd(r.nev)}</td><td>${usd(r.rev)}</td><td>${r.orbit?"yes":""}</td></tr>`).join("");
+  const G=s.regime||{},inc=G.incident;
+  $("regime").innerHTML=`<div class="regime"><span class="st ${G.state}">${esc((G.state||"").replace("_"," "))}</span>
+    <span class="sub">since tick ${G.since_tick??"–"} · ${esc(G.reason)}</span></div>`;
+  $("incident").innerHTML=inc?`<p><b class="neg">${esc(inc.id)}</b> trigger: ${esc(inc.trigger)} · started tick ${inc.start_tick} ·
+     revenue ${usd(inc.current_rev)}/t vs baseline ${usd(inc.baseline_rev)}/t · lost so far ${usd(inc.rev_lost)}</p>`+
+     (inc.diagnosis||[]).map(d=>`<div class="cause"><b>${esc(d.cause)}</b><div class="sub">${esc(d.evidence)}</div>
+     <ul>${d.quick_actions.map(x=>`<li><b>Now:</b> ${esc(x)}</li>`).join("")}${d.prevention.map(x=>`<li><b>Prevent:</b> ${esc(x)}</li>`).join("")}</ul></div>`).join("")
+    :`<p class="sub">No open incident.</p>`+(G.incidents||[]).map(i=>`<div class="sub"><b>${esc(i.id)}</b> ticks ${i.start_tick}–${i.end_tick} (${i.duration_ticks} t) · ${esc(i.trigger)} · lost ${usd(i.rev_lost)} · ${esc((i.diagnosis||[]).map(d=>d.cause).join(", "))}</div>`).join("");
+  $("patterns").innerHTML=(G.patterns||[]).map(p=>`<div><b>${p.tick}</b> ${esc(p.regime)} · ${usd(p.rev_per_tick)}/t from ${p.stations} stations (${usd(p.rev_per_station)} each) ·
+    price $${num(p.compute_price)} · share ${num((p.our_share||0)*100)}% · health ${(p.avg_health||0).toFixed(2)} · ${p.repairs} repairs ·
+    <i>${esc((p.drivers||[]).join("; "))}</i></div>`).join("")||"<span class='sub'>First pattern snapshot after ~30 ticks of history.</span>";
   const W=m.windows||{};
   $("analysis").innerHTML=`<table><tr><th>Window</th><th>NEV /tick</th><th>Revenue /tick</th><th>Spend /tick</th><th>Compute price /tick</th></tr>`+
     ["1m","5m","15m"].map(k=>{const w=W[k]||{};return `<tr><td>${k} <span class="sub">(${w.ticks||"–"} t)</span></td>

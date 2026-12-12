@@ -164,7 +164,7 @@ def analyze(state: dict, now: datetime | None = None, deadline: datetime | None 
             "label": label, "id": a.get("assembly_id"), "node": a.get("node_id"),
             "health": health, "health_slope": h_slope, "ticks_to_wreck": ttw,
             "temp_k": a.get("bus_temp_k"), "thermal": band, "thermal_txt": band_txt,
-            "power_ratio": a.get("power_ratio"), "fault": a.get("has_fault"),
+            "power_ratio": a.get("power_ratio"), "fault": a.get("has_fault"), "link": a.get("link_tier"),
             "in_transit": a.get("in_transit"), "fuel_t": a.get("fuel_t"),
             "vehicle": is_vehicle(label), "node_debris_t": node.get("debris_t"),
             "node_risk_pct": node.get("risk_pct"),

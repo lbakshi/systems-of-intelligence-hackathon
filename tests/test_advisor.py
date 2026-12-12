@@ -99,3 +99,38 @@ def test_shock_and_revenue_drop_flagged():
     titles = " | ".join(r["title"] for r in analyze(st)["recommendations"])
     assert "solar_flare active: 20 ticks left" in titles
     assert "Revenue down" in titles
+
+
+def _hist(revs):
+    hist, total = [], 0.0
+    for t, r in enumerate(revs, start=1):
+        total += r
+        hist.append({"tick": t, "nev": 5e6 + 10_000 * t, "cash": 2e6, "rev_compute": total,
+                     "p_compute": 300.0, "assemblies": {}})
+    return hist
+
+
+def test_regime_records_pattern_then_opens_and_closes_incident(tmp_path):
+    from dashboard.regime import RegimeTracker
+    rt = RegimeTracker(tmp_path / "p.jsonl", tmp_path / "i.jsonl")
+    st = _state()
+    revs = [30_000.0] * 400
+    st.update({"history": _hist(revs), "tick": 400, "changes": [], "events": [], "impacts": []})
+    v = rt.update(st, analyze(st))
+    assert v["state"] in ("stable", "growing") and (tmp_path / "p.jsonl").exists()
+    # Revenue collapses under a shock: incident opens with a shock diagnosis and lost revenue.
+    for t in range(401, 420):
+        revs.append(8_000.0)
+        st.update({"history": _hist(revs), "tick": t,
+                   "shocks": [{"kind": "solar_flare", "start_tick": 401, "end_tick": 440, "severity": 2, "description": "CME"}]})
+        v = rt.update(st, analyze(st))
+    assert v["state"] == "dropping"
+    assert v["incident"]["diagnosis"][0]["cause"].startswith("World shock")
+    assert v["incident"]["diagnosis"][0]["quick_actions"] and v["incident"]["diagnosis"][0]["prevention"]
+    assert v["incident"]["rev_lost"] > 0
+    # Recovery closes it and writes the incident record.
+    for t in range(420, 470):
+        revs.append(32_000.0)
+        st.update({"history": _hist(revs), "tick": t, "shocks": []})
+        v = rt.update(st, analyze(st))
+    assert v["incident"] is None and v["incidents"] and (tmp_path / "i.jsonl").exists()

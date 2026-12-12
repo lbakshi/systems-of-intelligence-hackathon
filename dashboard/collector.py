@@ -148,6 +148,7 @@ class Collector:
             try:
                 c = self.client.catalog()
                 upd["shocks"] = c.get("active_shocks") or []
+                upd["impacts"] = c.get("recent_impacts") or []
                 upd["nodes"] = {n["id"]: {"debris_t": n.get("orbital_debris_t"), "risk_pct": n.get("collision_risk_pct")}
                                 for n in c.get("nodes") or [] if n.get("orbital_debris_t") is not None}
                 self._last["catalog"] = now
@@ -223,17 +224,17 @@ def diff_samples(prev: dict, cur: dict) -> list[dict]:
     for label in ca.keys() - pa.keys():
         out.append({"kind": "asset_added", "text": f"{label} appeared at {ca[label].get('node')}"})
     for label in pa.keys() - ca.keys():
-        out.append({"kind": "asset_lost", "text": f"{label} gone from {pa[label].get('node')} (scrapped or wrecked)"})
+        out.append({"kind": "asset_lost", "node": pa[label].get("node"), "text": f"{label} gone from {pa[label].get('node')} (scrapped or wrecked)"})
     for label in ca.keys() & pa.keys():
         h0, h1 = pa[label].get("health"), ca[label].get("health")
         if h0 is not None and h1 is not None:
             if h1 - h0 >= 0.05:
-                out.append({"kind": "repair", "text": f"{label} health {h0:.2f} -> {h1:.2f}"})
+                out.append({"kind": "repair", "node": ca[label].get("node"), "text": f"{label} health {h0:.2f} -> {h1:.2f}"})
             elif h0 - h1 >= 0.05:
-                out.append({"kind": "damage", "text": f"{label} health {h0:.2f} -> {h1:.2f}"})
+                out.append({"kind": "damage", "node": ca[label].get("node"), "text": f"{label} health {h0:.2f} -> {h1:.2f}"})
         t1 = ca[label].get("temp")
         if t1 and t1 > 345 and not ((pa[label].get("temp") or 0) > 345):
-            out.append({"kind": "overheat", "text": f"{label} bus {t1:.0f} K entered throttle band"})
+            out.append({"kind": "overheat", "node": ca[label].get("node"), "text": f"{label} bus {t1:.0f} K entered throttle band"})
     if prev.get("rank") and cur.get("rank") and prev["rank"] != cur["rank"]:
         out.append({"kind": "rank", "text": f"rank {prev['rank']} -> {cur['rank']}"})
     p0, p1 = prev.get("p_compute"), cur.get("p_compute")

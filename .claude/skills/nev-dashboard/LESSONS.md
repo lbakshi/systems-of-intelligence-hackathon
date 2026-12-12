@@ -38,3 +38,7 @@ program over Ken's.
 **Tick ~1150: two growth rules disagree.** GAME_PLAN's cash-payback < 500 ticks said hold (726 ticks at
 $233/PFLOP); end-NEV math said each kit still adds ~+$4.8M by match end, because only the rocket+fuel share
 is sunk. *Advisor:* shows both as a team decision instead of silently applying one rule.
+
+**Tick ~1300: added the two-sided loop.** Stable periods now leave pattern snapshots (what drives revenue),
+and drops open incidents with evidence, causes, quick actions and prevention. First live snapshot: 27
+stations, $1,406/station/tick at $223/PFLOP, 65% share, avg health 0.94 held by ~3 repairs/min.

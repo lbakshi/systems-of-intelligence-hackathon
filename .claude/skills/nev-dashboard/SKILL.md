@@ -28,6 +28,16 @@ curl -fsS http://127.0.0.1:8090/api/state | jq '.recommendations'   # raw
 ```
 Open http://127.0.0.1:8090 for the human view.
 
+### The two-sided loop (runs on every update, `dashboard/regime.py`)
+
+| State | What the loop does | Where it's recorded |
+|---|---|---|
+| **stable / growing** | Every ~24 ticks, snapshot the pattern: revenue per tick and per station, price, our share, stations by orbit, health, repairs, debris, dodged conjunctions, plus *drivers* (what changed since the last snapshot) | `data/patterns.jsonl`, dashboard "recorded patterns" |
+| **dropping** | Opens an incident when 1-min revenue < 80% of baseline for 3 updates (or stations get damaged/lost). Collects evidence (shocks, debris strikes at our orbits, damage, lost assets, overheats, price moves, failed receipts, brownouts, downlink), diagnoses causes, and lists **Now** (quick actions) and **Prevent** (future fixes). Closes after 5 updates back above 95% of baseline, with duration and revenue lost | `data/incidents.jsonl`, dashboard "incident" panel |
+
+When reporting, read `regime` from `/api/state`: `state`, `reason`, open `incident.diagnosis`, last `patterns`.
+After an incident closes, check whether its diagnosis was right and add a lesson.
+
 ## 3. Cross-check before you explain anything
 
 1. `git fetch -q && git show origin/main:ledger/ken-claude.md | tail -20`: what teammates' agents just did and why.
