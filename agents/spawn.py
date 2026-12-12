@@ -64,6 +64,20 @@ def record(actor: str, decision: str, rationale: str) -> None:
         pass
 
 
+def ledger(action: str, result: str, why: str, cost: float = 0.0) -> None:
+    """Every agent task goes in ledger/ceo-agents.md (start and finish), so the whole team sees what's running."""
+    repo = Path(os.environ.get("CEO_REPO", ROOT))
+    tick = 0
+    try:
+        import httpx
+        tick = int(httpx.get(os.environ["LAKE_PUBLIC_URL"].rstrip("/") + "/status", timeout=10).json()["collector"]["last_tick"])
+    except Exception:
+        pass
+    subprocess.run([sys.executable, str(repo / "scripts" / "ledger.py"), "--agent", "ceo-agents", "--tick", str(tick),
+                    "--cost", str(cost), "--action", action[:300], "--result", result[:400], "--why", why[:300]],
+                   cwd=repo, capture_output=True, timeout=120)
+
+
 def meta(tid: str) -> dict:
     p = TASKS / tid / "meta.json"
     return json.loads(p.read_text()) if p.exists() else {}
@@ -168,6 +182,7 @@ def run(tid: str) -> dict:
     m.update(status="running", pid=os.getpid(), host=HOST, started=time.time(), cwd=str(cwd))
     save(tid, m)
     record(f"agent:{tid}", f"spawned: {m['task'][:400]}", f"toolkits: {', '.join(['rules'] + m['use'])}; model {m['model']}; code={m['code']}")
+    ledger(f"agent {tid} started: {m['task'][:240]}", "running", f"spawned by the CEO; toolkits {', '.join(m['use'])}")
     cmd = ["claude", "-p", m["task"], "--model", m["model"], "--append-system-prompt-file", str(d / "prompt.md"),
            "--allowedTools", ",".join(CODE_TOOLS if m["code"] else READ_TOOLS),
            "--max-turns", str(m["max_turns"]), "--output-format", "json"]
@@ -195,6 +210,8 @@ def run(tid: str) -> dict:
         shutil.rmtree(cwd, ignore_errors=True)
     save(tid, m)
     record(f"agent:{tid}", f"{m['status']}: {m['task'][:300]}", report[:3800] or "(no report)")
+    ledger(f"agent {tid} {m['status']}: {m['task'][:200]}", (report or "(no report)").replace("\n", " ")[:380],
+           f"CEO task (model cost ${float(m.get('cost_usd') or 0):.2f}, no match cash); report: agents.spawn --result {tid}")
     return m
 
 
