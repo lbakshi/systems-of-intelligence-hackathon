@@ -12,7 +12,7 @@ A copy of the code that has been flying our missions from Ken's Mac. Ken's copy 
 | `tools/mission.py` | Starter Lifter plus one station |
 | `tools/heavy_leo.py` | Heavy rocket plus three stations to low orbit. Don't use `--rover`: rovers cannot deploy in orbit |
 | `tools/high_orbit.py` | Heavy rocket plus one station to a high orbit |
-| `tools/pharma.py` | Biopharma lab, ingredients and return capsules |
+| `tools/pharma.py` | **Do not use.** Biopharma lab and return capsules. Earth does not sell two of the ingredients |
 | `tools/haul.py` | Launches a rocket that is already built and fuelled |
 | `tools/act.py` | Sends one batch of orders and waits for receipts. Holds the safety switch |
 | `tools/qualify_ascent.py`, `tune_ascent.py` | Local launch tests. Free |
