@@ -101,3 +101,6 @@ Times before the first scripted entry are approximate.
 | 11:46 | 1116 | Repaired `compute-5a` at 89% health | $0 | robotic repair restored asm-37314 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
 | 11:46 | 1120 | Repaired `compute-5b` at 89% health | $0 | robotic repair restored asm-37315 to 100% (+11%, 6.3 kWh, 0.52t parts) | Debris wear |
 | 11:46 | 1126 | Repaired `compute-5c` at 89% health | $0 | robotic repair restored asm-37316 to 100% (+11%, 6.4 kWh, 0.53t parts) | Debris wear |
+| 11:46 | 1092 | Solar storm (ticks 1092-1128): v2 station code cut all stations to 15% load | $0 | **Loss of about $680,000 in income** over 27 ticks. compute-4 also overheated to 502 K and fell to 72% health, because v2 shut off cooling while still making heat | v2 was too cautious; I had never tested it in a storm |
+| 11:46 | 1115 | Two paid storm tests: v2 and v3 station code | $1,500 | Over 40 ticks v2 lost 1% health, v3 at full load lost 5% | Check that full load is safe before changing the fleet |
+| 11:46 | 1119 | Uploaded ken_compute_v3 and bound it to all 19 stations | $0 | Income rose from $10,900 to $38,500 per tick. **Use v3 for every new station, not v2** | Wear at full load is cheap to repair; lost income is not |
