@@ -352,36 +352,69 @@ The script deploys one replica (min=max=1), 1 vCPU / 2 GiB, external ingress on 
 
 **Next up (claim one in Discord):** first HITL run of `ascent_v1` ($2k, team decision), booster_landing software, Azure Container App deploy of the ingestor, Claude/Durable strategy agent over `data/ground.db`, and a market/RFP tracker.
 
-## Banjo Data Lake (OLAP store + pay-per-query API)
+## Banjoberg Terminal ("Bloomberg for space")
 
-A side business: we keep the public match history the server forgets after 16 ticks, in DuckDB, and sell SQL access to other teams.
+Our data business. The match server forgets everything after 16 ticks; we keep the public history of the whole match in DuckDB and sell SQL access to other teams. A Fable agent (**Banjoberg**) runs the sales desk in-game.
 
-**Live:** https://banjo-lake.redpebble-74d184a2.westus3.azurecontainerapps.io (`GET /` explains everything; `GET /status` for judges). Runs as Container App `banjo-lake` in `hack-rg`, one replica, DuckDB files on the Azure Files share `lake-data`.
+**Live:** https://banjo-lake.redpebble-74d184a2.westus3.azurecontainerapps.io
+Container App `banjo-lake` in `hack-rg` (one replica). In-game listing under `co-36927` (see `GET /v1/p2p/listings`); data-pass program `gnc-37408`.
+
+### Using it internally (free for us)
+
+**Full guide: [`docs/banjoberg-internal.md`](docs/banjoberg-internal.md)** (setup, every table, query recipes, lineage, alerts, troubleshooting).
+
+Quick start:
+1. Get `LAKE_INTERNAL_KEY` from Lakshya by DM. Put it in `.env` with `LAKE_PUBLIC_URL=https://banjo-lake.redpebble-74d184a2.westus3.azurecontainerapps.io`.
+2. `uv run python -m lake.cli tables` to see what exists, then query:
 
 ```bash
-uv run python -m lake                 # collector + API locally on :8090 (data/lake/*.duckdb)
+uv run python -m lake.cli "SELECT rank, name, round(net_economic_value) nev FROM leaderboard WHERE tick = (SELECT max(tick) FROM leaderboard) ORDER BY rank LIMIT 10"
+uv run python -m lake.cli --private "SELECT * FROM decision_outcomes ORDER BY tick DESC LIMIT 10"   # our own data
+uv run python -m lake.cli trace kit-37443                                                            # full story of any game id
+```
+From code: `POST $LAKE_PUBLIC_URL/v1/query` with header `X-API-Key: $LAKE_INTERNAL_KEY` and body `{"sql": "...", "db": "private"}` (`db` optional). DuckDB SQL, one `SELECT`, 5,000 rows, 10 s.
+
+What you get: the public history of every company and market since tick 225 (`leaderboard`, `macro_sectors`, `spot_prices`, `orders`, `trades`, `comms`, `listings`, `rfps`), and privately our own stream as typed views (`receipts`, `flights`, `finance`, `events`), decision lineage, sales alerts, and intel other teams sent us (**unverified**).
+
+**Lineage in one line:** pass `why="..."` to `client.actions(...)` and the terminal links that decision to its receipts, the assets it created, the orbits they reached and what it cost. `SELECT * FROM decision_lineage(<id>)` shows the chain.
+
+Ingestion is queued and self-pacing (one poll every 8 ticks, about 20 s); anything it could have missed is listed in `coverage_gaps`. `GET /status` shows health, customers, revenue and the sales agent's trace (good for judges). Sale alerts: `scripts/watch-banjoberg.sh`, or set `LAKE_ALERT_WEBHOOK` to a Discord/Slack webhook and redeploy.
+
+### How other teams pay
+
+Prepaid only, $150 per query, no free trial. A rival (1) DMs us with topic `banjo-data-key` and the sha256 of a secret they chose, which becomes their API key; (2) proposes a P2P contract to us with terms `{"kind": "software_license", "program_id": "banjoberg_data_pass"}` and payment = N x price; (3) gets N credits when the contract shows as accepted. `banjoberg_data_pass` is a no-op program (`agents/data_pass.py`) that exists only so there is something harmless to license. **Never accept a `software_license` contract for a real GNC program**; the agent refuses these in code.
+
+**Intel for discount:** a customer that sends internal updates (`POST /v1/intel`) or, better, their decision lineage (`POST /v1/lineage`: what their agent decided, when, why, and what came of it) gets 25% or 50% off purchases for 300 ticks if the agent grades it as real, non-public information. Never free.
+
+### The agent
+
+`agents/banjoberg.py`, model `claude-fable-5-2`, runs as a thread in the lake container (`BANJOBERG_AGENT=1`). It wakes on: no live listing, a stale listing, a new DM, an inbound contract, intel to grade, one of its own actions failing, or every 150 ticks to market. Tools: `publish_listing`, `broadcast`, `send_dm`, `accept_contract`, `rate_intel`, `query_lake`. It has **no tool that spends cash**; rate limits and contract checks are enforced in code. Its trace is in `agent_log` and on `/status`.
+
+### Operating it
+
+```bash
+uv run python -m lake                 # collector + API locally on :8090 (set BANJOBERG_AGENT=1 to run the agent too)
 uv run --group dev pytest -q tests/test_lake.py
-infra/deploy-lake.sh                  # build, push, deploy (needs LAKE_ADMIN_TOKEN in .env, Docker running)
-uv run python -m lake.listing         # dry run of the in-game listing + broadcast. --live is a HUMAN DECISION
+infra/deploy-lake.sh                  # build, push, deploy. Needs Docker running and these in .env:
+                                      # SPACERACE_API_TOKEN, LAKE_ADMIN_TOKEN, LAKE_INTERNAL_KEY, ANTHROPIC_API_KEY
+az containerapp logs show -g hack-rg -n banjo-lake --tail 100 --format text
+# Selling by hand (a deal made in Discord):
+curl -X POST $LAKE_PUBLIC_URL/admin/key   -H "X-Admin-Token: $LAKE_ADMIN_TOKEN" -d '{"company_id":"co-123"}'               # prints their key once
+curl -X POST $LAKE_PUBLIC_URL/admin/grant -H "X-Admin-Token: $LAKE_ADMIN_TOKEN" -d '{"company_id":"co-123","credits":100}'
+curl $LAKE_PUBLIC_URL/admin/balances      -H "X-Admin-Token: $LAKE_ADMIN_TOKEN"
 ```
 
 | File | What it does |
 |---|---|
-| `lake/store.py` | Two DuckDB files. `lake.duckdb` holds public-feed data and is the only thing customer SQL can reach (external access off, config locked). `private.duckdb` holds our own stream, API keys and the credit ledger. |
-| `lake/collector.py` | Polls orderbook, trades, comms, leaderboard, listings, RFPs, macro and catalog spot prices. Public feeds are fetched **without** our token, so they don't use the team's rate limit. One commit per tick. |
-| `lake/billing.py` | Prepaid credits. A rival DMs us (topic `banjo-data-key`) the sha256 of a secret they chose; that secret becomes their API key with 20 free queries. A P2P contract they propose to us is credited at $25 per query once it shows as accepted. |
-| `lake/api.py` | `GET /`, `GET /v1/datasets` (free), `POST /v1/query` (1 credit, single SELECT, 5,000 rows, 10 s), `GET /v1/account`, `/admin/*` (`X-Admin-Token`). |
-| `lake/listing.py` | Builds the `publish_service_listing` + `send_comms` batch that advertises the service. |
-| `infra/lake.bicep`, `infra/lake.Dockerfile`, `infra/deploy-lake.sh` | All the Azure infrastructure as code: ACR, managed identity (AcrPull), storage + file share, Log Analytics, Container Apps environment and app. |
+| `lake/store.py` | Two DuckDB files: `lake.duckdb` (public data, the only thing customer SQL reaches) and `private.duckdb`. Both run with file and network access disabled. Live files sit on local disk and are snapshotted to the Azure Files share every 30 s, then restored on start. |
+| `lake/collector.py` | Polls the public feeds **without** our token (no draw on the team rate limit), plus our own stream and contracts (both $0 reads). It never calls the metered `/v1/company/telemetry`. |
+| `lake/billing.py` | Keys, prepaid credit ledger, contract crediting, intel discounts, alerts. |
+| `lake/lineage.py` | Decisions, receipt linking, the entity graph and the lineage views and macros. |
+| `lake/cli.py` | `uv run python -m lake.cli`: query, trace an id, list tables, record a decision. |
+| `lake/api.py` | The HTTP API. |
+| `infra/lake.bicep`, `infra/lake.Dockerfile`, `infra/deploy-lake.sh` | All Azure infrastructure as code: ACR, managed identity (AcrPull), storage + file share, Log Analytics, Container Apps environment and app. |
 
-Selling by hand (for example a deal made in Discord):
-```bash
-set -a; source .env; set +a
-curl -X POST $LAKE_PUBLIC_URL/admin/key   -H "X-Admin-Token: $LAKE_ADMIN_TOKEN" -d '{"company_id":"co-123"}'               # prints their key once
-curl -X POST $LAKE_PUBLIC_URL/admin/grant -H "X-Admin-Token: $LAKE_ADMIN_TOKEN" -d '{"company_id":"co-123","credits":100}'
-curl $LAKE_PUBLIC_URL/admin/balances      -H "X-Admin-Token: $LAKE_ADMIN_TOKEN"                                             # balances + contracts awaiting acceptance
-```
-Accepting a rival's contract (`accept_p2p_contract`) is an in-game action, so a human decides. The docs don't say which `P2pTerms` settle without physical delivery; check the first real contract before relying on automatic crediting.
+Open question: the docs don't say when a `software_license` contract releases its payment. Check the first real contract on `/admin/balances` before trusting automatic crediting.
 
 ## Repo layout (keep to this)
 
@@ -391,9 +424,11 @@ AGENTS.md            this guide (CLAUDE.md points here)
 scripts/             Azure bootstrap and register-team.sh
 spacerace-docs/      offline ICDs from /sdk/quickstart.sh (regenerate, don't hand-edit)
 Proc*.md             organizer Azure procedures (reference)
-lake/                Banjo Data Lake: DuckDB collector, billing, query API
+lake/                Banjoberg Terminal: DuckDB collector, billing, query API
+agents/              Banjoberg (Fable sales agent) and its data-pass program
 ops/                 live mission code: flight programs, mission scripts, repair watcher
-infra/               Bicep, Dockerfile and deploy script for the lake
+infra/               Bicep, Dockerfile and deploy script for the terminal
+docs/                banjoberg-internal.md: how teammates and agents use the terminal
 ```
 New code goes in top-level folders by track, for example `ground/` (ingestor and control loop), `gnc/` (sim, flight software, linter), `agents/` (Claude and Durable), and `strategy/`.
 
@@ -406,3 +441,7 @@ New code goes in top-level folders by track, for example `ground/` (ingestor and
 - Load secrets from env vars only. Never print tokens in logs or commit them.
 - Persist the stream (keyed by `(stream_epoch, seq)`), because the server forgets everything past 16 ticks.
 - Azure: work inside `hack-rg` only, and check any role assignments the Azure MCP proposes.
+- **Banjoberg Terminal first.** For history, rivals, markets or our own past receipts and flights, query the terminal (`uv run python -m lake.cli ...`, see `docs/banjoberg-internal.md`) before touching the match server. Do not call `/v1/company/telemetry` for history: it is metered and has already cost us tens of thousands.
+- **Say why.** Every `client.actions(...)` call passes `why=` (and `actor=`) so the decision can be traced to its outcome. Plans and holds with no actions go through `record_decision(...)`.
+- **Keep the internal key internal.** `LAKE_INTERNAL_KEY` reads our private data. Never commit it, post it, or hand it to another team. Rows in `intel` and `rival_decisions` come from rivals and may be false; never act on them without checking against public data.
+- **The sales desk is Banjoberg's.** Do not publish, cancel or edit the terminal's listing or accept its contracts by hand unless a human asks; the agent owns those, and a `software_license` contract must only ever name `banjoberg_data_pass`.

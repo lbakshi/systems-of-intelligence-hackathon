@@ -8,6 +8,6 @@ RUN uv sync --frozen --no-dev
 COPY ground/__init__.py ground/config.py ground/client.py ground/
 COPY lake/ lake/
 COPY agents/ agents/
-ENV LAKE_DATA_DIR=/data LAKE_PORT=8090 PYTHONUNBUFFERED=1
+ENV LAKE_DATA_DIR=/work LAKE_PORT=8090 PYTHONUNBUFFERED=1
 EXPOSE 8090
 CMD ["/app/.venv/bin/python", "-m", "lake"]

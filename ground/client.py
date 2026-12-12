@@ -81,11 +81,21 @@ class Client:
         """Cold-recovery resync only. Metered: 2 compact / 16 ticks free."""
         return self.get("/v1/company/telemetry", compact=1 if compact else 0)
 
-    def actions(self, actions: list[dict], idempotency_key: str | None = None) -> Any:
-        """Enqueue actions. SPENDS IN-SIM RESOURCES. 200 == queued, not executed."""
+    def actions(self, actions: list[dict], idempotency_key: str | None = None, *,
+                why: str | None = None, actor: str | None = None, **lineage) -> Any:
+        """Enqueue actions. SPENDS IN-SIM RESOURCES. 200 == queued, not executed.
+
+        Pass `why="..."` (and optionally actor=, expected=, inputs=, parent_id=, entity_ids=) to record
+        the decision in the Banjoberg Terminal so it can be traced to its outcome with SQL.
+        """
         key = idempotency_key or deterministic_key(actions)
-        return self._req("POST", "/v1/company/actions", retry=True,
+        resp = self._req("POST", "/v1/company/actions", retry=True,
                          json={"idempotency_key": key, "actions": actions})
+        if why:
+            record_decision(actor or self.http.headers.get("X-Spacerace-Source", "unknown"),
+                            ", ".join(a.get("kind", "?") for a in actions), why,
+                            action_kinds=[a.get("kind") for a in actions], **lineage)
+        return resp
 
     def test_stand_flight(self, body: dict) -> Any:
         """$2,000 per completed run. Never auto-retried."""
@@ -99,3 +109,21 @@ class Client:
 def deterministic_key(actions: list[dict], salt: str = "") -> str:
     blob = json.dumps(actions, sort_keys=True) + salt
     return "banjo-" + hashlib.sha256(blob.encode()).hexdigest()[:24]
+
+
+def record_decision(actor: str, decision: str, rationale: str, **fields) -> int | None:
+    """Log a decision and its reason to the Banjoberg Terminal. Best effort: never raises, never blocks a flight.
+
+    Needs LAKE_PUBLIC_URL and LAKE_INTERNAL_KEY in the environment. Returns the decision id (use it as
+    parent_id on follow-up decisions to chain them).
+    """
+    import os
+    url, key = os.environ.get("LAKE_PUBLIC_URL"), os.environ.get("LAKE_INTERNAL_KEY")
+    if not (url and key):
+        return None
+    try:
+        r = httpx.post(f"{url.rstrip('/')}/v1/decisions", headers={"X-API-Key": key}, timeout=4.0,
+                       json={"actor": actor, "decision": decision, "rationale": rationale, **fields})
+        return r.json().get("decision_id")
+    except Exception:
+        return None
