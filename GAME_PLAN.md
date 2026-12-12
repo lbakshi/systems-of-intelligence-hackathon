@@ -143,7 +143,7 @@ Skipping this put about $788k on the pad for biopharma that we couldn't make.
 |---|---|---|
 | `leo_freeflyer` | 116 t | **Do not use** |
 | `leo_return` | 14 t, with spikes to 80 t or more | Short stops only. No new stations |
-| `meo_ring` | 0.7 t | Clean, but costly to reach |
+| `meo_ring` | 0.7 t | Clean, but not practical: 8 km/s or more from `leo_return`, over 450 t of fuel for one group (our estimate, tick 2418) |
 | `eml4_shipyard`, `sel1_sentinel` | 0.1 t or less | Best for new stations |
 
 - Check debris right before every launch. It can rise 80 t in one tick.
