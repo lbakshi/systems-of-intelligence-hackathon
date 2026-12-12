@@ -43,3 +43,4 @@ Times before the first scripted entry are approximate.
 | 11:33 | 760 | Tried to deploy repair rover kit-5r | $0 | **Loss of $43,680.** Rovers cannot deploy in orbit, only on a surface | Wanted orbital repairs. Use a fabricator module instead |
 | 11:33 | 783 | Built and fuelled lifter-6 with a Compute-Fab-1 station | $497,011 | Done | Its fabricator lets us repair every station at that orbit |
 | 11:33 | 792 | Launched lifter-6 (tick 789), deployed compute-6 | $0 | Repairs work: compute-2 went from about 70% to 99% | Debris was wearing stations down about 0.25% per tick |
+| 11:37 | 920 | Repaired `compute-5a` at 89% health | $0 | robotic repair restored asm-37314 to 100% (+11%, 6.6 kWh, 0.54t parts) | Debris wear |
