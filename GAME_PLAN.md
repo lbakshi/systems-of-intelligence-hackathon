@@ -67,6 +67,10 @@ Updated at tick ~1895 (12:19 PM, December 12). For what has happened since, read
 
 - **Beamed power is our new income line.** 30 stations at `leo_return` earn about $9,000 per tick (tick 4032); compute earns about $14,000. Earth builds only designs with **one** transmitter (`Beam-O1`, $101,010, 7.8 t). Two or more need refined metal. Six fit on one heavy rocket for $1.0M to $1.2M: `ops/tools/beam.py`.
 - **Keep adding only while it pays.** Six more were worth an estimated $950 to $1,600 per tick at tick 3995, depending on how much rivals add. The price fell from $303 (tick 3700) to $208, partly because of us. Measure before each new pair of rockets.
+- **Beaming stations run at 150% duty** with `ken_beam_v1` (tick 4130). It costs nothing and stays at 325 K. Compute can't gain from this because it is short of sunlight, not duty.
+- **Off-Earth assets:** New Atlantis passed us at tick ~4000. We retook 1st at tick 4137 ($16.7M against $16.4M) by flying up avionics and building 19 stations from stored parts.
+- **Don't sell to threats (Ken, tick 4140).** Data sales total $570, with one $40 sale to Orbital Foundry at tick 2870. Orbital Foundry, New Atlantis and Team Kevin #1 are now refused; Ad Astra is not. Don't sell refined metal to the top five either, even at a premium.
+- **Team Kevin #1 grew mostly from transfers.** Three new companies each lost $4.0M (ticks 3749 to 3925) while it gained about $4M each time. Public leaderboard data only; we don't know whether the rules allow it.
 - **The Moon mine is on hold.** The landing passes (2.0 to 3.2 m/s in three official tests), but the mine lost power and froze early in a 72-tick night test. A lunar night lasts about 41 ticks. A nuclear core would fix it, but that design needs 1.8 t of thorium, which Earth won't supply. `ops/tools/moon.py` is kept but must not be flown.
 - **Ryugu left at tick 3995** with the mine and a capsule, and lands at tick 5217 (about 2:39 PM).
 - **No more compute.** The price fell from $177 to about $100 in under 1,000 ticks.

@@ -17,7 +17,7 @@ def main(n, first, count, extra=()):
     s = []
     for _, l in kits:
         wait(l, "leo_return", 60)
-        s += [{"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_compute_v3"}, {"kind": "set_policy", "assembly_id": l, "enabled": True, "duty_cycle": 1.0, "priority": 1}]
+        s += [{"kind": "bind_site_autonomy", "assembly_id": l, "program_id": "ken_beam_v1"}, {"kind": "set_policy", "assembly_id": l, "enabled": True, "duty_cycle": 1.5, "priority": 1}]
     ok(act(f"beam-{n}-start", s + [{"kind": "scrap_assembly", "assembly_id": f"heavy-{n}"}], 30), len(s) + 1, "start")
     print("BEAMING", len(kits), "stations at tick", pulse()[0], flush=True)
 
