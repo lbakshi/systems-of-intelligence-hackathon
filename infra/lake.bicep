@@ -37,6 +37,10 @@ param internalKey string = ''
 
 param spaceraceApiUrl string = 'https://space-race.durableintel.com'
 param companyId string = 'co-36927'
+@description('1 runs the CEO strategy agent (advisory only; needs the Anthropic key).')
+param ceoAgent string = '1'
+@description('Game ticks between CEO runs. Each run is several model calls.')
+param ceoEveryTicks string = '300'
 param pricePerQueryUsd string = '150'
 param freeTrialQueries string = '0'
 
@@ -156,6 +160,8 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) {
             { name: 'LAKE_ADMIN_TOKEN', secretRef: 'lake-admin-token' }
             { name: 'ANTHROPIC_API_KEY', secretRef: 'anthropic-api-key' }
             { name: 'BANJOBERG_AGENT', value: empty(anthropicApiKey) ? '0' : '1' }
+            { name: 'CEO_AGENT', value: empty(anthropicApiKey) ? '0' : ceoAgent }
+            { name: 'CEO_EVERY_TICKS', value: ceoEveryTicks }
             { name: 'LAKE_INTERNAL_KEY', secretRef: 'lake-internal-key' }
             { name: 'LAKE_COMPANY_ID', value: companyId }
             { name: 'LAKE_PRICE_PER_QUERY_USD', value: pricePerQueryUsd }

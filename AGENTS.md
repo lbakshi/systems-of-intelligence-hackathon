@@ -396,6 +396,10 @@ Customers can read back only the last 16 ticks. The full history (`messages`, `c
 
 `agents/banjoberg.py`, model `claude-fable-5-2`, runs as a thread in the lake container (`BANJOBERG_AGENT=1`). It wakes on: no live listing, a stale listing, a new DM, an inbound contract, intel to grade, one of its own actions failing, or every 150 ticks to market. Tools: `publish_listing`, `broadcast`, `send_dm`, `accept_contract`, `open_chat`, `rate_intel`, `query_lake`. Without a model call it also keeps the Messenger listing current and relays queued messages. It has **no tool that spends cash**; rate limits and contract checks are enforced in code. Its trace is in `agent_log` and on `/status`.
 
+### The CEO agent
+
+`agents/ceo.py` (`CEO_AGENT=1` in the same container) writes a strategy brief every 300 ticks: which resources and markets rivals need, and where a legal market move by us would slow them. Fable plans and writes; analyst subagents query the terminal and run backtested forecasts and regressions (`lake/forecast.py`). Each run is a checkpointed workflow (`ceo_runs`, `ceo_steps`) that resumes after a restart. **It is advisory only and cannot act or spend.** Read the latest with `uv run python -m lake.cli --private "SELECT tick, headline, brief FROM ceo_briefs ORDER BY run_id DESC LIMIT 1"`; details are in `docs/banjoberg-internal.md`. Acting on a play still needs a human's OK.
+
 ### Operating it
 
 ```bash
@@ -417,6 +421,7 @@ curl $LAKE_PUBLIC_URL/admin/balances      -H "X-Admin-Token: $LAKE_ADMIN_TOKEN"
 | `lake/billing.py` | Keys, prepaid credit ledger, contract crediting, intel discounts, alerts. |
 | `lake/messenger.py` | Chats, membership, DM replies, opt-out and the relay batch for Banjoberg Messenger. |
 | `lake/lineage.py` | Decisions, receipt linking, the entity graph and the lineage views and macros. |
+| `agents/ceo.py`, `lake/forecast.py` | CEO strategy workflow with analyst subagents; pure-Python forecasting and regression with backtests. |
 | `lake/cli.py` | `uv run python -m lake.cli`: query, trace an id, list tables, record a decision. |
 | `lake/api.py` | The HTTP API. |
 | `infra/lake.bicep`, `infra/lake.Dockerfile`, `infra/deploy-lake.sh` | All Azure infrastructure as code: ACR, managed identity (AcrPull), storage + file share, Log Analytics, Container Apps environment and app. |
