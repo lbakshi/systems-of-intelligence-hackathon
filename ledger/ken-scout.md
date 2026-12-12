@@ -215,3 +215,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 14:05 | 4420 | Repaired stations 424 times since tick 4359 | $0 | 0 refused. Worst health 87% | Debris wear |
 | 14:06 | 4374 | heavy-66 to heavy-71: 36 more beaming stations | $7,390,240 | 114 running. Beaming $23,650 to $30,840 per tick; compute $11,340 at tick 4407 | Ken: keep scaling |
 | 14:06 | 4407 | Debris spike at leo_return, up to 26 t | $0 | No station lost, lowest health 88%. Repairs used about 114 t of parts in 48 ticks | Launches paused |
+| 14:06 | 4426 | Supply rocket heavy-72: 42 t silicon, 5.5 t avionics | $888,640 | Delivered. Debris back to 7 t | Fabricators had no silicon, so repair parts were not being replaced |
