@@ -34,10 +34,30 @@ def test_switches_off_on_time_or_budget():
 
 
 def test_configure_points_the_harness_at_the_intern(monkeypatch):
-    for name in ("MASTER", "ROLE", "SYSTEM", "AGENT", "STATE", "MAX_USD", "MAX_WAKE_USD", "MIN_GAP_TICKS", "IDLE_WAKE_TICKS"):
+    for name in ("MASTER", "ROLE", "SYSTEM", "AGENT", "STATE", "MAX_USD", "MAX_WAKE_USD", "MIN_GAP_TICKS", "IDLE_WAKE_TICKS", "EFFORT"):
         monkeypatch.setattr(rnd, name, getattr(rnd, name))      # restored after the test
+    monkeypatch.setattr(intern.Intern, "brief", "gaps")
     monkeypatch.setitem(rnd.PRICE, intern.MODEL, (0.0, 0.0))
     intern.configure()
     assert rnd.MASTER == "claude-fable-5-2" and rnd.PRICE[rnd.MASTER] == (8.00, 40.00)
     assert rnd.AGENT == "john-intern" and rnd.STATE.name == "intern_state.json"
     assert rnd.MAX_USD == intern.MAX_USD and rnd.MIN_GAP_TICKS == intern.EVERY_TICKS
+
+
+def test_screen_prices_every_market():
+    sectors = {"orbital_compute": {"tick_world_supply": 263.2858, "demand_capacity": 94.8075, "base_price_usd": 620.0,
+                                   "clearing_price_usd": 221.03, "unit_label": "PFLOP-tick"},
+               "rare_metals": {"tick_world_supply": 0.0, "demand_capacity": 172.77, "base_price_usd": 105000.0,
+                               "clearing_price_usd": 105000.0, "unit_label": "tonne"}}
+    got = {r["sector"]: r for r in intern.screen(sectors)}
+    assert got["orbital_compute"]["full_pct"] == 278 and got["orbital_compute"]["price_if_supply_up_by_10pct_of_capacity"] < 221.03
+    assert got["rare_metals"]["full_pct"] == 0 and abs(got["rare_metals"]["price_if_supply_up_by_10pct_of_capacity"] - 105000 / 1.065) < 1
+
+
+def test_invest_brief_has_its_own_files(monkeypatch):
+    for name in ("MASTER", "ROLE", "SYSTEM", "AGENT", "STATE", "MAX_USD", "MAX_WAKE_USD", "MIN_GAP_TICKS", "IDLE_WAKE_TICKS", "EFFORT"):
+        monkeypatch.setattr(rnd, name, getattr(rnd, name))
+    monkeypatch.setattr(intern.Intern, "brief", "gaps")
+    intern.configure("invest")
+    assert rnd.AGENT == "john-invest" and rnd.STATE.name == "invest_state.json" and rnd.ROLE == "investment intern"
+    assert "best investments" in rnd.SYSTEM and intern.Intern.brief == "invest"
