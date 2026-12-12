@@ -33,8 +33,12 @@ The event page says "the swarm that gets the furthest wins", and no rival is vis
 | Probe | First launch | Burn (backups) | Arrives | Where |
 |---|---|---|---|---|
 | `deep-40` | tick 3400, about 1:21 PM | tick 3480 (3500, 3520) | about tick 4036, 1:48 PM | Low Mars orbit |
-| `deep-41` | tick 3905, about 1:43 PM | tick 3985 (3995, 4005, 4025) | about tick 4860, 2:22 PM | Landing on asteroid Ryugu, about 245 million km from Earth |
+| `deep-41` + mining pilot | tick 3915, about 1:45 PM | tick 3995 (4005, 4015, 4025) | about tick 5215, 2:39 PM | Landing on asteroid Ryugu |
 
+- **Mining pilot (approved by Ken, limit $2M extra):** the Ryugu rocket also carries `Ryugu-Mine-1` (digger, refinery, solar) and two `Return-Capsule-K`. The pilot adds about $0.9M. If the loaded rocket can't make the burn, it drops the mining gear and still lands the probe.
+- **Trip home:** about tick 6850 to 7150, reaching Earth about tick 8050 (4:37 PM). Two capsules carry at most about 14 t of refined rare earths, worth roughly $0.8M at $58,500/t. $105,000/t is the platinum-group price and needs a metallic asteroid we can't reach.
+- **Still unproven:** how much rare earth Ryugu holds, whether the mine can be set up there, and the capsule's flight from Ryugu to Earth. Tests passed for the landing with this load and for reentry at 12.1 km/s.
+- The server records `mars_arrival_achieved`, `asteroid_landing_achieved` and `vacuum_shipyard_deployed` for each company, and counts recovered boosters. All are still false or zero for us.
 - Budget: up to $4M for both. They earn almost nothing; this is for the judges.
 - Jupiter and the asteroid belt need more fuel than our tank holds. Earlier estimates saying otherwise were wrong, and `astro/lambert.py` is now fixed.
 - The landing code (`ken_descent_v1`) passed 400 local cases and 3 official runs.

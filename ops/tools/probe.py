@@ -1,8 +1,9 @@
 """Deep-space probe: one fuel rocket to leo_return, then a carrier with one Scout-Probe-1 refuels there and burns onward.
 Usage: python ops/tools/probe.py fly N dest START_TICK DEPART:TOF_H[,DEPART:TOF_H...] [descent_program]
 Waits for START_TICK, flies the fuel rocket and the carrier, then tries each window in order. A refused burn prints the
-server's reason (including how much fuel it wanted) and the next window is tried. The carrier is kept as a craft at the target."""
-import sqlite3, sys, time
+server's reason (including how much fuel it wanted) and the next window is tried. The carrier is kept as a craft at the target.
+Set PILOT=1 to add a small mine, two return capsules and their kerosene, which needs a second fuel rocket."""
+import os, sqlite3, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 from tools.act import act, send_now
@@ -23,23 +24,42 @@ def there(label, node, secs):
         time.sleep(1)
     raise SystemExit(f"timed out waiting for {label} at {node}")
 
+def extras(n):
+    """Mining pilot: (kit label, station label, blueprint, station code, policy)."""
+    if os.environ.get("PILOT") != "1": return [], {}
+    return ([(f"mine-kit-{n}", f"mine-{n}", "Ryugu-Mine-1", "ken_mine_v1", {"extract_target": "rare_earths", "recipe": "refine_rare_earths"})] +
+            [(f"cap-kit-{n}{c}", f"capsule-{n}{c}", "Return-Capsule-K", "ken_probe_v1", {}) for c in "ab"]), {"rp1": 1.8}
+
+def aboard(i, kit, more, cargo):
+    """Lighten the ship if early burns are refused: full load for two tries, then no capsules, then only the probe."""
+    if i == 2: more, cargo = more[:1], {}
+    if i >= 3: more, cargo = [], {}
+    return [kit] + [x[0] for x in more], cargo, more
+
 def fly(n, dest, start, wins, descent=None):
+    more, cargo = extras(n)
     while pulse()[0] < start: time.sleep(1)
-    check(2_000_000)
+    check(3_000_000)
     ship, kit, probe, tank = f"heavy-{n}", f"deep-kit-{n}", f"deep-{n}", f"{n}t"
     supply(tank, LOX, LH2)
-    ok(act(f"deep-{n}-kit", [{"kind": "build_assembly", "blueprint_id": "Scout-Probe-1", "node_id": "earth_uchinoura", "packed": True, "label": kit}], 30), 1, "probe")
-    up(n, [kit], {})
+    if more: supply(tank + "2", LOX, LH2)
+    loads = 2 if more else 1
+    ok(act(f"deep-{n}-kit", [{"kind": "build_assembly", "blueprint_id": b, "node_id": "earth_uchinoura", "packed": True, "label": k}
+        for k, b in [(kit, "Scout-Probe-1")] + [(x[0], x[2]) for x in more]], 30), 1 + len(more), "kits")
+    if cargo: ok(act(f"deep-{n}-cargo", [{"kind": "spot_trade", "node_id": "earth", "commodity": c, "delta_tonnes": q + .02} for c, q in cargo.items()], 15), len(cargo), "cargo")
+    kits = [kit] + [x[0] for x in more]
+    up(n, kits, cargo)
     if descent: ok(act(f"deep-{n}-descent", [{"kind": "bind_flight_software", "assembly_id": ship, "phase": "powered_descent", "program_id": descent}], 20), 1, "descent")
     while pulse()[0] < wins[0][0] - 20: time.sleep(1)
-    for i, k in enumerate((.88, .8, .72, .62)):      # stored hydrogen boils away, so ask for a little less each time
-        r = act(f"deep-{n}-fuel-{i}", [{"kind": "refuel_assembly", "assembly_id": ship, "lox_tonnes": round(LOX * .96, 2), "lh2_tonnes": round(LH2 * k, 2)}], 15)
+    for i, k in enumerate((.86, .8, .74, .68, .6)):      # stored hydrogen boils away, so ask for a little less each time
+        r = act(f"deep-{n}-fuel-{i}", [{"kind": "refuel_assembly", "assembly_id": ship, "lox_tonnes": round(LOX * loads * (.94 - .02 * i), 2), "lh2_tonnes": round(LH2 * loads * k, 2)}], 15)
         if r and all(d.get("ok", True) for _, d in r): break
     print("fuel on board", (craft(ship) or {}).get("fuel_t"), flush=True)
-    for depart, tof in wins:
+    for i, (depart, tof) in enumerate(wins):
+        kits, cargo, more = aboard(i, kit, more, cargo)
         if pulse()[0] > depart - 1: print("missed", depart); continue
         while pulse()[0] < depart - 1: time.sleep(.1)
-        send_now(f"deep-{n}-depart-{depart}", [{"kind": "launch_transit", "assembly_id": ship, "destination_node": dest, "tof_hours": float(tof), "transfer_mode": "lambert", "kits": [kit]}])
+        send_now(f"deep-{n}-depart-{depart}", [{"kind": "launch_transit", "assembly_id": ship, "destination_node": dest, "tof_hours": float(tof), "transfer_mode": "lambert", "kits": kits, **({"cargo": cargo} if cargo else {})}])
         end = time.time() + 9
         while time.time() < end and not (craft(ship) or {}).get("in_transit"): time.sleep(.3)
         print(*last_receipts(depart - 1), sep="\n", flush=True)
@@ -48,10 +68,14 @@ def fly(n, dest, start, wins, descent=None):
     print("DEPARTED for", dest, "at tick", pulse()[0], flush=True)
     there(ship, dest, 2.6 * (wins[-1][1] / 8.64 + 60) + 600)
     print("ARRIVED at", dest, "tick", pulse()[0], flush=True)
-    ok(act(f"deep-{n}-deploy", [{"kind": "deploy_kit", "kit_id": kit, "label": probe}], 180), 1, "deploy")
+    ok(act(f"deep-{n}-deploy", [{"kind": "deploy_kit", "kit_id": k, "label": l} for k, l in [(kit, probe)] + [(x[0], x[1]) for x in more]], 180), 1 + len(more), "deploy")
     there(probe, dest, 120)
     ok(act(f"deep-{n}-start", [{"kind": "bind_site_autonomy", "assembly_id": probe, "program_id": "ken_probe_v1"},
         {"kind": "set_policy", "assembly_id": probe, "enabled": True, "duty_cycle": 1.0, "priority": 1}], 180), 2, "start")
+    for _, label, _, code, policy in more:
+        there(label, dest, 120)
+        act(f"deep-{n}-start-{label}", [{"kind": "bind_site_autonomy", "assembly_id": label, "program_id": code},
+            {"kind": "set_policy", "assembly_id": label, "enabled": True, "duty_cycle": 1.0, "priority": 1, **policy}], 120)
     print("PROBE RUNNING at", dest, "tick", pulse()[0], flush=True)
 
 if __name__ == "__main__":

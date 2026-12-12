@@ -47,3 +47,12 @@ def test_pipeline_only_builds_when_it_pays():
     assert "cash" in decide(g, 7_000, 11e6, .95, 5)
     assert "station" in decide(g, 7_000, 25e6, .5, 5)
     assert "debris" in decide(g, 7_000, 25e6, .95, 40)
+
+
+def test_mining_pilot_never_costs_us_the_landing(monkeypatch):
+    from tools.probe import aboard, extras
+    monkeypatch.setenv("PILOT", "1")
+    more, cargo = extras("41")
+    assert len(aboard(0, "p", more, cargo)[0]) == 4 and aboard(1, "p", more, cargo)[1]
+    assert aboard(2, "p", more, cargo)[0] == ["p", "mine-kit-41"] and aboard(3, "p", more, cargo)[0] == ["p"]
+    monkeypatch.delenv("PILOT"); assert extras("41") == ([], {})
