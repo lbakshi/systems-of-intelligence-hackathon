@@ -203,3 +203,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 13:50 | 3984 | Lunar-night station test of the mine code | $750 | FAILED: lost power, froze, died. Moon mine held | A night lasts about 41 ticks |
 | 13:50 | 3995 | Ryugu departure: heavy-41 with mine and capsule | $2,642,050 | Departed on time, ETA tick 5217. Two fuel loads refused first, third accepted | First mined lot |
 | 13:50 | 4016 | heavy-55 and heavy-56: 12 more beaming stations | $2,448,823 | 30 running, beaming about $9,000 per tick | Still pays back at today's price |
+| 13:51 | 4070 | Repaired stations 3 times since tick 4010 | $0 | 0 refused. Worst health 91% | Debris wear |
