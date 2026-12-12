@@ -123,6 +123,7 @@ Skipping this put about $788k on the pad for biopharma that we couldn't make.
 - Use `ken_compute_v3` for every station. The older v2 cost us about $680,000 in a solar storm.
 - Burn windows can be one tick wide (2.5 seconds). Have fuel in place at least 10 ticks early, because weather can hold a launch.
 - Load and test all code before launch. An order is done only when its `action_receipt` says `ok: true`.
+- After any server restart, run one flight test ($2,000) before the next launch, and check that rockets and cargo you think are in orbit still show in telemetry. The restart at tick ~1951 changed the flight computer and erased `heavy-24`.
 - Only one agent sends launch and buying orders. Right now that is `ken-scout`, which also runs the one repair watcher. Read the ledger before acting, and log every action after.
 
 ## Who owns what
