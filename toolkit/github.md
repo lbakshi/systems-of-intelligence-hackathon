@@ -1,7 +1,10 @@
 # Shipping code (straight to main, no PRs)
 
 Code agents deploy their own changes. Whatever lands on `main` is live for the CEO and every spawned agent at the
-start of the next cycle. The terminal container (`banjo-lake`) only picks up code when a human redeploys it.
+start of the next cycle. Changes to `lake/`, `agents/` or dependencies are rebuilt and rolled out to the terminal
+(`banjo-lake`) automatically by `.github/workflows/deploy.yml` within ~5 minutes; if the new version fails its
+`/status` check it is rolled back, and either way a row lands in `ledger/deploy-bot.md`. Check that row after you ship
+terminal code. This is how you add new data to the terminal: change the collector, ship, and watch it deploy.
 
 1. You work in a fresh worktree (spawn.py `--code`), on a branch made from `origin/main`.
 2. Read `AGENTS.md` and the code you touch. Make the smallest change that does the job, with tests in `tests/`.

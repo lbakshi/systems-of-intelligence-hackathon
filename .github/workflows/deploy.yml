@@ -1,0 +1,96 @@
+# Auto-deploy on push to main. Keyless: GitHub OIDC -> managed identity `banjo-deployer`, which may push images to our
+# registry and update banjo-lake, banjo-ceo and the banjo-agent job, and nothing else (no secrets, no infra changes).
+#   - terminal code changed (lake/, agents/, deps)      -> rebuild and roll banjo-lake; roll back if /status fails
+#   - CEO container scripts changed                      -> rebuild and roll banjo-ceo and the banjo-agent job
+# Every deploy (and rollback) writes a row to ledger/deploy-bot.md.
+name: deploy
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lake/**"
+      - "agents/**"
+      - "ground/__init__.py"
+      - "ground/config.py"
+      - "ground/client.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "infra/lake.Dockerfile"
+      - "infra/ceo.Dockerfile"
+      - "scripts/ceo-loop.sh"
+      - "scripts/agent-job.sh"
+  workflow_dispatch:
+    inputs:
+      target: { description: "lake, ceo or both", default: "lake" }
+permissions:
+  id-token: write
+  contents: write
+concurrency: { group: deploy, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RG: hack-rg
+      LAKE_URL: https://banjo-lake.redpebble-74d184a2.westus3.azurecontainerapps.io
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: What changed
+        id: what
+        run: |
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then t="${{ inputs.target }}"
+            lake=$([ "$t" = ceo ] && echo false || echo true); ceo=$([ "$t" = lake ] && echo false || echo true)
+          else
+            files=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" 2>/dev/null || git ls-files)
+            lake=false; ceo=false
+            echo "$files" | grep -qE '^(lake/|agents/|ground/(__init__|config|client)\.py|pyproject\.toml|uv\.lock|infra/lake\.Dockerfile)' && lake=true
+            echo "$files" | grep -qE '^(infra/ceo\.Dockerfile|scripts/(ceo-loop|agent-job)\.sh)' && ceo=true
+          fi
+          echo "lake=$lake" >> "$GITHUB_OUTPUT"; echo "ceo=$ceo" >> "$GITHUB_OUTPUT"; echo "lake=$lake ceo=$ceo"
+      - uses: astral-sh/setup-uv@v6
+      - name: Tests must pass
+        run: uv sync --group dev && uv run --group dev pytest -q
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Registry
+        id: acr
+        run: |
+          ACR=$(az acr list -g $RG --query "[?starts_with(name,'banjoacr')].name|[0]" -o tsv)
+          az acr login -n "$ACR"
+          echo "server=$(az acr show -n $ACR --query loginServer -o tsv)" >> "$GITHUB_OUTPUT"
+      - name: Deploy terminal
+        if: steps.what.outputs.lake == 'true'
+        run: |
+          S=${{ steps.acr.outputs.server }}; TAG="lake:gh-$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          PREV=$(az containerapp show -g $RG -n banjo-lake --query "properties.template.containers[0].image" -o tsv)
+          docker build --platform linux/amd64 -f infra/lake.Dockerfile -t "$S/$TAG" . && docker push "$S/$TAG"
+          az containerapp update -g $RG -n banjo-lake --image "$S/$TAG" -o none
+          ok=false
+          for i in $(seq 1 30); do sleep 10
+            if curl -fsS "$LAKE_URL/status" | jq -e '.ok == true and .collector.errors == 0' >/dev/null 2>&1; then ok=true; break; fi
+          done
+          if $ok; then echo "RESULT=deployed $TAG, /status healthy" >> "$GITHUB_ENV"
+          else
+            az containerapp update -g $RG -n banjo-lake --image "$PREV" -o none
+            echo "RESULT=FAILED health check; rolled back to ${PREV##*/}" >> "$GITHUB_ENV"; echo "::error::rolled back"
+          fi
+          echo "WHAT=terminal $TAG" >> "$GITHUB_ENV"
+      - name: Deploy CEO and agent job
+        if: steps.what.outputs.ceo == 'true'
+        run: |
+          S=${{ steps.acr.outputs.server }}; TAG="ceo:gh-$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          docker build --platform linux/amd64 -f infra/ceo.Dockerfile -t "$S/$TAG" . && docker push "$S/$TAG"
+          az containerapp job update -g $RG -n banjo-agent --image "$S/$TAG" -o none
+          az containerapp update -g $RG -n banjo-ceo --image "$S/$TAG" -o none
+          echo "RESULT=${RESULT:-} ceo+agent job on $TAG" >> "$GITHUB_ENV"; echo "WHAT=${WHAT:-} ceo $TAG" >> "$GITHUB_ENV"
+      - name: Ledger row
+        if: always() && env.WHAT != ''
+        run: |
+          git config user.name deploy-bot; git config user.email deploy-bot@banjo.invalid
+          TICK=$(curl -fsS "$LAKE_URL/status" | jq -r '.collector.last_tick // 0' || echo 0)
+          python3 scripts/ledger.py --agent deploy-bot --tick "$TICK" --cost 0 --action "auto-deploy ${GITHUB_SHA::7}: $WHAT" \
+            --result "$RESULT" --why "push to main: $(git log -1 --format=%s | head -c 150)"
