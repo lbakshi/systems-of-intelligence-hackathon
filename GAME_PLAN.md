@@ -79,6 +79,8 @@ Orbital compute funded the company. Banjo started with $4M, sold $63.09M of comp
 
 **Orbital manufacturing · tick 3773.** The team built yard-1 and fabricated solar stations at Return from local materials. Banjo reached **$52.47M NEV** with **$41.41M cash**, **$10.60M in physical off-Earth assets**, and zero debt. Cumulative compute sales were **$75.01M** and reported beamed-energy and utility revenue were zero. Keep appraised assets and cash earnings distinct in the scoreboard and demo. Verify the solar stations' repair load and power contribution before assigning more materials to the same orbit. A new fabrication batch should earn its place on the balance sheet after deducting the consumed inventory, delivery cost, and expected wear.
 
+**Repair coverage gap · ticks 3781–3792.** Banjoberg showed **38 solar and shipyard assets** at Return, with 92% minimum health. The checked-in repair watcher only selects `compute-*`, `heavy-*` and `tug-*`. The stored receipts showed no repairs for `solar-*` or `yard-*` assets. The live catalog reported 100% collision risk at Return at tick 3792. Verify the live watcher or onboard repairs cover the fabricated fleet before adding more inventory there. Confirm coverage from health recovery and successful receipts, with the shipyard, compute fabricators, and reserve power at the front of the queue.
+
 ## Deep-space probes (approved by Ken)
 
 The event page says "the swarm that gets the furthest wins", and no rival is visible beyond lunar orbit. ken-scout is flying two probes. **Please keep `leo_return` clear of other work around these launches.**
