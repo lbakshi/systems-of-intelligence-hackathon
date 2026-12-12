@@ -268,3 +268,43 @@ def test_messenger_chats_paywall_privacy_and_optout(stores):
     assert priv.one("SELECT count(*) FROM messages WHERE sender_id='co-9'") == 0
     billing.on_dm(priv, {"id": "m12", "tick": 52, "sender_id": "co-4", "topic": f"chat:{cid}", "body": "leave"})
     assert priv.one("SELECT count(*) FROM chat_members WHERE chat_id=?", [cid]) == 2
+
+
+def test_assembly_status_latest_tick_one_row_per_live_assembly(stores):
+    pub, priv = stores
+    hi = lambda aid, label, node, h, **kw: {"assembly_id": aid, "label": label, "node_id": node, "in_transit": False,
+                                            "link_tier": "high_gain_pass", "health": h, "bus_temp_k": 290.0, **kw}
+    pk = [
+        (1, 30, "action_receipt", {"ok": True, "created_id": "asm-2", "summary": "deployed kit kit-1a as 'compute-1a' (asm-2) at leo"}),
+        (2, 30, "action_receipt", {"ok": True, "created_id": "asm-3", "summary": "deployed kit kit-1b as 'compute-1b' (asm-3) at leo"}),
+        (3, 40, "telemetry_pulse", {"cash": 1.0, "orbital_compute_revenue_usd": 100.0, "assemblies": [
+            hi("asm-1", "heavy-1", "leo", 0.97),
+            hi("asm-2", "compute-1a", "leo", 0.91, duty_cycle=0.8, revenue_usd=50.0),
+            hi("asm-3", "compute-1b", "leo", 0.88, blueprint_id="Compute-LEO-1")]}),
+        (4, 41, "telemetry_pulse", {"cash": 1.0, "orbital_compute_revenue_usd": 160.0, "assemblies": [
+            hi("asm-1", "heavy-1", "leo", 0.96),
+            hi("asm-2", "compute-1a", "leo", 0.90, duty_cycle=0.7, revenue_usd=80.0),
+            {"assembly_id": "asm-3", "label": "compute-1b", "node_id": "leo", "link_tier": "low_rate_beacon",
+             "alive": True, "health_bucket": "nominal"},                         # no number this pulse
+            {"assembly_id": "asm-4", "label": "kit-1c", "node_id": "earth_x", "in_transit": False}]}),
+    ]
+    priv.writemany("INSERT INTO company_packets(stream_epoch, seq, tick, kind, data) VALUES (1,?,?,?,?)",
+                   [(s, t, k, json.dumps(d)) for s, t, k, d in pk])
+    q = lambda sql: priv.cursor().execute(sql).fetchall()
+    rows = {r[0]: r[1:] for r in q("SELECT assembly_id, kind, node, health_pct, health_tick, duty, bus_temp_k, revenue_delta "
+                                   "FROM assembly_status WHERE tick = (SELECT max(tick) FROM assembly_status)")}
+    assert set(rows) == {"asm-1", "asm-2", "asm-3", "asm-4"}                      # one row per assembly in the pulse
+    assert rows["asm-1"][0] == "launch_vehicle" and rows["asm-4"][0] == "kit"
+    assert rows["asm-2"][:2] == ("compute", "leo")
+    assert rows["asm-2"][2] == pytest.approx(90.0) and rows["asm-2"][3] == 41
+    assert rows["asm-2"][4] == pytest.approx(0.7) and rows["asm-2"][6] == pytest.approx(30.0)
+    assert rows["asm-3"][2] == pytest.approx(88.0) and rows["asm-3"][3] == 40    # carried forward, visibly stale
+    assert rows["asm-3"][5] == pytest.approx(290.0)
+    live = q("SELECT count(*) FILTER (WHERE kind = 'compute'), count(*) FILTER (WHERE kind IS NULL), "
+             "count(*) FILTER (WHERE health_pct IS NULL AND kind <> 'kit') FROM assembly_status "
+             "WHERE tick = (SELECT max(tick) FROM assembly_status)")[0]
+    deployed = q("SELECT count(*) FROM receipts WHERE ok AND summary LIKE 'deployed kit % as %compute%'")[0][0]
+    assert live == (deployed, 0, 0)
+    assert q("SELECT count(*) FROM assembly_status")[0][0] == 7                   # same cadence as finance: every pulse
+    with pytest.raises(QueryError):
+        run_query(pub, "SELECT * FROM assembly_status")                           # private only

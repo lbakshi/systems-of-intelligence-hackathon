@@ -82,6 +82,45 @@ CREATE OR REPLACE VIEW finance AS
                max(json_array_length(data->'assemblies')) AS assemblies
         FROM company_packets WHERE kind = 'telemetry_pulse' GROUP BY tick);
 
+-- One row per assembly per telemetry pulse (same cadence as finance). Low-rate and blacked-out links send no
+-- health number, so health_pct carries the last measured value forward and health_tick says when it was measured:
+-- a unit is "unreported" when health_tick < tick, not silently healthy. kind separates compute sites from rockets.
+CREATE OR REPLACE VIEW assembly_status AS
+  WITH a AS (
+    SELECT p.tick, p.seq, unnest(CAST(p.data->'assemblies' AS JSON[])) AS j
+    FROM company_packets p WHERE p.kind = 'telemetry_pulse'
+  ), r AS (
+    SELECT tick, j->>'assembly_id' AS assembly_id, j->>'label' AS label, j->>'blueprint_id' AS blueprint_id,
+           j->>'node_id' AS node, j->>'link_tier' AS link_tier,
+           coalesce(TRY_CAST(j->>'in_transit' AS BOOLEAN), false) AS in_transit,
+           TRY_CAST(j->>'alive' AS BOOLEAN) AS alive, j->>'health_bucket' AS health_bucket,
+           TRY_CAST(j->>'health' AS DOUBLE) * 100 AS health_now,
+           coalesce(TRY_CAST(j->>'duty_cycle' AS DOUBLE), TRY_CAST(j->>'duty' AS DOUBLE)) AS duty_now,
+           TRY_CAST(j->>'bus_temp_k' AS DOUBLE) AS bus_temp_now,
+           TRY_CAST(j->>'power_ratio' AS DOUBLE) AS power_ratio,
+           coalesce(TRY_CAST(j->>'has_fault' AS BOOLEAN), TRY_CAST(j->>'fault_flag' AS BOOLEAN)) AS has_fault,
+           coalesce(TRY_CAST(j->>'revenue_usd' AS DOUBLE), TRY_CAST(j->>'compute_revenue_usd' AS DOUBLE)) AS revenue_usd,
+           row_number() OVER (PARTITION BY tick, j->>'assembly_id' ORDER BY seq DESC) AS rn
+    FROM a WHERE j->>'assembly_id' IS NOT NULL
+  ), w AS (
+    SELECT *, last_value(label IGNORE NULLS) OVER s AS label_k, last_value(blueprint_id IGNORE NULLS) OVER s AS bp_k,
+           last_value(health_now IGNORE NULLS) OVER s AS health_pct,
+           last_value(CASE WHEN health_now IS NOT NULL THEN tick END IGNORE NULLS) OVER s AS health_tick,
+           last_value(duty_now IGNORE NULLS) OVER s AS duty,
+           last_value(bus_temp_now IGNORE NULLS) OVER s AS bus_temp_k,
+           revenue_usd - lag(revenue_usd) OVER s AS revenue_delta
+    FROM r WHERE rn = 1
+    WINDOW s AS (PARTITION BY assembly_id ORDER BY tick ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+  )
+  SELECT tick, assembly_id, label_k AS label, bp_k AS blueprint_id,
+         CASE WHEN regexp_matches(lower(coalesce(bp_k, '') || ' ' || coalesce(label_k, '')), '(^|[^a-z])kit([^a-z]|$)') THEN 'kit'
+              WHEN regexp_matches(lower(coalesce(bp_k, '') || ' ' || coalesce(label_k, '')), 'compute') THEN 'compute'
+              WHEN regexp_matches(lower(coalesce(bp_k, '') || ' ' || coalesce(label_k, '')), 'heavy|lifter|rocket|launcher|booster') THEN 'launch_vehicle'
+              ELSE 'other' END AS kind,
+         node, in_transit, link_tier, alive, health_pct, health_tick, health_bucket, duty, bus_temp_k,
+         power_ratio, has_fault, revenue_delta
+  FROM w;
+
 CREATE OR REPLACE VIEW events AS
   SELECT stream_epoch, seq, tick, data->>'severity' AS severity, data->>'category' AS category,
          data->>'message' AS message
