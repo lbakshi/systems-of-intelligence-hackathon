@@ -35,6 +35,8 @@ RETENTION_TICKS = 16
 MAX_ROWS = int(os.environ.get("LAKE_MAX_ROWS", "5000"))
 QUERY_TIMEOUT_S = float(os.environ.get("LAKE_QUERY_TIMEOUT_S", "10"))
 MAX_SQL_BYTES = 8192
+# Internal "joined" queries copy the tables they name into a scratch instance; cap how much they copy.
+MAX_JOIN_SOURCE_ROWS = int(os.environ.get("LAKE_MAX_JOIN_SOURCE_ROWS", "500000"))
 
 # Our own agents (anything in our Azure tenant holding this key) query free and may read the private store.
 INTERNAL_KEY = os.environ.get("LAKE_INTERNAL_KEY", "")

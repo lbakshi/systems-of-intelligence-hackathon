@@ -6,6 +6,9 @@ Two separate database files, on purpose:
   feeds. This is the only file customer SQL can ever touch.
 - PRIVATE (private.duckdb): our own company stream, API keys and the billing
   ledger. Never attached to the public instance.
+
+Internal joins (public x private in one SELECT) never attach either file: joined_store() copies the
+referenced tables into a throwaway in-memory instance that only the internal key's queries use.
 """
 from __future__ import annotations
 
@@ -14,6 +17,7 @@ import json
 import logging
 import os
 import queue
+import re
 import shutil
 import threading
 import time
@@ -186,14 +190,17 @@ class Store:
         self.conn = duckdb.connect(str(path))
         self.conn.execute(schema)
         if sandbox:
-            # Customer SQL runs on this instance: no filesystem / network / extensions.
-            self.conn.execute("SET enable_external_access = false")
-            self.conn.execute("SET autoinstall_known_extensions = false")
-            self.conn.execute("SET autoload_known_extensions = false")
-            self.conn.execute("SET memory_limit = '1GB'")
-            self.conn.execute("SET lock_configuration = true")
+            self.lock_down()
         self.lock = threading.RLock()
         self._tx: duckdb.DuckDBPyConnection | None = None
+
+    def lock_down(self) -> None:
+        """SQL from outside runs on this instance: no filesystem / network / extensions, settings frozen."""
+        self.conn.execute("SET enable_external_access = false")
+        self.conn.execute("SET autoinstall_known_extensions = false")
+        self.conn.execute("SET autoload_known_extensions = false")
+        self.conn.execute("SET memory_limit = '1GB'")
+        self.conn.execute("SET lock_configuration = true")
 
     def cursor(self) -> duckdb.DuckDBPyConnection:
         return self.conn.cursor()
@@ -341,3 +348,53 @@ class WriteQueue:
                 self.drain(wait_s=0.5)
             except Exception as e:   # keep the writer alive; the failed batch is counted in stats
                 logging.getLogger("lake.writer").warning("batch failed: %r", e)
+
+
+JOIN_SCHEMAS = ("public", "private")
+_TABLE_REF = re.compile(r"^(?:(\w+)\.)?(\w+)(?: AS .*)?$", re.S)
+
+
+class JoinError(Exception):
+    pass
+
+
+def joined_store(pub: Store, priv: Store, sql: str, max_rows: int) -> Store:
+    """INTERNAL USE ONLY. A fresh, sandboxed in-memory instance holding copies of exactly the tables
+    `sql` names as public.<t> or private.<t>, so one SELECT can join the two stores.
+
+    The customer-facing public instance is never touched: private rows only ever land in this
+    throwaway instance, which the caller must only build for the internal key.
+    """
+    try:
+        refs = duckdb.get_table_names(sql, qualified=True)
+    except duckdb.Error as e:
+        raise JoinError(f"parse error: {e}") from None
+    wanted: set[tuple[str, str]] = set()
+    for ref in refs:
+        m = _TABLE_REF.match(ref)
+        if not m or m.group(1) not in JOIN_SCHEMAS:
+            raise JoinError(f"qualify every table as public.<name> or private.<name> (got {ref.split(' AS ')[0]!r})")
+        wanted.add((m.group(1), m.group(2)))
+    sources = {"public": pub, "private": priv}
+    tmp = Store(":memory:", "CREATE SCHEMA public; CREATE SCHEMA private;")
+    copied = 0
+    for schema, name in sorted(wanted):
+        src = sources[schema].cursor()
+        known = src.execute("SELECT count(*) FROM duckdb_tables() WHERE schema_name='main' AND table_name=? "
+                            "UNION ALL SELECT count(*) FROM duckdb_views() WHERE schema_name='main' AND view_name=? "
+                            "AND NOT internal", [name, name]).fetchall()
+        if not any(r[0] for r in known):
+            raise JoinError(f"{schema}.{name} does not exist")
+        cols = src.execute(f'DESCRIBE SELECT * FROM "{name}"').fetchall()
+        rows = src.execute(f'SELECT * FROM "{name}"').fetchall()
+        copied += len(rows)
+        if copied > max_rows:
+            raise JoinError(f"joined queries may read at most {max_rows} source rows; use the single-store query to narrow first")
+        tmp.conn.execute(f'CREATE TABLE {schema}."{name}" (' +
+                         ", ".join(f'"{c[0]}" {c[1]}' for c in cols) + ")")
+        if rows:
+            params = [[r[i] for r in rows] for i in range(len(cols))]
+            tmp.conn.execute(f'INSERT INTO {schema}."{name}" SELECT ' +
+                             ", ".join(f"unnest(${i + 1})" for i in range(len(cols))), params)
+    tmp.lock_down()
+    return tmp

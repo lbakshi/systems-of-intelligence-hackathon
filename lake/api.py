@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import duckdb
 
 from . import billing, lineage, messenger, settings
-from .store import DATASETS, Store
+from .store import DATASETS, JoinError, Store, joined_store
 
 EXAMPLES = [
     "SELECT tick, name, net_economic_value FROM leaderboard WHERE tick = (SELECT max(tick) FROM leaderboard) ORDER BY rank LIMIT 10",
@@ -63,6 +63,20 @@ def run_query(pub: Store, sql: str) -> dict:
     truncated = len(rows) > settings.MAX_ROWS
     return {"columns": cols, "rows": [list(r) for r in rows[: settings.MAX_ROWS]],
             "row_count": min(len(rows), settings.MAX_ROWS), "truncated": truncated}
+
+
+def run_joined_query(pub: Store, priv: Store, sql: str) -> dict:
+    """INTERNAL KEY ONLY. One SELECT over public.<table> and private.<table> together."""
+    if len(sql.encode()) > settings.MAX_SQL_BYTES:
+        raise QueryError(f"sql too long (max {settings.MAX_SQL_BYTES} bytes)")
+    try:
+        tmp = joined_store(pub, priv, sql, settings.MAX_JOIN_SOURCE_ROWS)
+    except JoinError as e:
+        raise QueryError(str(e)) from None
+    try:
+        return run_query(tmp, sql)
+    finally:
+        tmp.conn.close()
 
 
 def datasets(pub: Store) -> dict:
@@ -363,10 +377,15 @@ def make_handler(pub: Store, priv: Store, collector=None, agent=None, ceo=None):
                         return self.send(400, {"error": "lineage needs {\"decisions\": [{\"tick\", \"decision\", \"rationale\", ...}]}"})
                     return self.send(202, {"status": "received, pending review", "decisions_recorded": n,
                                            "note": "Your discount, if earned, shows on GET /v1/account within a few minutes."})
+                if co != settings.INTERNAL_COMPANY and d.get("db") in ("private", "joined"):
+                    return self.send(403, {"error": "forbidden", "detail": "the private store is internal only", "charged": 0})
                 if co == settings.INTERNAL_COMPANY:      # our own agents: free, unlimited, optional private store
-                    target = priv if d.get("db") == "private" else pub
+                    sql = str(d.get("sql") or "")
                     try:
-                        res = run_query(target, str(d.get("sql") or ""))
+                        if d.get("db") == "joined":      # public.<t> JOIN private.<t> in one SELECT
+                            res = run_joined_query(pub, priv, sql)
+                        else:
+                            res = run_query(priv if d.get("db") == "private" else pub, sql)
                     except QueryError as e:
                         return self.send(400, {"error": "bad_query", "detail": str(e)})
                     res.update(charged=0, as_of_tick=pub.one("SELECT max(tick) FROM ticks"))

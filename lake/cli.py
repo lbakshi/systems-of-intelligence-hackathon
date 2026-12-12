@@ -2,6 +2,7 @@
 
     uv run python -m lake.cli "SELECT name, rank FROM leaderboard ORDER BY tick DESC, rank LIMIT 5"
     uv run python -m lake.cli --private "SELECT * FROM decision_outcomes ORDER BY tick DESC LIMIT 10"
+    uv run python -m lake.cli --joined "SELECT f.tick, f.compute_revenue_delta / m.clearing_price_usd FROM private.finance f JOIN public.macro_sectors m ON m.tick = f.tick"
     uv run python -m lake.cli trace kit-37443              # full story of any game id
     uv run python -m lake.cli tables                       # what exists, row counts, tick coverage
     uv run python -m lake.cli decide "hold launch" --why "wind shear 28 m/s" --actor lakshya
@@ -33,8 +34,9 @@ def call(path: str, body: dict | None = None) -> dict:
     return d
 
 
-def query(sql: str, private: bool = False) -> dict:
-    return call("/v1/query", {"sql": sql, **({"db": "private"} if private else {})})
+def query(sql: str, private: bool = False, joined: bool = False) -> dict:
+    db = "joined" if joined else "private" if private else None
+    return call("/v1/query", {"sql": sql, **({"db": db} if db else {})})
 
 
 def show(res: dict) -> None:
@@ -52,6 +54,8 @@ def main(argv: list[str]) -> None:
     ap = argparse.ArgumentParser(prog="python -m lake.cli", description=__doc__.split("\n")[0])
     ap.add_argument("args", nargs="+", help="SQL, or: tables | trace <id> | decide <text>")
     ap.add_argument("--private", action="store_true", help="query our private store instead of the public lake")
+    ap.add_argument("--joined", action="store_true",
+                    help="join both stores in one SELECT; name every table public.<t> or private.<t>")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--why"); ap.add_argument("--actor", default=os.environ.get("USER", "unknown"))
     ap.add_argument("--parent", type=int)
@@ -72,7 +76,7 @@ def main(argv: list[str]) -> None:
         res = query(f"SELECT tick, kind, cost_usd, outcome, round(apoapsis_km, 1) AS apo_km, round(cash_after) AS cash_after, "
                     f"what FROM trace('{a.args[1]}')", private=True)
     else:
-        res = query(" ".join(a.args), private=a.private)
+        res = query(" ".join(a.args), private=a.private, joined=a.joined)
     print(json.dumps(res, default=str)) if a.json else show(res)
 
 

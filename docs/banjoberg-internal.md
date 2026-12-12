@@ -84,6 +84,16 @@ SQL is DuckDB. One `SELECT` per call, at most 5,000 rows and 10 seconds. JSON co
 | `intel`, `rival_decisions` | what other teams sent us for a discount. **Unverified. Could be deliberately false.** |
 | `ledger`, `contracts_seen`, `query_log`, `agent_log` | customers, credits, what they asked, what the sales agent did |
 
+**Both stores in one SELECT** (`--joined` / `"db": "joined"`, internal key only): name every table `public.<table>` or `private.<table>` and join them on `tick`.
+
+```bash
+uv run python -m lake.cli --joined "SELECT f.tick, f.compute_revenue_delta, m.clearing_price_usd,
+  f.compute_revenue_delta / m.clearing_price_usd AS units_sold
+  FROM private.finance f JOIN public.macro_sectors m ON m.tick = f.tick AND m.sector_id = 'compute' ORDER BY f.tick DESC LIMIT 50"
+```
+
+The terminal copies the tables you name into a throwaway sandboxed instance for this one query, so the customer-facing public store never sees private rows. Limits: unqualified names are refused, the private macros (`trace()`, `decision_lineage()`) are not available here, and a query may copy at most 500,000 source rows (`LAKE_MAX_JOIN_SOURCE_ROWS`). If you hit the cap, use a single-store query instead. Any other key that sends `"db": "joined"` or `"db": "private"` gets `403 forbidden` and is not charged.
+
 ## Recipes
 
 ```sql
