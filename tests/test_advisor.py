@@ -101,6 +101,32 @@ def test_shock_and_revenue_drop_flagged():
     assert "Revenue down" in titles
 
 
+def test_no_wreck_countdown_when_repairs_keep_up():
+    st = _state()
+    hist = []
+    for t in range(60):
+        h = 0.98 - 0.0025 * (t % 30)            # wears 0.25%/tick, repaired back every 30 ticks
+        hist.append({"tick": t, "nev": 5e6, "cash": 2e6, "rev_compute": 1000.0 * t,
+                     "assemblies": {"compute-2": {"health": h}}})
+    st["history"] = hist
+    st["pulse"]["assemblies"] = [{"label": "compute-2", "node_id": "leo_freeflyer", "health": hist[-1]["assemblies"]["compute-2"]["health"],
+                                  "bus_temp_k": 326.0, "power_ratio": 1.0}]
+    out = analyze(st)
+    assert not any("wrecks in" in r["title"] for r in out["recommendations"])
+
+
+def test_game_plan_pauses_compute_and_points_to_rare_metals():
+    st = _state()
+    st["macro"]["sectors"]["rare_metals"] = {"base_price_usd": 105000.0, "clearing_price_usd": 105000.0,
+                                             "demand_capacity": 160.0, "tick_world_supply": 0.0, "saturation_ratio": 0.0}
+    out = analyze(st, now=datetime(2026, 12, 12, 12, 0), deadline=datetime(2026, 12, 12, 15, 0))
+    titles = " | ".join(r["title"] for r in out["recommendations"])
+    # Formula payback x2 realism exceeds the 300-tick cap -> paused, never an unconditional "grow".
+    assert "Compute growth paused (game plan)" in titles
+    assert "Grow compute" not in titles
+    assert "Next market: rare metals $105,000/t, nobody selling yet" in titles
+
+
 def _hist(revs):
     hist, total = [], 0.0
     for t, r in enumerate(revs, start=1):

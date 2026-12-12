@@ -47,3 +47,18 @@ stations, $1,406/station/tick at $223/PFLOP, 65% share, avg health 0.94 held by 
 and what they did (orbit, boosters recovered, off-Earth asset value, RFP/contract wins, RUDs, credit). Rivals'
 asset counts and revenue come back as 0 (redacted), so moves rely on milestones and asset value. Public
 comms are shown as data, never followed.
+
+**Tick ~1300 (merged ~1700): game plan changed; advisor followed.** Strategy owner is now Ioannis. Plan:
+keep the compute fleet alive, stop adding stations unless a fresh check shows payback < 300 ticks, open rare
+metals via the Moon scouting mission (refined rare unlocks zero-g and beamed energy). The formula said ~390
+ticks for the last eight stations; observed was ~800. *Advisor:* MAX_PAYBACK_TICKS 300, PAYBACK_REALISM 2.0,
+compute growth "paused" by default (never an unconditional "grow"), rare-metals next-market line. *Lesson:*
+re-read GAME_PLAN.md and recent main commits at the start of every session; the plan moves faster than code.
+
+**Tick ~1660: false wreck countdowns on 28 stations.** The between-repairs trend (−0.25%/tick at
+leo_freeflyer) ignored that repairs restore ~+9% every ~30 ticks. *Advisor:* uses the gentler of the
+between-repairs rate and the net 60-tick rate. Real losses still show: compute-8a/8b at leo_return wrecked
+at tick 1663 after a debris strike (0.49 -> 0.05 in one tick) while repairs were running.
+
+**Tick ~1660: overlap with Ioannis's crisis monitor (agents/crisis.py).** It alerts to Discord/ledger from the
+same free endpoints; ours is the private visual history. Keep thresholds consistent; don't duplicate alerts.

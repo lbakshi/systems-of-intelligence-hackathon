@@ -30,7 +30,13 @@ COSTS = {
     "heavy_overhead_per_kit": 168_000.0,  # heavy-5: (1,247,336 - 3 kits - rover) / 3
 }
 CASH_RESERVE = 500_000.0           # GAME_PLAN.md reserve
-MAX_PAYBACK_TICKS = 500            # GAME_PLAN.md: grow compute while payback < 500 ticks
+# GAME_PLAN.md (tick ~1300, strategy owner Ioannis): keep the compute fleet alive, STOP adding
+# stations unless a fresh check shows payback < 300 ticks. The formula said ~390 ticks for the
+# last eight stations; observed was ~800, so the rule uses formula x PAYBACK_REALISM.
+MAX_PAYBACK_TICKS = 300
+PAYBACK_REALISM = 2.0
+NEXT_MARKET = ("rare metals via the Moon scouting mission (missions/moon-scout.md); refined rare unlocks "
+               "zero-g biopharma and beamed energy")
 
 # Businesses the server has refused. Only recommend them once unblocked.
 # Lesson (12 Dec): I recommended GEO power transmitters from price math alone;
@@ -152,8 +158,14 @@ def analyze(state: dict, now: datetime | None = None, deadline: datetime | None 
     assemblies = []
     for a in pulse.get("assemblies") or []:
         label = a.get("label") or a.get("assembly_id")
-        series = [(s.get("assemblies") or {}).get(label, {}).get("health") for s in hist[-40:]]
-        h_slope = robust_trend([v for v in series if v is not None])
+        pts = [(s["tick"], (s.get("assemblies") or {}).get(label, {}).get("health")) for s in hist[-60:]]
+        pts = [(t, v) for t, v in pts if v is not None]
+        between = robust_trend([v for _, v in pts])          # wear between repairs / hits
+        net = ((pts[-1][1] - pts[0][1]) / (pts[-1][0] - pts[0][0])) \
+            if len(pts) >= 10 and pts[-1][0] > pts[0][0] else None  # includes repairs and hits
+        # Take the gentler rate: if repairs keep up, there's no wreck countdown (lesson, tick ~1660);
+        # a one-off hit followed by a flat line doesn't count either.
+        h_slope = max(between, net) if (between is not None and net is not None) else between
         health = a.get("health")
         ttw = None
         if health is not None and h_slope is not None and h_slope < -1e-6:
@@ -173,7 +185,8 @@ def analyze(state: dict, now: datetime | None = None, deadline: datetime | None 
     # ---- market: marginal value of one more unit in each export sector
     sec = macro.get("sectors") or {}
     comp, beam = sec.get("orbital_compute") or {}, sec.get("beamed_energy") or {}
-    market = {"compute": comp, "beamed": beam}
+    market = {"compute": comp, "beamed": beam, "rare": sec.get("rare_metals") or {},
+              "zero_g": sec.get("zero_g_manufacturing") or {}}
     # Recent ticks only: revenue swings with shocks and pass windows.
     comp_rate = slope(hist, "rev_compute", window=6) or 0.0
     beam_rate = slope(hist, "rev_beamed", window=6) or 0.0
@@ -299,28 +312,30 @@ def recommend(metrics, assemblies, market, launch, nodes, pulse, cash, debt, dsn
     if launch and mc:
         d = launch["delta_rev_per_tick"]
         pb = launch["cash_payback_ticks"]
-        if pb is not None and pb < min(MAX_PAYBACK_TICKS, metrics["ticks_to_end"]):
-            add("action", f"Grow compute: +${d:,.0f}/tick per extra kit, cash payback {pb:.0f} ticks",
-                f"Under the {MAX_PAYBACK_TICKS}-tick rule ({pb * metrics['tick_s'] / 60:.0f} min). Spend cash above the "
-                f"${CASH_RESERVE / 1e3:.0f}k reserve; fly 4 kits per heavy; pick a low-debris orbit.")
-        elif launch["gain_by_end"] > 2 * launch["nev_hit_per_kit"]:
-            # Scoring is NEV at match end; a healthy kit keeps ~1.10x appraisal, so only the
-            # rocket+fuel share is sunk. Surface the conflict instead of silently picking a rule.
-            add("action", f"Team decision: cash rule says hold ({pb or 0:.0f} t > {MAX_PAYBACK_TICKS}), "
-                          f"end-NEV says +${launch['gain_by_end'] / 1e6:.1f}M per kit",
-                f"Next kit adds ${d:,.0f}/tick at ${mc['price_after']:.0f}/PFLOP; NEV payback {launch['nev_payback_ticks']:.0f} "
-                f"ticks. The end-NEV case assumes today's price holds and the station survives; every kit (ours or a "
-                "rival's) lowers the price, so recheck before each launch.")
+        real_pb = pb * PAYBACK_REALISM if pb is not None else None
+        if real_pb is not None and real_pb < min(MAX_PAYBACK_TICKS, metrics["ticks_to_end"]):
+            add("action", f"Compute check passes: +${d:,.0f}/tick per extra kit, payback ~{real_pb:.0f} ticks",
+                f"Formula {pb:.0f} ticks x{PAYBACK_REALISM:g} realism is under the plan's {MAX_PAYBACK_TICKS}-tick cap. "
+                "The plan says stop adding by default: confirm with the strategy owner before building.")
         else:
-            add("info", f"Hold compute: payback {pb or 0:.0f} ticks > {MAX_PAYBACK_TICKS}",
-                f"Next kit adds only ${d:,.0f}/tick at ${mc['price_after']:.0f}/PFLOP. Keep stations healthy instead.")
+            add("info", f"Compute growth paused (game plan): payback ~{real_pb or 0:.0f} ticks > {MAX_PAYBACK_TICKS}",
+                f"Formula {pb or 0:.0f} ticks x{PAYBACK_REALISM:g} (last eight stations took ~2x the formula). Next kit adds "
+                f"${d:,.0f}/tick at ${mc['price_after']:.0f}/PFLOP. Keep the fleet alive; spend on the next market. "
+                f"For reference, the end-NEV case is +${launch['gain_by_end'] / 1e6:.1f}M per kit if price held and it survived.")
         if mc["our_share"] > 0.4:
             add("info", f"We supply {mc['our_share'] * 100:.0f}% of world compute",
                 f"Each new cluster drops the price on all of ours: ${mc['price_now']:.0f} -> ${mc['price_after']:.0f}/PFLOP.")
     if comp_sat > 1.0:
         add("warn", f"Compute demand {comp_sat * 100:.0f}% of capacity",
-            "Price keeps sliding as anyone adds clusters; recheck payback before each launch. Second businesses are "
-            "blocked: " + "; ".join(f"{k} ({v.split(';')[0]})" for k, v in BLOCKED.items()))
+            "Price keeps sliding as anyone adds clusters. Blocked until we have refined rare: "
+            + "; ".join(f"{k} ({v.split(';')[0]})" for k, v in BLOCKED.items()))
+    rare = market.get("rare") or {}
+    if rare:
+        sold = rare.get("tick_world_supply") or 0
+        add("action" if sold == 0 else "info",
+            f"Next market: rare metals ${rare.get('clearing_price_usd', 0):,.0f}/t, "
+            f"{'nobody selling yet' if sold == 0 else f'{sold:.1f} t/tick sold'}",
+            f"Plan: {NEXT_MARKET}. First supplier sets the pace; watch the rival panel for anyone else opening it.")
 
     # Concentration: one debris event shouldn't take out most of the income.
     nodes_count = metrics.get("stations_by_node") or {}
