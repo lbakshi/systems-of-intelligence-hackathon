@@ -122,3 +122,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 17:18 | 9008 | Guard repaired stations 30 times since tick 8908 | $0 | 0 refused | Debris wear. Automatic <!-- guard-8908-9008 --> |
 | 17:22 | 9108 | Guard repaired stations 2 times since tick 9008 | $0 | 0 refused | Debris wear. Automatic <!-- guard-9008-9108 --> |
 | 17:26 | 9208 | Guard repaired stations 12 times since tick 9108 | $0 | 0 refused | Debris wear. Automatic <!-- guard-9108-9208 --> |
+| 17:30 | 9296 | Repacked capsule-41a (asm-44675) at nea_ryugu into kit-150217 (5.7 t). | $0 | Receipt ok at tick 9296. The kit stays at nea_ryugu; no flight planned. | With policy already off the capsule was heating from 353 K (tick 9213) to 364 K (9290), about 1 K per 7 ticks, and would have reached the 395 K meltdown line near tick 9500; a wreck counts at 5% of value. It earned nothing. Effect on NEV not yet measured. <!-- toolu_013DHFiFSvibmfMcJV7Jnizp --> |
