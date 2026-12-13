@@ -41,3 +41,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 17:04 | 8674 | ALERT (takeover). No orders sent | $0 | swarmy ($94,464,182) is gaining $78,005 per tick against our $14,512 and passes us near tick 8,824, 150 ticks from now, if both rates hold. | Crisis monitor rule fired |
 | 17:07 | 8755 | ALERT (station_dying). No orders sent | $0 | Below 50% health: deep-41, mine-41. A wreck is worth 5% of a working station. | Crisis monitor rule fired |
 | 17:10 | 8837 | ALERT (lead_lost). No orders sent | $0 | We dropped to rank 2. | Crisis monitor rule fired |
+| 17:21 | 9080 | ALERT (station_dying). No orders sent | $0 | Below 50% health: deep-41, mine-41. A wreck is worth 5% of a working station. | Crisis monitor rule fired |
