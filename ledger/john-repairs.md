@@ -18,3 +18,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 17:28 | 9255 | STOOD DOWN: another repairer is sending orders again | $0 | Sent 0 repair order(s) while it was quiet | Only one repairer may run |
 | 17:34 | 9407 | TOOK OVER repairs: no repair receipts from anyone for 90 ticks | $0 | 0 station(s) under 85%:  | The team's repair watcher looks down |
 | 17:34 | 9412 | STOOD DOWN: another repairer is sending orders again | $0 | Sent 0 repair order(s) while it was quiet | Only one repairer may run |
+| 17:41 | 9574 | TOOK OVER repairs: no repair receipts from anyone for 50 ticks | $0 | 0 station(s) under 85%:  | The team's repair watcher looks down |
