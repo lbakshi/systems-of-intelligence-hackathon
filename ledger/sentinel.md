@@ -17,3 +17,4 @@ Written by the terminal container (sentinel).
 | 23:33 | 6490 | ANOMALY HIGH: revenue/beamed | $0 | beamed revenue 3,632/tick over the last 15 ticks against 27,907/tick before | sentinel (passive crisis watch); CEO woken |
 | 23:33 | 6498 | ANOMALY HIGH: assets/assemblies | $0 | 3 assemblies lost since tick 6441 (62 -> 57; on purpose: 2 scrapped, 0 repacked; 0 built or deployed). At this rate of true losses the fleet is gone in ~1,083 ticks | sentinel (passive crisis watch); CEO woken |
 | 23:59 | 7128 | ANOMALY HIGH: debris/leo_return | $0 | debris 30.9 t at leo_return (collision risk 100%). 12 of our stations there | sentinel (passive crisis watch); CEO woken |
+| 00:15 | 7495 | ANOMALY HIGH: debris/leo_return | $0 | debris 27.3 t at leo_return (collision risk 100%, was 0.8 t within 50 ticks). 12 of our stations there | sentinel (passive crisis watch); CEO woken |
