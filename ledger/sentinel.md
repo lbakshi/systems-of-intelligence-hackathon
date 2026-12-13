@@ -19,3 +19,4 @@ Written by the terminal container (sentinel).
 | 23:59 | 7128 | ANOMALY HIGH: debris/leo_return | $0 | debris 30.9 t at leo_return (collision risk 100%). 12 of our stations there | sentinel (passive crisis watch); CEO woken |
 | 00:15 | 7495 | ANOMALY HIGH: debris/leo_return | $0 | debris 27.3 t at leo_return (collision risk 100%, was 0.8 t within 50 ticks). 12 of our stations there | sentinel (passive crisis watch); CEO woken |
 | 00:44 | 8207 | ANOMALY HIGH: debris/leo_freeflyer | $0 | debris 39.0 t at leo_freeflyer (collision risk 100%, was 0.0 t within 50 ticks). 28 of our stations there | sentinel (passive crisis watch); CEO woken |
+| 00:55 | 8453 | ANOMALY CRITICAL: debris/leo_freeflyer | $0 | debris 44.2 t at leo_freeflyer (collision risk 100%, was 23.2 t within 50 ticks). 28 of our stations there. Evac guard: holding, stations are not wearing (it packs on group wear or above 80 t) | sentinel (passive crisis watch); CEO woken |
