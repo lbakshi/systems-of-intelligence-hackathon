@@ -150,7 +150,7 @@ def test_guard_off(tmp_path, monkeypatch):
 
 def test_gateway_switched_off_sends_nothing(tmp_path, monkeypatch):
     w = World(tmp_path, monkeypatch, live=False)
-    w.debris["geo_ring"] = 50.0
+    w.debris["geo_ring"] = 90.0
     w.pulse(6460, [station(i, 0.9) for i in range(4)])
     found = w.s.fast(6460)
     assert w.game.sent == [] and "switched off" in found[0][6]
@@ -170,7 +170,12 @@ def test_debris_levels(tmp_path, monkeypatch):
     assert w.game.sent == []                                      # below critical: watch, do not act
     w.debris.update(geo_ring=41.0)
     w.pulse(6403, fleet)
-    w.s.fast(6403)
+    held = w.s.fast(6403)
+    assert w.game.sent == []                                      # 41 t with no wear: critical, wakes the CEO, packs nothing
+    assert any(f[0] == "debris" and f[2] == "critical" and "holding" in f[6] for f in held)
+    w.debris.update(geo_ring=81.0)
+    w.pulse(6404, fleet)
+    w.s.fast(6404)
     assert [a["assembly_id"] for a in w.orders() if a["kind"] == "repack_assembly"] == ["asm-100"]   # only geo_ring
 
 

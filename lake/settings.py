@@ -68,6 +68,7 @@ SELL_MAX_GROWTH_PER_TICK = float(os.environ.get("BANJOBERG_SELL_MAX_GROWTH", "15
 DEBRIS_WARN_T = float(os.environ.get("DEBRIS_WARN_T", "10"))           # warning above this many tonnes at a node
 DEBRIS_HIGH_T = float(os.environ.get("DEBRIS_HIGH_T", "20"))
 DEBRIS_CRITICAL_T = float(os.environ.get("DEBRIS_CRITICAL_T", "40"))   # critical: the evacuation guard fires
+EVAC_DEBRIS_T = float(os.environ.get("EVAC_DEBRIS_T", "80"))             # debris alone (no wear seen) packs stations above this
 DEBRIS_DOUBLING_TICKS = int(os.environ.get("DEBRIS_DOUBLING_TICKS", "50"))   # warning if debris doubles this fast...
 DEBRIS_DOUBLING_MIN_T = float(os.environ.get("DEBRIS_DOUBLING_MIN_T", "1"))  # ...and is at least this big
 DEBRIS_FETCH_MIN_S = float(os.environ.get("DEBRIS_FETCH_MIN_S", "10"))       # catalog cache: one free fetch per scan

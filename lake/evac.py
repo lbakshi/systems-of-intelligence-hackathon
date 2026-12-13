@@ -252,7 +252,13 @@ class DebrisWatch:
                 why.append(f"{len(hit)} stations losing >= {settings.WEAR_DROP_PER_TICK:.1%}/tick for {settings.WEAR_PULSES} "
                            f"pulses: {', '.join(hit[:12])}")
             msg = f"{'; '.join(why)}. {len(stations)} of our stations there"
-            if sev == "critical" and self.evac is not None:
+            # Debris alone packs the stations only above EVAC_DEBRIS_T: between 40 and 80 t stations with a parts stock
+            # hold their health (leo_return, ticks 6700-7120), and packing them would throw away their income.
+            evacuate = bool(hit) or d > settings.EVAC_DEBRIS_T
+            if sev == "critical" and not evacuate:
+                msg += (f". Evac guard: holding, stations are not wearing (it packs on group wear or above "
+                        f"{settings.EVAC_DEBRIS_T:,.0f} t)")
+            elif sev == "critical" and self.evac is not None:
                 r = self.evac.guard(tick, node, msg, latest)
                 msg += f". Evac guard: {r['result']}"
                 if r["sent"]:
