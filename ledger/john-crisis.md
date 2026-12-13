@@ -45,3 +45,4 @@ Newest at the bottom. Cost is match cash in USD, negative when we earned it.
 | 17:30 | 9302 | ALERT (station_lost). No orders sent | $0 | Lost since tick 9282: capsule-41a. | Crisis monitor rule fired |
 | 17:34 | 9404 | ALERT (station_dying). No orders sent | $0 | Below 50% health: deep-41, mine-41. A wreck is worth 5% of a working station. | Crisis monitor rule fired |
 | 17:48 | 9728 | ALERT (station_dying). No orders sent | $0 | Below 50% health: deep-41, mine-41. A wreck is worth 5% of a working station. | Crisis monitor rule fired |
+| 18:01 | 10051 | ALERT (station_dying). No orders sent | $0 | Below 50% health: deep-41, mine-41. A wreck is worth 5% of a working station. | Crisis monitor rule fired |
