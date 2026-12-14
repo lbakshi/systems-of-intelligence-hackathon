@@ -1,8 +1,8 @@
-# Systems of Intelligence Hackathon
+# Banjo Aeronautics
 
-A starter repository for teams participating in the [Systems of Intelligence hackathon](https://mntnview-hack.durableintel.com/). Use this template to give your team a shared workspace for collaboration, code, infrastructure, and project documentation.
+**Winning project at the [Swarm Engineering Hackathon](https://luma.com/FrontierSwarms)** · December 12, 2026 · Mountain View, CA
 
-Select **Use this template** on GitHub to create your team's repository, then invite your teammates as collaborators. GitHub repository access is separate from the Azure access configured below.
+Banjo Aeronautics built an agent swarm and a ground dashboard to run a simulated space program in Space Race. This repository contains the team's submission and the original Systems of Intelligence starter setup, preserved below for reference.
 
 ## Banjo NEV dashboard (private, read-only)
 
