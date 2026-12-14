@@ -1,0 +1,15 @@
+*
+!pyproject.toml
+!uv.lock
+!ground/
+!agents/
+!ops/
+ops/data/
+!astro/
+!data/catalog.json
+!scripts/ledger.py
+!AGENTS.md
+!missions/
+**/__pycache__
+**/.env*
+**/*.db*

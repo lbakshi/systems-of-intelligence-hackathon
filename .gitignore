@@ -187,3 +187,6 @@ ops/data/
 Screenshot*
 Screen Shot*
 Screen Recording*
+# CFO agent saved state (full reasoning and strategy)
+data/agent/
+data/agent-cloud/

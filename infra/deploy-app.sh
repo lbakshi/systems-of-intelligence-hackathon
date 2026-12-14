@@ -23,7 +23,7 @@ PARAMS=$(mktemp); trap 'rm -f "$PARAMS"' EXIT
 jq -n --arg name "$NAME" --arg image "$TAG" --argjson secretEnv "$SECRETS" --slurpfile c "$CFG" '
   $c[0] as $c | {"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   contentVersion: "1.0.0.0", parameters: ({name: {value: $name}, image: {value: $image}, secretEnv: {value: $secretEnv}}
-  + ($c | with_entries(select(.key | IN("cpu","memory","port","command","env","replicas","mountData"))) | map_values({value: .})))}' > "$PARAMS"
+  + ($c | with_entries(select(.key | IN("cpu","memory","port","command","env","replicas","mountData","storage"))) | map_values({value: .})))}' > "$PARAMS"
 chmod 600 "$PARAMS"
 FQDN=$(az deployment group create -g "$RG" -n "app-$NAME" -f infra/app.bicep -p @"$PARAMS" --query properties.outputs.fqdn.value -o tsv)
 # Let the keyless deploy identity roll new images of this app on push to main (nothing else).

@@ -108,6 +108,12 @@ jobs:
             $hit || continue
             if ! az containerapp show -g $RG -n "banjo-$name" -o none 2>/dev/null; then
               echo "::warning::banjo-$name is not deployed yet; run infra/deploy-app.sh $name once"; continue; fi
+            # An app that sends game orders must not restart by itself: that would cut off a flight.
+            if [ "$(jq -r '.holdWhileLive // false' "$cfg")" = true ]; then
+              mode=$(az containerapp show -g $RG -n "banjo-$name" --query "properties.template.containers[0].env[?name=='AGENT_MODE'].value|[0]" -o tsv)
+              if [ "$mode" != advise ] && [ "$mode" != paused ]; then
+                echo "::warning::banjo-$name is '$mode', so it was not redeployed. Run this workflow with target=$name once it is back in advise"; continue; fi
+            fi
             TAG="$name:gh-$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
             docker build --platform linux/amd64 -f "infra/apps/$name/Dockerfile" -t "$S/$TAG" . && docker push "$S/$TAG"
             az containerapp update -g $RG -n "banjo-$name" --image "$S/$TAG" -o none
